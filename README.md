@@ -28,3 +28,9 @@ PYTHONPATH=src python -m pytest tests -q
 
 ## License / Use
 Ultralytics is AGPL-3.0; code that uses it must comply with AGPL-3.0 on distribution. Dataset and private research materials are not published here.
+
+## Public diagnostic reports
+- `reports/MULTISEED_REPORT.md` — multi-seed pilot (seeds 42/43/44) and group-level bootstrap (exploratory).
+- `reports/P2_DIAGNOSTIC_P0_REPORT.md` — TIDE and explicit matching error decomposition, targeted fairness/annotation check.
+- `reports/P2_DIAGNOSTIC_DEGRADATION_REPORT.md` — controlled imaging degradation probe (val split, inference-only).
+- `reports/P2_DIAGNOSTIC_RESOLUTION_REPORT.md` — input-resolution probe R=128/160/224/320 (RGB full).

@@ -1,0 +1,16 @@
+# Python / tooling
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.venv/
+
+# Local/private datasets, run artifacts and weights (not part of public repo)
+data/
+runs/
+work/
+*.pt
+*.log

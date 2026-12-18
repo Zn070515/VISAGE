@@ -90,6 +90,24 @@ Observations:
 
 - For pretrained rgb_full, recalibrating only `model.1.bn` gives the best trade-off: venue +7.4 pp, white 28.8→55.1%, while ID val/id remains 58.9/60.4 (only ~1–1.5 pp below baseline). This is the most promising direction for a selective/constrained adaptation method.
 
+### 3d. Multi-seed validation of single-layer BN recalibration (seeds 42–46, calib n=128, group-disjoint venue eval, full val/id_test)
+
+Results (`bn_ablation/s42_model0_ideval.json`, `random_s{43..46}_model0_ideval.json`, `pretrained_s42_components_id.json`, `pretrained_s{43..46}_model1_ideval.json`):
+
+| init | method | venue | white | val | id_test | baseball | red |
+|---|---|---:|---:|---:|---:|---:|---:|
+| scratch (5 seeds) | baseline | 29.26±3.29 | 0.00 | 56.96±0.42 | 59.01±0.68 | 51.84±6.87 | 65.01±6.55 |
+| scratch | **model.0.bn only** | **46.98±3.02** | **32.31±2.59** | 24.52±4.67 | 24.85±5.99 | 53.96±3.87 | 65.96±3.47 |
+| scratch | early (11 BN) | 41.92±3.32 | 26.62±2.49 | 20.93±4.92 | 21.02±5.73 | 48.43±4.41 | 58.47±8.54 |
+| pretrained (5 seeds) | baseline | 58.01±0.30 | 28.23±4.60 | 60.32±0.15 | 61.76±0.41 | 62.64±1.95 | 71.07±3.67 |
+| pretrained | model.0.bn only | 56.55±3.62 | 56.03±1.29 | 55.35±0.45 | 57.95±0.69 | 58.69±3.10 | 64.25±4.14 |
+| pretrained | **model.1.bn only** | **65.06±1.09** | **55.35±3.29** | **57.76±0.86** | **59.54±0.73** | **63.73±2.31** | **71.61±1.74** |
+| pretrained | early (11 BN) | 63.24±1.60 | 55.88±2.59 | 54.44±0.68 | 56.87±0.82 | 57.36±1.84 | 70.03±2.20 |
+
+Paired per-seed deltas (5/5 seeds consistent):
+- scratch model.0.bn vs baseline: venue **+15.04, +18.81, +16.96, +22.02, +15.79 pp** (mean +17.72); white +29.76..+36.57; baseball +~2.1 and red +~1.0 on average (easy classes preserved), but ID collapses by 28–39 pp.
+- pretrained model.1.bn vs baseline: venue **+7.39, +6.83, +5.75, +6.64, +8.63 pp** (mean +7.05); white +19.2..+38.9; ID only −1.25..−2.86 pp; baseball +1.1 and red +0.5 on average. **This is the best venue/ID trade-off found and is consistent across all five seeds.**
+
 ## 4. Pretrained vs scratch BN input-statistics drift (`scripts/domain_bn_feature_stats.py`, n=128/split)
 
 | model | median val z | median venue z | venue/val ratio |

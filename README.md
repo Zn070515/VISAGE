@@ -37,6 +37,7 @@ Ultralytics is AGPL-3.0; code that uses it must comply with AGPL-3.0 on distribu
 ## Public diagnostic reports
 - `reports/MULTISEED_REPORT.md` — multi-seed pilot (seeds 42/43/44) and group-level bootstrap (exploratory).
 - `reports/MULTISEED10_REPORT.md` — 10-seed main grid (seeds 42–51, 5 conditions), paired contrasts and 2,000-rep venue group bootstrap.
+- `reports/P2_EPOCHS40_REPORT.md` — 40-epoch convergence extension (5 conditions × 10 seeds) and 20-vs-40 epoch paired comparison.
 - `reports/P2_DIAGNOSTIC_P0_REPORT.md` — TIDE and explicit matching error decomposition, targeted fairness/annotation check.
 - `reports/P2_DIAGNOSTIC_DEGRADATION_REPORT.md` — controlled imaging degradation probe (val split, inference-only).
 - `reports/P2_DIAGNOSTIC_RESOLUTION_REPORT.md` — input-resolution probe R=128/160/224/320 (RGB full).

@@ -54,7 +54,7 @@ The evidence supports a two-regime description:
 - BN/feature statistics are global (not localized at GT boxes), and BN recalibration/AdaBN causal test (e.g., recomputing BN stats on venue or intervening on early-layer normalization) has not been run.
 - Raw-head decoding was validated against NMS behavior, not against an independent re-implementation of the Detect head.
 - No independent external dataset (TiROD) experiment yet; TiROD download via hf-mirror timed out on 2026-12-17 and the interface exists only as a specification/stub (`src/visage/external.py`).
-- Convergence: best epoch is 17–19/20 in all 50 main-grid runs; a 40-epoch extension (5 conditions × 10 seeds, `runs/p2_epochs40`) is being run to check whether conclusions change with uniform epoch extension.
+- Convergence: best epoch is 17–19/20 in all 50 main-grid runs. The 40-epoch extension (5 conditions × 10 seeds, `runs/p2_epochs40`, 50/50 completed 2026-12-18) raises venue AP for all conditions (rgb 29.06→32.69, luma 27.58→31.44, chroma 26.80→28.44) but does not change H1 (chroma75−luma75 −3.00±5.03 pp) or recover bear_white (venue AP ≤0.05% on average); best epochs remain 26–39/40; see `P2_EPOCHS40_REPORT.md`.
 
 ## 7. Recommended next steps
 1. Finish the 40-epoch main-grid extension and compare condition rankings/white collapse against 20 epochs.

@@ -308,7 +308,7 @@ def load_run(run_dir, condition, splits, R_override=0, device=None, workers=4, m
     _old_classes = _TP.CLASSES
     try:
         _TP.CLASSES = list(classes)
-        model = build_model(len(classes)).to(device)
+        model = build_model(len(classes), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     finally:
         _TP.CLASSES = _old_classes
     model.load_state_dict(ck["model"])
@@ -327,7 +327,7 @@ def load_run(run_dir, condition, splits, R_override=0, device=None, workers=4, m
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
-    ap.add_argument("--condition", default="rgb_full")
+    ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--splits", default="venue_exploratory,val")
     ap.add_argument("--seed", type=int, default=42)

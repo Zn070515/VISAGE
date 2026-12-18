@@ -15,6 +15,7 @@ import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from prenms_diagnostics import load_run, CLASSES
+from visage import data as _D
 
 AGG_KEYS = [
     "frac_raw_iou_ge_0.5", "max_raw_iou_median", "frac_has_anchor_iou_ge_0.5",
@@ -36,22 +37,43 @@ def _sha_file(path):
     return h.hexdigest()
 
 
-def fingerprint(job, splits, manifest_csv=None, split_csv=None, annotation_jsonl=None):
+def fingerprint(job, splits, dataset=None, manifest_csv=None, split_csv=None, annotation_jsonl=None,
+                dataset_root=None, no_records=False):
     h = hashlib.sha256()
     run_dir = job["run_dir"]
     if not os.path.isabs(run_dir):
         run_dir = os.path.join(ROOT, run_dir)
+    ds = dataset or job.get("dataset") or "antmoving"
+    if manifest_csv is None:
+        manifest_csv = os.path.join(ROOT, "deliverables", "tirod_manifest.csv" if ds == "tirod" else "data_manifest.csv")
+    if split_csv is None:
+        split_csv = os.path.join(ROOT, "deliverables", "tirod_split.csv" if ds == "tirod" else "split_candidate.csv")
+    if ds == "tirod":
+        annotation_jsonl = annotation_jsonl or os.path.join(ROOT, "deliverables", "tirod_annotations.jsonl")
+        dataset_root = dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
+    else:
+        dataset_root = dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
     for k in ("label", "condition", "seed", "epochs", "photometric", "dataset"):
         h.update(f"|{k}={job.get(k)}".encode())
+    h.update(f"|dataset={ds}|dataset_root={dataset_root}|no_records={bool(no_records)}".encode())
     h.update(f"|splits={','.join(splits)}".encode())
     ck = os.path.join(run_dir, "best.pt")
     if os.path.exists(ck):
         h.update(b"|ck=" + _sha_file(ck).encode())
-    for fp in [os.path.join(ROOT, "scripts", "prenms_diagnostics.py"), os.path.join(ROOT, "scripts", "prenms_multiseed.py")]:
-        h.update(b"|script=" + _sha_file(fp).encode())
+    code_files = [
+        os.path.join(ROOT, "scripts", "prenms_diagnostics.py"), os.path.join(ROOT, "scripts", "prenms_multiseed.py"),
+        os.path.join(ROOT, "scripts", "train_pilot.py"),
+        os.path.join(ROOT, "src", "visage", "data.py"), os.path.join(ROOT, "src", "visage", "evaluator.py"),
+        os.path.join(ROOT, "src", "visage", "sampling.py"), os.path.join(ROOT, "src", "visage", "external.py"),
+    ]
+    for fp in code_files:
+        if os.path.exists(fp):
+            h.update(f"|code={os.path.basename(fp)}:".encode() + _sha_file(fp).encode())
     for fp in (manifest_csv, split_csv, annotation_jsonl):
-        if fp and os.path.exists(fp):
-            h.update(b"|data=" + _sha_file(fp).encode())
+        if fp:
+            h.update(f"|data_path={fp}".encode())
+            if os.path.exists(fp):
+                h.update(b":sha=" + _sha_file(fp).encode())
     return h.hexdigest()
 
 
@@ -92,7 +114,9 @@ def main():
     for i, job in enumerate(jobs_iter):
         label = job["label"]
         outp = os.path.join(args.out_dir, f"prenms_{label}.json")
-        fp = fingerprint(job, splits, args.manifest_csv, args.split_csv, args.annotation_jsonl)
+        fp = fingerprint(job, splits, dataset=args.dataset or job.get("dataset"), manifest_csv=args.manifest_csv,
+                         split_csv=args.split_csv, annotation_jsonl=args.annotation_jsonl,
+                         dataset_root=args.dataset_root, no_records=args.no_records)
         reuse = False
         if os.path.exists(outp):
             existing = json.load(open(outp, encoding="utf-8"))
@@ -127,9 +151,16 @@ def main():
     for (epochs, photo, cond, Rv), res_list in groups.items():
         gk = f"{cond}|R{Rv}|ep{epochs}|photo={photo}"
         agg[gk] = {"n_models": len(res_list), "seeds": sorted([r.get("seed") for r in res_list if r.get("seed") is not None]), "by_split": {}}
+        cls_order = []
+        for r in res_list:
+            for c in (r.get("classes") or []):
+                if c not in cls_order:
+                    cls_order.append(c)
+        if not cls_order:
+            cls_order = list(_D.CLASSES)
         for sp in splits:
             agg[gk]["by_split"][sp] = {}
-            for c in CLASSES + ["ALL"]:
+            for c in cls_order + ["ALL"]:
                 vals = {}
                 for k in AGG_KEYS:
                     vals[k] = _mean_sd([((r.get("summary") or {}).get(sp, {}).get(c, {}) or {}).get(k) for r in res_list])

@@ -19,7 +19,7 @@ import bn_recalibration as BN
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
-    ap.add_argument("--condition", default="rgb_full")
+    ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--variant", default="early")
     ap.add_argument("--seed", type=int, default=20261218)
@@ -35,7 +35,7 @@ def main():
     rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
                                  os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=args.split)
     cal, ev, cal_g, ev_g = BN.split_groups(rows, os.path.join(ROOT, "deliverables/split_candidate.csv"), seed=args.seed, calib_frac=args.calib_frac)
-    model = build_model(len(CLASSES)).to(device)
+    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     out = {"run": args.run, "condition": cond, "split": args.split, "R": R, "variant": args.variant,
            "n_calib_images": len(cal), "n_eval_images": len(ev), "seed_group_split": args.seed, "states": {}}

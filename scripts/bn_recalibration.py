@@ -97,7 +97,7 @@ def eval_rows(model, rows, condition, R, device, split, seed, save_preds=None, c
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
-    ap.add_argument("--condition", default="rgb_full")
+    ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--calib_frac", type=float, default=0.5)
@@ -148,7 +148,7 @@ def main():
         return hashlib.sha256("\n".join(sorted(s)).encode()).hexdigest()
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
     extra_rows = {sp: D.load_split_manifest(manifest_csv, split_csv, split_value=sp) for sp in extra_splits}
-    model = build_model(len(ds_classes)).to(device)
+    model = build_model(len(ds_classes), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     out = {"run": args.run, "condition": cond, "split": args.split, "calib_split": calib_split_label, "R": R, "seed_group_split": args.seed,
            "calib_frac": args.calib_frac, "n_calib_images": len(cal), "n_eval_images": len(ev),

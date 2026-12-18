@@ -22,7 +22,7 @@ import pandas as pd
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
-    ap.add_argument("--condition", default="rgb_full")
+    ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--variant", default="early")
     ap.add_argument("--seed", type=int, default=20261218)
@@ -45,7 +45,7 @@ def main():
     rng = np.random.default_rng(args.seed)
     perm = rng.permutation(len(gids))
     fold_of_gid = {gids[i]: int(k) % args.folds for k, i in enumerate(perm)}
-    model = build_model(len(CLASSES)).to(device)
+    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     all_dts = []
     fold_info = []

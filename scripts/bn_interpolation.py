@@ -21,7 +21,7 @@ import bn_ablation as AB
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
-    ap.add_argument("--condition", default="rgb_full")
+    ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--calib_frac", type=float, default=0.5)
@@ -33,8 +33,9 @@ def main():
     args = ap.parse_args()
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
     ck = torch.load(os.path.join(run_dir, "best.pt"), map_location="cpu", weights_only=False)
-    R = int((ck.get("args") or {}).get("imgsz", 160))
-    cond = args.condition
+    ck_args = ck.get("args", {}) or {}
+    R = int(ck_args.get("imgsz", 160))
+    cond = args.condition or ck_args.get("condition", "rgb_full")
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     split_csv = os.path.join(ROOT, "deliverables/split_candidate.csv")
     rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=args.split)
@@ -44,7 +45,7 @@ def main():
     else:
         cal = cal_all
     x_cal = AB.collect_tensors(cal, cond, R)
-    model = build_model(len(CLASSES)).to(device)
+    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     bns = BN.bn_layers(model)
     if args.layers == "early":

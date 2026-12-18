@@ -83,7 +83,7 @@ def select_calib_rows(rows, n, seed=20261218):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
-    ap.add_argument("--condition", default="rgb_full")
+    ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--calib_frac", type=float, default=0.5)
@@ -104,7 +104,7 @@ def main():
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
     extra_rows = {sp: D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=sp) for sp in extra_splits}
     assert not ({str(r["image_id"]) for r in cal_all} & {str(r["image_id"]) for r in ev})
-    model = build_model(len(CLASSES)).to(device)
+    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     bns = BN.bn_layers(model)
     early_names = [n for n, _ in bns if BN.is_early(n)]

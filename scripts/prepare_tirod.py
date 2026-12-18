@@ -61,6 +61,8 @@ def split_for_domain_high(frames, block_size=30, train_frac=0.70, val_frac=0.15)
     nb = len(blocks)
     cut1 = int(round(train_frac * nb))
     cut2 = int(round((train_frac + val_frac) * nb))
+    if not (cut1 >= 2 and cut2 >= cut1 + 2 and cut2 < nb):
+        raise ValueError(f"too few 30-frame blocks (nb={nb}; cut1={cut1}, cut2={cut2}) to create non-empty train/val/id_test splits with one-block embargoes")
     train_blocks = set(blocks[:max(0, cut1 - 1)])
     val_blocks = set(blocks[cut1:max(cut1, cut2 - 1)])
     id_blocks = set(blocks[cut2:])

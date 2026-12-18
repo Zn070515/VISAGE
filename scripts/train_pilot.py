@@ -389,7 +389,8 @@ def main():
         ck_args = resume_ck.get("args", {}) or {}
         checks = {"condition": args.condition, "seed": args.seed, "imgsz": args.imgsz, "batch": args.batch,
                   "lr0": args.lr0, "lrf": args.lrf, "momentum": args.momentum, "weight_decay": args.weight_decay,
-                  "warmup_epochs": args.warmup_epochs, "hflip": args.hflip, "photometric": args.photometric}
+                  "warmup_epochs": args.warmup_epochs, "hflip": args.hflip, "photometric": args.photometric,
+                  "model_yaml": args.model_yaml}
         mism = {k: (ck_args.get(k), v) for k, v in checks.items() if k in ck_args and ck_args.get(k) != v}
         if args.dataset == "tirod" or ck_args.get("dataset") == "tirod":
             if ck_args.get("dataset", "antmoving") != args.dataset:
@@ -411,8 +412,15 @@ def main():
             scaler.load_state_dict(resume_ck["scaler"])
         restore_rng_state(resume_ck.get("rng"))
         start_epoch = int(resume_ck.get("epoch", -1)) + 1
-        if not os.path.exists(os.path.join(out_abs, "best.pt")) and resume_ck.get("best_ap", resume_ck.get("val_AP50_95")) is not None:
+        _best_ap_ck = resume_ck.get("best_ap")
+        _best_ep_ck = resume_ck.get("best_epoch")
+        _val_ck = resume_ck.get("val_AP50_95")
+        _is_best_ck = (_best_ep_ck is not None and resume_ck.get("epoch") == _best_ep_ck) or (
+            _val_ck is not None and (_best_ap_ck is None or _val_ck >= _best_ap_ck))
+        if not os.path.exists(os.path.join(out_abs, "best.pt")) and _is_best_ck:
             _atomic_torch_save(resume_ck, os.path.join(out_abs, "best.pt"))
+        elif not os.path.exists(os.path.join(out_abs, "best.pt")):
+            print("WARNING: resume checkpoint is not the historical best and no best.pt found in source/out dir; best.pt will be created when a new best epoch is reached", flush=True)
 
     def _sha(path):
         try:

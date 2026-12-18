@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(R
 from visage import data as D, evaluator as EV, sampling as S, external as X
 
 
-def build_gt(split, dataset="antmoving", R=160, manifest_csv=None, split_csv=None, annotation_jsonl=None, classes=None):
+def build_gt(split, dataset="antmoving", R=160, manifest_csv=None, split_csv=None, annotation_jsonl=None, classes=None, keep_ids=None):
     if dataset == "tirod":
         manifest_csv = manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
         split_csv = split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
@@ -24,6 +24,8 @@ def build_gt(split, dataset="antmoving", R=160, manifest_csv=None, split_csv=Non
             if line.strip():
                 o = json.loads(line); annmap[o["image_id"]] = o
         rows = D.load_split_manifest(manifest_csv, split_csv, split_value=split)
+        if keep_ids is not None:
+            rows = [r for r in rows if r["image_id"] in keep_ids]
         imgs, gts = [], []
         for r in rows:
             imgs.append({"image_id": r["image_id"], "width": R, "height": R})
@@ -36,6 +38,8 @@ def build_gt(split, dataset="antmoving", R=160, manifest_csv=None, split_csv=Non
     split_csv = split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
     classes = list(classes) if classes is not None else list(D.CLASSES)
     rows = D.load_split_manifest(manifest_csv, split_csv, split_value=split)
+    if keep_ids is not None:
+        rows = [r for r in rows if r["image_id"] in keep_ids]
     imgs, gts = [], []
     for r in rows:
         imgs.append({"image_id": r["image_id"], "width": R, "height": R})
@@ -54,20 +58,43 @@ def main():
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--dataset", default="antmoving", choices=["antmoving", "tirod"])
     ap.add_argument("--thresholds", default="0.001,0.005,0.01,0.05,0.1,0.25,0.5")
+    ap.add_argument("--subset_from_bn_split", action="store_true", help="restrict GT/images to the group-disjoint eval subset used by bn_recalibration (seed/calib_frac)")
+    ap.add_argument("--seed_split", type=int, default=20261218)
+    ap.add_argument("--calib_frac", type=float, default=0.5)
+    ap.add_argument("--manifest_csv", default=None); ap.add_argument("--split_csv", default=None)
+    ap.add_argument("--annotation_jsonl", default=None)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     thr = [float(x) for x in args.thresholds.split(",")]
-    imgs, gts, classes = build_gt(args.split, args.dataset)
+    keep_ids = None
+    if args.subset_from_bn_split:
+        import bn_recalibration as BN
+        if args.dataset == "tirod":
+            mc = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
+            sc = args.split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
+        else:
+            mc = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
+            sc = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
+        rows_all = D.load_split_manifest(mc, sc, split_value=args.split)
+        _cal, ev_rows, _, _ = BN.split_groups(rows_all, sc, seed=args.seed_split, calib_frac=args.calib_frac)
+        keep_ids = {r["image_id"] for r in ev_rows}
     out = {"split": args.split, "dataset": args.dataset, "thresholds": thr, "files": {}}
     for spec in args.preds:
         label, path = spec.split("=", 1)
         pj = json.load(open(path, encoding="utf-8"))
         preds = pj["predictions"]
+        R = int(pj.get("R", 160))
+        imgs, gts, classes = build_gt(args.split, args.dataset, R=R, manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+                                      annotation_jsonl=args.annotation_jsonl, keep_ids=keep_ids)
+        row_ids = {im["image_id"] for im in imgs}
+        extra_ids = {p["image_id"] for p in preds} - row_ids
+        if extra_ids:
+            raise SystemExit(f"predictions contain image_ids outside evaluation rows (R={R}, subset={args.subset_from_bn_split}): {sorted(extra_ids)[:3]}")
         res = {}
         for t in thr:
             dts = [p for p in preds if float(p["score"]) >= t]
             m = EV.evaluate_coco(imgs, gts, dts, max_dets=300, difficult_ignore=False, classes=classes)
-            res[str(t)] = {"n_dt": len(dts), "AP50_95_macro": m["AP50_95_macro"], "AP50_macro": m["AP50_macro"],
+            res[str(t)] = {"R": R, "n_dt": len(dts), "AP50_95_macro": m["AP50_95_macro"], "AP50_macro": m["AP50_macro"],
                            "per_class_AP50_95": {c: m["per_class"][c]["AP50_95"] for c in classes}}
             print(label, t, "n_dt", len(dts), "AP", round(m["AP50_95_macro"] * 100, 2), flush=True)
         out["files"][label] = res

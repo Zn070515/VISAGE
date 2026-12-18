@@ -17,7 +17,7 @@ GT boxes (class-agnostic mask) at original image resolution; intervention applie
 
 **Observations**
 - Removing **foreground chroma** collapses all classes (AP 0.573→0.063, 89% relative drop), far stronger than removing background chroma alone (0.282); replacing foreground with mean colour also hurts strongly (0.292). Target colour is a dominant cue for this random-init detector.
-- Removing **background chroma** (bg_gray) also hurts strongly (0.282), with **bear_white dropping 0.608→0.049** (−92%) — much larger than bg_mean (0.567). Thus background chromatic context (not merely any uniform replacement) is important for white/brown/blue; consistent with shortcut/context reliance on the blue mat.
+- Removing **background chroma** (bg_gray) also hurts strongly (0.282), with **bear_white dropping 0.608→0.049** (−92%) — much larger than bg_mean (white AP 0.567; overall AP 0.541). Thus background chromatic context (not merely any uniform replacement) is important for white/brown/blue; consistent with shortcut/context reliance on the blue mat.
 - Both gray = 0; results are synthetic and out-of-distribution, so they demonstrate strong reliance of *this model/training* on chromatic foreground and background context, not a universal claim about detectors or classes.
 
 ## 2. Domain feature-activation and BatchNorm input-statistics diagnostic (val vs venue)
@@ -32,9 +32,26 @@ Conv channel-mean relative L2 shift (val vs venue) top layers: `model.2.cv1.conv
 
 ## 3. Combined with earlier diagnostics
 - Post-filter: venue white AP≈0, no ≥0.25 white predictions; P0 explicit matching: 88% white GT max IoU(any)<0.1.
-- Pre-NMS raw head: white failure already in raw head (raw IoU≥0.5 14.7% rgb/6.5% chroma vs 96.3% val; target-class score among candidates max ≤0.0002), while brown has good raw regression candidates (80–98% raw IoU≥0.5) but suppressed target-class scores (≥0.25 in 0.5–2.1%).
+- Pre-NMS raw head: white failure already in raw head (raw IoU≥0.5 14.7% rgb/6.5% chroma vs 96.3% val; target-class score among candidates max ≤0.0002 for rgb_full/chroma75 (luma75 max 0.068; fraction ≥0.25 is 0 in all three)), while brown has good raw regression candidates (80–98% raw IoU≥0.5) but suppressed target-class scores (≥0.25 in 0.5–2.1%).
 - Controlled degradation: brightness reduction suppresses white score (×0.5: raw score≥0.25 fraction 0.139; ×0.35: 0); contrast/saturation alone less so; foreground/background colour interventions show strong reliance on both target and background chroma.
 - Resolution probe: white AP=0 at R=128/160/224/320, so simple input-resolution enlargement does not recover it.
 
 ## Caveats
 - All exploratory, single seed (42) model, val-only intervention probes; synthetic interventions out-of-distribution; BN/feature stats on 128 images per split only, global (not GT-localized), no causal claims; no multiple-comparison correction.
+
+## 2b. Mask/position controls for foreground-background colour intervention (val, rgb_full_s42; `scripts/fg_bg_mask_controls.py`)
+Addresses the review's two concerns (hard rectangular masks; artificial boundary at GT boxes):
+
+| variant | overall AP50:95 | bear_white | bear_brown | sandbag_blue | baseball | sandbag_red |
+|---|---:|---:|---:|---:|---:|---:|
+| none | 0.5733 | 0.608 | 0.665 | 0.465 | 0.495 | 0.634 |
+| bg_gray (hard GT-box background) | 0.2821 | 0.049 | 0.254 | 0.229 | 0.267 | 0.612 |
+| bg_gray_soft (feathered outward mask, fg interior alpha=1) | 0.2982 | 0.068 | 0.271 | 0.251 | 0.283 | 0.618 |
+| bg_gray_dilate (keep colour in 25%-dilated GT boxes, desaturate rest) | 0.4581 | 0.409 | 0.553 | 0.350 | 0.371 | 0.607 |
+| gray_random_boxes (same number/sizes of desaturated boxes, random positions avoiding all GT) | 0.5242 | 0.432 | 0.648 | 0.426 | 0.489 | 0.626 |
+| fg_gray (foreground desaturated) | 0.0631 | 0.141 | 0.157 | 0.001 | 0.014 | 0.003 |
+
+Observations:
+1. Feathering the background mask does not remove the collapse (overall AP 0.298, white 0.068): the effect is not solely an artifact of a hard rectangular boundary at the GT box edge.
+2. Desaturating the same boxes/sizes at random background positions avoiding all GT boxes is far less damaging (overall 0.524 vs 0.282; white 0.432 vs 0.049), though it still degrades relative to none (white 0.608→0.432), consistent with added OOD texture/contrast artifacts; object-aligned local background colour has a large extra effect.
+3. Keeping colour inside a 25%-dilated neighbourhood around objects recovers part of the drop (white 0.409), i.e. the effective context region sits immediately around the object; the GT box remains an approximation (no segmentation masks available).

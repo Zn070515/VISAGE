@@ -34,7 +34,7 @@ Metric: AP50:95 macro over 5 classes (independent COCO-style evaluator; conf=0.0
 
 | pair | mean ± SD | min … max | seeds where positive |
 |---|---:|---:|---:|
-| chroma75 − luma75 | **−0.77 ± 5.48** | −10.46 … +7.92 | 5/10 |
+| chroma75 − luma75 | **−0.77 ± 5.48** | −7.92 … +10.46 | 5/10 |
 | chroma75 − balanced75 | −2.73 ± 4.59 | −12.37 … +5.00 | 2/10 |
 | balanced75 − luma75 | +1.96 ± 4.14 | −5.18 … +7.17 | 6/10 |
 | rgb_full − chroma75 | +2.25 ± 3.41 | −3.27 … +8.52 | 9/10 |
@@ -56,7 +56,7 @@ ID test paired differences are near zero and much smaller than venue variance: c
 
 ## 5. Observations
 
-1. **H1 (chroma-first sampling superiority) remains unsupported.** Over 10 seeds the paired chroma75 − luma75 venue difference is −0.77 ± 5.48 pp with both signs (+10.46 to −10.46); ID test difference is −0.02 ± 0.68 pp. Chroma75 also has the lowest mean venue AP (26.80) and loses to rgb_full on 9/10 seeds (+2.25 pp).
+1. **H1 (chroma-first sampling superiority) remains unsupported.** Over 10 seeds the paired chroma75 − luma75 venue difference is −0.77 ± 5.48 pp with both signs (+10.46 to −7.92); ID test difference is −0.02 ± 0.68 pp. Chroma75 also has the lowest mean venue AP (26.80) and loses to rgb_full on 9/10 seeds (+2.25 pp).
 2. **The apparent condition-specific venue instability at n=3 does not hold at n=10.** All five conditions now show similar between-seed venue SD (2.60–3.90 pp) and overlapping ranges. The earlier impression of "stable ycc/luma vs unstable rgb/balanced/chroma" was driven by the seed-44 outlier and is not supported by seeds 45–51.
 3. **In-domain performance is essentially condition-independent.** Val is 56.63–56.99 and id_test 58.76–59.17 across conditions with small SD (0.28–0.61 pp); sampling budget/layout differences only manifest out-of-domain (venue 26.80–29.53).
 4. **Venue bear_white AP≈0 is universal across 10 seeds × 5 conditions** (max per-seed value 0.50% for luma75 s42, otherwise ≤0.02%). This is not a single-seed artifact. Brown/blue venue AP vary strongly across seeds; the pre-NMS/mechanism diagnostics (single seed 42) should be read as existence proofs of a mechanism, not as seed-robust magnitude estimates.

@@ -15,7 +15,10 @@ Exploratory research code for studying task-driven luminance–chroma sampling a
 - `scripts/train_pilot.py` — explicit-tensor YOLO11n pilot trainer with run-directory guard, atomic config, full checkpoint state, reference/throughput options (`--amp_mode`, `--channels_last`, `--cache_dir`, `--photometric`).
 - `scripts/p0_diagnostics.py` — TIDE + one-to-one matching error decomposition (incl. maximum-cardinality bipartite matching and R-aware GT mapping).
 - `scripts/bootstrap_groups.py` — group-level bootstrap of AP50:95 macro with multiprocessing and stored replicates.
-- `scripts/prenms_diagnostics.py`, `scripts/prenms_degradation.py` — pre-NMS raw detection-head diagnostics (venue and controlled degradation).
+- `scripts/prenms_diagnostics.py`, `scripts/prenms_multiseed.py`, `scripts/prenms_degradation.py` — pre-NMS raw detection-head diagnostics (venue, per-GT strata/joint-response curves, multi-seed orchestration, controlled degradation).
+- `scripts/bn_recalibration.py`, `scripts/bn_recalib_prenms.py`, `scripts/bn_recalibration_oof.py` — AdaBN-style BN recalibration diagnostic (early/all/late layers, group-disjoint calibration, OOF).
+- `scripts/fg_bg_color_intervention.py`, `scripts/fg_bg_mask_controls.py` — foreground/background colour and mask/position control probes.
+- `scripts/prepare_tirod.py` — TiROD external dataset manifest/annotation/split preparation (`tirod_v1` time-block/environment-isolated protocol).
 - `scripts/domain_bn_feature_stats.py`, `scripts/fg_bg_color_intervention.py` — BatchNorm/feature input-statistics and foreground/background colour intervention probes.
 - `scripts/controlled_degradation.py`, `scripts/build_cache.py`, `scripts/benchmark_throughput.py`, `scripts/smoke_model.py`, `scripts/make_condition_montage.py`.
 - `tests/` — unit tests for sampling geometry, adapter tensor order, and evaluator edge cases; adapter integration tests skip automatically when private data/manifests are absent.
@@ -46,4 +49,9 @@ Ultralytics is AGPL-3.0; code that uses it must comply with AGPL-3.0 on distribu
 - `reports/P2_DIAGNOSTIC_MECHANISM_EXTENSION.md` — foreground/background colour interventions and BatchNorm/feature statistics (val vs venue).
 - `reports/P2_PHOTOMETRIC_BASELINE_REPORT.md` — photometric augmentation baseline (brightness/contrast/chroma/combined, 5 seeds).
 - `reports/MECHANISM_DIAGNOSTIC_REPORT.md` — consolidated exploratory mechanism synthesis and limitations.
+- `reports/P2_DIAGNOSTIC_PRENMS_MULTISEED_REPORT.md` — multi-seed (60 checkpoints) pre-NMS raw-head diagnostics, joint response curves and strata.
+- `reports/P2_BN_RECALIBRATION_REPORT.md` — early-layer BN recalibration diagnostic (20/40ep multi-seed, cross-condition, augmented, OOF, pre-NMS confirmation).
+- `reports/P2_EPOCHS80_REPORT.md` — 80-epoch convergence diagnostic (4 conditions × 5 seeds).
+- `reports/P2_PHOTOMETRIC_INTERACTION_REPORT.md` — photometric augmentation × sampling-condition interaction (50 runs).
+- `reports/P2_PRETRAINED_BASELINE_REPORT.md` — YOLO11n COCO-pretrained vs random-init baseline (5 conditions × 5 seeds).
 - `reports/THROUGHPUT_BENCHMARK.md` — workstation short-subset throughput/concurrency benchmark and caveats.

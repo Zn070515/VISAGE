@@ -115,4 +115,4 @@ The venue gain is stable under group-level test-set resampling; this CI is condi
 - Calibration subsets are group-disjoint from evaluation but drawn from the same venue capture; independent unlabeled calibration capture / OOF across all groups is still needed.
 - `model.0.bn only` / `model.1.bn only` results are on one calibration set/seed; verify across seeds and with different calibration scenes.
 - Pretrained non-RGB conditions are confounded by RGB-channel pretraining mismatch.
-- TiROD r3 protocol and sanity baselines (160/320/640 pretrained) are running separately; see updated TiROD report.
+- TiROD r3 protocol and sanity baselines completed: pretrained 160(40ep)/320/640(20ep) → id_test 20.3/31.4/32.0, venue_high 0.95/9.07/14.38 (see `P2_TIROD_EXTERNAL_REPORT.md` §3b); resolution dominates over epoch extension at 160; High/Low remain similar at 640 (14.38 vs 14.15), rain remains hardest (2.92).

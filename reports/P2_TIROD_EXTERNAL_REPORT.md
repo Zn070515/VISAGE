@@ -47,9 +47,28 @@ Per-class detail (pretrained rgb_full, mean): val bucket 50.33 / potted plant 17
 4. **Sampling allocation remains secondary and no chroma-first advantage appears.** Random-init ordering on id_test: rgb_full 10.14 > ycc_full 9.18 > luma75 8.63 ≈ chroma75 8.40 ≈ balanced75 8.35 (seed SD 0.9–3.3 pp); channel-reduced conditions are weak on venue (seen2 ≤0.14). Differences are far smaller than the domain-shift/pretraining effects, consistent with the AntMoving conclusion that input-channel allocation is not the dominant lever.
 5. TiROD 20-epoch models are clearly underfit (val 2.3%, id 10%; pretrained 7.3/19.3%; best epoch often at 19–20 on AntMoving); conclusions about relative condition performance in TiROD are preliminary and should be rechecked with longer training / stronger baselines before being treated as confirmatory.
 
+## 3b. Sanity baselines under protocol r3 (`tirod_v1_2026-12-18_r3`, pretrained YOLO11n, rgb_full, seed 42)
+
+Protocol r3 regenerated splits at 30-frame-block granularity with split-free `group_id` and lineage IDs:
+train 2,070 / val 360 / id_test 398 images; venue_high 515 / venue_low 414 / venue_fog 929 / venue_rain 929. One-seed sanity runs (`runs/p2_tirod_sanity_v3/`; 2 concurrent):
+
+| config | best_ep | train_s | val | id_test | venue_high | venue_low | venue_fog | venue_rain |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| pretrained 160×160, 40 epochs | 34 | 330 | 6.88 | 20.26 | 0.95 | 1.51 | 0.64 | 0.56 |
+| **pretrained 320×320, 20 epochs** | 18 | 190 | 13.35 | **31.41** | **9.07** | **5.98** | **6.11** | 1.56 |
+| **pretrained 640×640, 20 epochs** | 19 | 281 | **21.79** | **32.04** | **14.38** | **14.15** | **12.22** | **2.92** |
+
+(AP50:95 macro %; AP50 at 640: val 38.52 / id_test 51.50 / venue_high 21.24 / venue_low 22.14 / venue_fog 21.86 / venue_rain 4.32.)
+
+Observations:
+1. **Input resolution is the dominant factor for TiROD at fixed 20 epochs**: 160→320 raises id_test 19–20→31.4 and venue_high 1→9.1; 640 reaches venue_high 14.38 / id_test 32.04 / val 21.79. The earlier 160-input 20-epoch TiROD experiments were largely in a resolution-limited floor-effect regime; future external validation should use 320/640 (and longer training) to test sampling/mechanism effects.
+2. **High vs Low illumination remains nearly identical** under pretrained 640 (venue_high 14.38 vs venue_low 14.15; both AP50 ~21–22%), reinforcing that the Domain5 drop is not primarily low-light; fog is moderately lower (12.22) and rain is much harder (2.92).
+3. `gardening tool` remains AP=0 (no training instances); venue macro remains diluted by this unseen class. Under 640, `ball` venue_high AP50:95 ~25.4%, `bucket` ~17.7% (seen-class macro ~21.6% at high vs ID ~?). External protocol should use shared-class metrics or add training data for gardening tool.
+4. Old r2 results (2,108/380/420 train/val/id) and r3 (2,070/360/398) differ slightly in split composition; both show the same resolution/floor-effect conclusion, but only r3 should be used going forward.
+
 ## 4. Caveats / next steps
 - **Unseen-class contaminates venue macro**: Do not report the 3-class venue macro without noting `gardening tool` is untrained; primary external venue metric should be the seen-class {ball, bucket} macro or a protocol that excludes unseen classes.
 - `Domain5` is not only an appearance domain shift but also a **class-set shift** (only 3 of 13 classes vs 9–12 in ID); a fairer OOD benchmark should either train on all 13 classes (requires another source of gardening tool images) or evaluate only shared classes (seen2 reported).
 - Only rgb_full was tested with pretrained init; other conditions with pretrained RGB-channel-mismatched backbones were not run on TiROD; same caveat as AntMoving applies.
 - 5 seeds, 20 epochs, no test-set bootstrap, no per-GT mechanism diagnostics yet on TiROD; exploratory.
-- Next: longer/appropriate training on TiROD (e.g., 40–80 epochs or pretrained with channel adaptation), per-GT error decomposition/pre-NMS and BN-recalibration diagnostics on TiROD to test whether the early-BN mechanism generalizes externally.
+- Next: use 320/640 inputs and longer/stronger TiROD baselines before sampling/mechanism comparisons; evaluate shared classes or supply gardening-tool training data; run per-GT error decomposition/pre-NMS and BN-recalibration diagnostics on TiROD to test whether the early-BN mechanism generalizes externally; investigate the rain-specific drop and the pretrained channel-mismatch confound.

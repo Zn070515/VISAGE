@@ -55,4 +55,5 @@ Ultralytics is AGPL-3.0; code that uses it must comply with AGPL-3.0 on distribu
 - `reports/P2_PHOTOMETRIC_INTERACTION_REPORT.md` — photometric augmentation × sampling-condition interaction (50 runs).
 - `reports/P2_PRETRAINED_BASELINE_REPORT.md` — YOLO11n COCO-pretrained vs random-init baseline (5 conditions × 5 seeds).
 - `reports/P2_TIROD_EXTERNAL_REPORT.md` — TiROD external validation (13-class tirod_v1 protocol, random and pretrained init, ID vs venue OOD).
+- `reports/P2_PHASE3_MECHANISM_DIAGNOSTICS.md` — pretrained pre-NMS, BN recalibration venue/ID trade-off, layer / mean-variance / calibration-size ablations, BN drift.
 - `reports/THROUGHPUT_BENCHMARK.md` — workstation short-subset throughput/concurrency benchmark and caveats.

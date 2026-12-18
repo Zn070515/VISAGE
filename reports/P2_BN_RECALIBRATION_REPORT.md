@@ -1,5 +1,8 @@
 # P2 BatchNorm recalibration diagnostic (AdaBN-style, inference-only; exploratory)
 
+> Update 2026-12-18: Important extension — BN recalibration has a large **ID/source-domain cost** on scratch models (val 56.96→20.65, id_test 59.01→20.76 at 20ep) while pretrained models retain much more ID performance (val 60.32→54.67, id 61.76→57.09) and single-layer `model.1.bn` on pretrained improves venue +7.4 pp with only ~−1.3/−1.5 pp ID change; see `P2_PHASE3_MECHANISM_DIAGNOSTICS.md` and `runs/p2_pilot/diagnostics/bn_p3/`.
+
+
 Date: 2026-12-18 · Status: exploratory mechanism diagnostic, not a method claim (AdaBN is prior work). No retraining.
 Question: Does replacing BatchNorm running statistics with statistics estimated from an **independent unlabeled calibration subset of the target domain** recover the venue failure (especially `bear_white`)?
 Script: `scripts/bn_recalibration.py`; raw outputs `runs/p2_pilot/diagnostics/bn_recalib_*.json`, aggregate `runs/p2_pilot/diagnostics/bn_recalib_summary.json`.

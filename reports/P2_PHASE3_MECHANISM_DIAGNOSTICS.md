@@ -1,0 +1,107 @@
+# P2 Phase-3 mechanism diagnostics (pretrained pre-NMS, BN recalibration ID trade-off, BN ablations)
+
+Date: 2026-12-18 · Status: exploratory inference-only diagnostics on existing AntMoving checkpoints (no new training). All numbers are AP50:95 macro (%) unless noted; venue = group-disjoint evaluation subset of `venue_exploratory` (606 images, seed 20261218, calib 518 images) unless stated otherwise; ID = full `val` / `id_test` splits (849 images each).
+
+## 1. Pre-NMS diagnostics on pretrained checkpoints (25 checkpoints = 5 conditions × seeds 42–46; `runs/p2_pilot/diagnostics/prenms_v2_pretrained/`)
+
+Venue, mean ± SD across 5 seeds. "raw05" = fraction of GT with raw box IoU≥0.5; score = median target-class score among IoU≥0.5 candidate anchors; joint = fraction of all GT with raw IoU≥0.5 AND target score ≥0.25.
+
+| condition (pretrained) | white raw05 / score / joint | brown raw05 / score / joint | blue raw05 / score / joint |
+|---|---|---|---|
+| rgb_full | **0.976±0.018 / 0.0112 / 0.153** | 0.999±0.001 / 0.723 / 0.817 | 0.988±0.004 / 0.629 / 0.694 |
+| ycc_full | 0.947±0.027 / 4.5e-4 / 0.016 | 0.999±0.001 / 0.154 / 0.307 | 0.940±0.019 / 0.276 / 0.466 |
+| luma75 | 0.953±0.027 / 2.5e-4 / 0.005 | 0.998±0.002 / 0.012 / 0.127 | 0.951±0.029 / 0.179 / 0.442 |
+| balanced75 | 0.884±0.047 / 6.8e-5 / 0.000 | 0.993±0.008 / 0.0032 / 0.069 | 0.930±0.040 / 0.230 / 0.451 |
+| chroma75 | 0.880±0.078 / 1.1e-4 / 0.001 | 0.998±0.003 / 0.022 / 0.172 | 0.937±0.031 / 0.161 / 0.412 |
+| **scratch rgb_full (20ep, comparison)** | 0.091 / 3.7e-5 / 0.000 | 0.879 / 0.0042 / 0.042 | 0.646 / 0.057 / 0.173 |
+| **val reference (pretrained rgb)** | 0.982 / 0.870 / 0.954 | 0.990 / 0.887 / 0.978 | 0.967 / 0.838 / 0.747 |
+
+Observations:
+1. Pretraining restores **white raw candidate localization completely** (raw05 0.091→0.976, val-like), and breaks the joint regression+collapse seen in scratch models.
+2. For pretrained **rgb_full**, white target score rises ~300× (3.7e-5→0.0112) and joint success 0→15.3%, far above scratch but still far below val (0.87/0.954) and below pretrained brown/blue (0.72/0.82, 0.63/0.69). The residual white deficit is now mainly a **class-score/confidence calibration gap**, not a geometry gap.
+3. Pretrained non-RGB conditions restore raw candidate coverage (0.88–0.95) but their scores stay tiny (1e-4–1e-3), consistent with the RGB-pretrained channel-semantics mismatch; pretraining does not fix non-RGB score calibration.
+
+## 2. BN recalibration: venue gain vs ID (source-domain) cost
+
+Same group-disjoint calibration/evaluation setup as `P2_BN_RECALIBRATION_REPORT.md`; additionally evaluate full val/id_test after each variant (`runs/p2_pilot/diagnostics/bn_p3/`).
+
+### Scratch random-init rgb_full, 20ep, 5 seeds (mean ± SD)
+
+| variant | venue | white | val | id_test |
+|---|---:|---:|---:|---:|
+| baseline | 29.26±3.29 | 0.00 | 56.96±0.42 | 59.01±0.68 |
+| all BN | 40.59±4.83 | 25.78±2.71 | 18.20±4.40 | 17.97±5.67 |
+| early BN (model.0–4) | 41.62±3.40 | 26.94±3.05 | **20.65±4.97** | **20.76±5.83** |
+
+### Pretrained rgb_full, 20ep, 5 seeds
+
+| variant | venue | white | val | id_test |
+|---|---:|---:|---:|---:|
+| baseline | 58.01±0.30 | 28.23±4.60 | 60.32±0.15 | 61.76±0.41 |
+| all BN | 63.93±1.09 | 54.81±4.86 | 53.14±1.02 | 55.47±1.24 |
+| early BN (model.0–4) | 63.42±1.45 | 55.79±2.78 | 54.67±0.70 | 57.09±0.82 |
+| late BN (seed 42 only) | 62.01 | 39.92 | 58.89 | 59.80 |
+
+Observations:
+1. **For scratch models, early/all BN recalibration destroys ID performance** (val 57.0→20.7, id_test 59.0→20.8; ~−36 to −38 pp) while raising venue +12.4 pp. The "venue improvement" is target-domain over-specialization of early normalization statistics, not a free gain.
+2. **Pretraining strongly mitigates the ID cost**: venue +5.4 pp, white 28.2→55.8 (+27.6 pp), while ID drops only ~4–5 pp (val −5.7, id −4.7). Pretrained models therefore have a much better venue/ID trade-off under BN recalibration.
+3. Late-BN recalibration on pretrained seed-42 gives a milder trade-off (venue +4.0, white +11.7, ID −1.4/−2.0).
+4. **Practical implication**: BN recalibration is a domain-adaptation intervention with a clear stability-plasticity trade-off; reporting only target-domain gain is misleading without ID retention. Pretraining and layer selection are two levers to control the trade-off.
+
+## 3. BN mechanism ablations (scratch rgb_full s42, fixed eval 606 imgs, group-disjoint calibration)
+
+### 3a. Calibration sample size and estimation method (`bn_ablation/s42_sizes.json`; baseline AP 31.32, white 0.0)
+
+| method | n=8 | n=16 | n=32 | n=64 | n=128 | n=256 | n=518 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| early_batch (cumulative AdaBN) AP | 40.03 | 41.94 | 40.52 | 41.32 | 42.09 | 41.34 | 41.36 |
+| early_exact_meanvar (streaming moments) AP | 40.35 | 42.36 | 40.76 | 41.69 | **42.62** | 42.06 | 42.24 |
+| early_batch white | 21.1 | 21.9 | 23.9 | 23.5 | 23.8 | 23.2 | 23.1 |
+| early_exact_meanvar white | 22.3 | 23.1 | 24.6 | 24.2 | 24.2 | 23.8 | 24.0 |
+
+- **As few as 8 unlabeled calibration images** already gives venue 40.0 AP / white ~21–22%; performance saturates by ~16–32 images. Exact streaming moments are slightly better than batch cumulative averaging (e.g., 42.62 vs 42.09 at n=128; 42.24 vs 41.36 at n=518). Small-sample calibration is therefore viable and practically important.
+
+### 3b. Mean vs variance vs both, and layer localization (calib n=128; `s42_components.json`, `s42_model0_ideval.json`)
+
+| method | #BN | venue AP | white | brown | blue | baseball | red | val / id_test |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 0 | 31.32 | 0.0 | 15.98 | 16.86 | 51.80 | 71.97 | 57.33 / 57.94 |
+| early_exact_mean only | 11 | 27.06 | 2.10 | 14.61 | 15.09 | 49.56 | 53.92 | — |
+| early_exact_var only | 11 | 14.83 | 0.00 | 0.00 | 2.31 | 14.78 | 57.07 | — |
+| early_exact_meanvar | 11 | 42.62 | 24.21 | 51.95 | — | 49.07 | 65.59 | 15.77 / 14.51 |
+| **model.0.bn only** | **1** | **46.36** | **29.76** | 52.16 | 26.63 | **54.27** | 68.98 | 18.75 / 18.53 |
+| model.1.bn only | 1 | 44.37 | 10.62 | 42.03 | 42.24 | 56.61 | 70.36 | — |
+| model.2 (4 BN) | 4 | 37.38 | 3.34 | 25.88 | 27.41 | 58.68 | 71.59 | — |
+| model.3 (1 BN) | 1 | 34.22 | 0.02 | 16.59 | 25.45 | 55.83 | 73.19 | — |
+| model.4 (4 BN) | 4 | 34.44 | 0.00 | 17.30 | 25.87 | 55.20 | 73.82 | — |
+
+- **Both mean and variance are needed**; mean-only gives only small white recovery (2.1%) and lowers AP; variance-only is harmful. (Under the previous simple hypothesis of mean-only shift this refines the mechanism to mean+scale mismatch.)
+- **Layer localization is sharp**: recalibrating only `model.0.bn` (the first BN layer, 1 layer) gives the best venue AP (46.36) and white 29.76%, slightly *improving* baseball (54.27 vs 51.80) and only mildly lowering red (68.98 vs 71.97). model.1 and model.2 give intermediate effects; model.3/4 have no white benefit. The early-group effect is therefore dominated by the earliest layers, especially model.0.
+- **ID cost persists for scratch models even with model.0 only** (val 57.3→18.8, id 57.9→18.5): target BN statistics specialize the network to the target domain; the single-layer selection improves the venue/ID trade-off relative to all-early, not eliminates it.
+
+### 3c. Pretrained rgb_full s42: layer-specific trade-off (calib n=128; `pretrained_s42_components_id.json`)
+
+| method | #BN | venue | white | val | id_test |
+|---|---:|---:|---:|---:|---:|
+| baseline | 0 | 58.06 | 28.8 | 60.46 | 61.63 |
+| model.0.bn only | 1 | 59.80 | 58.2 | 55.69 | 57.65 |
+| **model.1.bn only** | **1** | **65.45** | **55.1** | **58.93** | **60.38** |
+| early_exact_meanvar | 11 | 65.27 | 58.5 | 55.13 | 57.44 |
+
+- For pretrained rgb_full, recalibrating only `model.1.bn` gives the best trade-off: venue +7.4 pp, white 28.8→55.1%, while ID val/id remains 58.9/60.4 (only ~1–1.5 pp below baseline). This is the most promising direction for a selective/constrained adaptation method.
+
+## 4. Pretrained vs scratch BN input-statistics drift (`scripts/domain_bn_feature_stats.py`, n=128/split)
+
+| model | median val z | median venue z | venue/val ratio |
+|---|---:|---:|---:|
+| scratch rgb_full s42 | 0.0966 | 0.2239 | 2.32 |
+| pretrained rgb_full s42 | 0.0831 | 0.1631 | 1.96 |
+
+Pretraining reduces the median venue BN-statistics shift by ~27% (0.224→0.163) and the shift ratio from 2.32 to 1.96, consistent with pretraining providing more stable early-layer normalization statistics; nevertheless recalibration still yields further venue/white gains.
+
+## 5. Caveats
+- All BN ablations above are seed-42 single-model exploratory (except the 5-seed bn_p3 and 25-checkpoint pretrained pre-NMS); layer selection was chosen post hoc and needs multi-seed confirmation before method claims.
+- Calibration subsets are group-disjoint from evaluation but drawn from the same venue capture; independent unlabeled calibration capture / OOF across all groups is still needed.
+- `model.0.bn only` / `model.1.bn only` results are on one calibration set/seed; verify across seeds and with different calibration scenes.
+- Pretrained non-RGB conditions are confounded by RGB-channel pretraining mismatch.
+- TiROD r3 protocol and sanity baselines (160/320/640 pretrained) are running separately; see updated TiROD report.

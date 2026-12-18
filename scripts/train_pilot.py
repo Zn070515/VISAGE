@@ -38,9 +38,9 @@ def restore_rng_state(st):
     if not st:
         return
     if st.get("torch") is not None:
-        torch.set_rng_state(st["torch"])
+        torch.set_rng_state(st["torch"].detach().cpu().to(torch.uint8))
     if st.get("cuda") is not None and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(st["cuda"])
+        torch.cuda.set_rng_state_all([t.detach().cpu().to(torch.uint8) for t in st["cuda"]])
     if st.get("numpy") is not None:
         np.random.set_state(st["numpy"])
     if st.get("python") is not None:
@@ -383,7 +383,24 @@ def main():
     start_epoch = 0
     if args.resume:
         rp = args.resume if os.path.isabs(args.resume) else os.path.join(ROOT_DIR, args.resume)
-        resume_ck = torch.load(rp, map_location=device, weights_only=False)
+        # Always load checkpoint on CPU first: CPU RNG state tensors must stay on CPU for torch.set_rng_state.
+        resume_ck = torch.load(rp, map_location="cpu", weights_only=False)
+        ck_args = resume_ck.get("args", {}) or {}
+        checks = {"condition": args.condition, "seed": args.seed, "imgsz": args.imgsz, "batch": args.batch,
+                  "lr0": args.lr0, "lrf": args.lrf, "momentum": args.momentum, "weight_decay": args.weight_decay,
+                  "warmup_epochs": args.warmup_epochs, "hflip": args.hflip, "photometric": args.photometric}
+        mism = {k: (ck_args.get(k), v) for k, v in checks.items() if k in ck_args and ck_args.get(k) != v}
+        if args.dataset == "tirod" or ck_args.get("dataset") == "tirod":
+            if ck_args.get("dataset", "antmoving") != args.dataset:
+                mism["dataset"] = (ck_args.get("dataset", "antmoving"), args.dataset)
+        if mism:
+            raise SystemExit(f"resume config mismatch (checkpoint vs args): {mism}")
+        # inherit best checkpoint from source run directory into this run directory
+        src_best = os.path.join(os.path.dirname(rp), "best.pt")
+        dst_best = os.path.join(out_abs, "best.pt")
+        if os.path.exists(src_best) and os.path.abspath(src_best) != os.path.abspath(dst_best) and not os.path.exists(dst_best):
+            import shutil
+            shutil.copy2(src_best, dst_best)
         model.load_state_dict(resume_ck["model"])
         if resume_ck.get("optimizer") is not None:
             opt.load_state_dict(resume_ck["optimizer"])
@@ -393,6 +410,8 @@ def main():
             scaler.load_state_dict(resume_ck["scaler"])
         restore_rng_state(resume_ck.get("rng"))
         start_epoch = int(resume_ck.get("epoch", -1)) + 1
+        if not os.path.exists(os.path.join(out_abs, "best.pt")) and resume_ck.get("best_ap", resume_ck.get("val_AP50_95")) is not None:
+            _atomic_torch_save(resume_ck, os.path.join(out_abs, "best.pt"))
 
     def _sha(path):
         try:

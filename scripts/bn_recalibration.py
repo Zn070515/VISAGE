@@ -84,9 +84,10 @@ def recalibrate(model, rows, condition, R, device, variant="all", batch=64):
     return len(target)
 
 
-def eval_rows(model, rows, condition, R, device, split, seed):
+def eval_rows(model, rows, condition, R, device, split, seed, save_preds=None, ckpt_path=None):
     return predict_and_eval(model, rows, condition, ROOT_DATA, device, batch_size=64, workers=2,
-                            conf=0.001, iou=0.7, max_det=300, difficult_ignore=False, R=R, seed=seed, split=split)
+                            conf=0.001, iou=0.7, max_det=300, difficult_ignore=False, R=R, seed=seed, split=split,
+                            save_preds=save_preds, ckpt_path=ckpt_path)
 
 
 def main():
@@ -99,6 +100,8 @@ def main():
     ap.add_argument("--calib_split", default=None, help="optional different split for calibration images (e.g. val); default: group-disjoint subset of --split")
     ap.add_argument("--out", default=None)
     ap.add_argument("--variants", default="baseline,all,early,late")
+    ap.add_argument("--extra_eval_splits", default="", help="comma-separated full splits to evaluate each variant on (e.g. val,id_test)")
+    ap.add_argument("--save_preds_dir", default=None, help="optional directory to save per-image primary predictions for each variant (main eval split)")
     args = ap.parse_args()
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
     ck = torch.load(os.path.join(run_dir, "best.pt"), map_location="cpu", weights_only=False)
@@ -114,25 +117,52 @@ def main():
         cal_rows_all = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
                                              os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=args.calib_split)
         cal = cal_rows_all
-        cal_g = sorted(set(r.get("group_id", r["image_id"]) for r in cal))
+        cal_g = sorted(set(str(r.get("group_id", r["image_id"])) for r in cal))
+    cal_ids = {str(r["image_id"]) for r in cal}; ev_ids = {str(r["image_id"]) for r in ev}
+    cal_grps = {str(r.get("group_id", r["image_id"])) for r in cal}; ev_grps = {str(r.get("group_id", r["image_id"])) for r in ev}
+    if cal_ids & ev_ids:
+        raise SystemExit(f"calibration/evaluation image_id overlap ({len(cal_ids & ev_ids)} images); use group-disjoint calibration or a different --calib_split")
+    if cal_grps & ev_grps:
+        raise SystemExit(f"calibration/evaluation group_id overlap ({len(cal_grps & ev_grps)} groups)")
+    def _hset(s):
+        import hashlib
+        return hashlib.sha256("\n".join(sorted(s)).encode()).hexdigest()
+    extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
+    extra_rows = {sp: D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
+                                            os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=sp) for sp in extra_splits}
     model = build_model(len(CLASSES)).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     out = {"run": args.run, "condition": cond, "split": args.split, "calib_split": calib_split_label, "R": R, "seed_group_split": args.seed,
            "calib_frac": args.calib_frac, "n_calib_images": len(cal), "n_eval_images": len(ev),
-           "n_calib_groups": len(cal_g), "n_eval_groups": len(ev_g),
-           "note": "calibration and evaluation use group-disjoint subsets of the same split; calibration images are unlabeled (forward only).",
+           "n_calib_groups": len(cal_grps), "n_eval_groups": len(ev_grps),
+           "calib_eval_disjoint": True, "calib_image_ids_sha256": _hset(cal_ids), "eval_image_ids_sha256": _hset(ev_ids),
+           "calib_groups_sha256": _hset(cal_grps), "eval_groups_sha256": _hset(ev_grps),
+           "extra_eval_splits": extra_splits,
+           "note": "calibration and evaluation sets are strictly image_id- and group_id-disjoint; calibration images are unlabeled (forward only).",
            "variants": {}}
     for v in [x.strip() for x in args.variants.split(",") if x.strip()]:
         model.load_state_dict(base_state)
         n_changed = 0
         if v != "baseline":
             n_changed = recalibrate(model, cal, cond, R, device, variant=v)
-        m = eval_rows(model, ev, cond, R, device, args.split, args.seed)
+        spred = None
+        if args.save_preds_dir:
+            os.makedirs(args.save_preds_dir, exist_ok=True)
+            spred = os.path.join(args.save_preds_dir, f"preds_{v}_{args.split}.json")
+        m = eval_rows(model, ev, cond, R, device, args.split, args.seed, save_preds=spred, ckpt_path=os.path.join(run_dir, "best.pt"))
         pc = {c: m["per_class"][c]["AP50_95"] for c in CLASSES}
-        out["variants"][v] = {"n_bn_recalibrated": n_changed, "AP50_95_macro": m["AP50_95_macro"], "AP50_macro": m["AP50_macro"],
-                              "AP75_macro": m["AP75_macro"], "per_class_AP50_95": pc, "n_dt": m["n_dt"]}
-        print(v, {k: round(x, 4) if isinstance(x, float) else x for k, x in out["variants"][v].items() if k != "per_class_AP50_95"}, flush=True)
-        print("  per_class:", {k: round(x, 4) for k, x in pc.items()}, flush=True)
+        entry = {"n_bn_recalibrated": n_changed, "AP50_95_macro": m["AP50_95_macro"], "AP50_macro": m["AP50_macro"],
+                 "AP75_macro": m["AP75_macro"], "per_class_AP50_95": pc, "n_dt": m["n_dt"]}
+        if extra_splits:
+            entry["extra_evaluations"] = {}
+            for sp in extra_splits:
+                mx = eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
+                entry["extra_evaluations"][sp] = {k: mx[k] for k in ("AP50_95_macro", "AP50_macro", "AP75_macro", "n_dt")}
+                entry["extra_evaluations"][sp]["per_class_AP50_95"] = {c: mx["per_class"][c]["AP50_95"] for c in CLASSES}
+        out["variants"][v] = entry
+        print(v, {k: (round(x, 4) if isinstance(x, float) else x) for k, x in entry.items() if k not in ("per_class_AP50_95", "extra_evaluations")}, flush=True)
+        if extra_splits:
+            print("  extra_eval:", {sp: round(entry["extra_evaluations"][sp]["AP50_95_macro"], 4) for sp in extra_splits}, flush=True)
     outp = args.out or os.path.join(ROOT, "runs/p2_pilot/diagnostics", f"bn_recalib_{args.condition}_{args.split}_{args.run.replace('/','_')}.json")
     os.makedirs(os.path.dirname(outp), exist_ok=True)
     json.dump(out, open(outp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

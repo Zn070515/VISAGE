@@ -21,7 +21,8 @@ from torch.utils.data import DataLoader
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from visage import data as D, sampling as S, evaluator as EV
-from train_pilot import build_model, ground_truth_for, CLASSES
+from train_pilot import build_model, ground_truth_for, CLASSES, TirodAnnotationLoader
+from visage.external import TIROD_CLASSES
 
 ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
 
@@ -95,11 +96,14 @@ def _local_photo_stats(arr, box, condition):
 
 
 @torch.no_grad()
-def run(model, rows, split, condition, R, device, batch_size=64, workers=4, model_name="model"):
+def run(model, rows, split, condition, R, device, batch_size=64, workers=4, model_name="model", classes=None, dataset_root=None, annotation_loader=None):
     from visage import data as DD
-    ds = DD.VisageDataset(rows, ROOT_DATA, condition, train=False, R=R)
+    classes = list(classes) if classes is not None else list(CLASSES)
+    class_to_id = {c: i for i, c in enumerate(classes)}
+    dataset_root = dataset_root or ROOT_DATA
+    ds = DD.VisageDataset(rows, dataset_root, condition, train=False, R=R, classes=classes, annotation_loader=annotation_loader)
     loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=workers, collate_fn=DD.collate_eval, pin_memory=False)
-    imgs_gt, gts = ground_truth_for(rows, condition, ROOT_DATA, R=R)
+    imgs_gt, gts = ground_truth_for(rows, condition, dataset_root, R=R, classes=classes, annotation_loader=annotation_loader)
     gt_by_id = {}
     for g in gts:
         gt_by_id.setdefault(g["image_id"], []).append(g)
@@ -122,7 +126,7 @@ def run(model, rows, split, condition, R, device, batch_size=64, workers=4, mode
             for gi, g in enumerate(gs):
                 ious = iou[gi]
                 bi_idx = int(torch.argmax(ious).item()); max_iou = float(ious[bi_idx].item())
-                c = EV.CLASS_TO_ID[g["class_name"]]
+                c = class_to_id[g["class_name"]]
                 sc_anchor = scores[bi, :, bi_idx]
                 target_at_best = float(sc_anchor[c].item()); any_at_best = float(sc_anchor.max().item())
                 predcls = int(sc_anchor.argmax().item())
@@ -137,7 +141,7 @@ def run(model, rows, split, condition, R, device, batch_size=64, workers=4, mode
                        "iou_P5": float(ious[n3 + n4:].max().item()) if ious[n3 + n4:].numel() else float("nan"),
                        "target_score_at_best_iou": target_at_best, "any_score_at_best_iou": any_at_best,
                        "other_score_at_best_iou": other_at_best,
-                       "predcls_at_best_iou": CLASSES[predcls],
+                       "predcls_at_best_iou": classes[predcls],
                        "target_rank_at_best_iou": _rank_of(sc_anchor, c),
                        "predcls_at_best_correct": int(predcls == c)}
                 for tau in IOU_TAUS:
@@ -152,7 +156,7 @@ def run(model, rows, split, condition, R, device, batch_size=64, workers=4, mode
                         if abs(tau - 0.5) < 1e-9:
                             per_cls_max = sub.max(dim=1).values  # (nc,) max over candidate anchors per class
                             pcls = int(per_cls_max.argmax().item())
-                            rec["predcls_at_05"] = CLASSES[pcls]
+                            rec["predcls_at_05"] = classes[pcls]
                             rec["predcls_at_05_correct"] = int(pcls == c)
                             rec["target_rank_at_05"] = _rank_of(per_cls_max, c)
                             rec["other_score_among_iou_ge_0.5"] = float(torch.cat([sub[:c].reshape(-1), sub[c + 1:].reshape(-1)]).max().item()) if sub.shape[0] > 1 else 0.0
@@ -196,11 +200,12 @@ def _strata(rs, var):
     return {"median_split": med, "bins": out}
 
 
-def summarize(recs):
+def summarize(recs, classes=None):
+    classes = list(classes) if classes is not None else list(CLASSES)
     out = {}
     for sp in sorted(set(r["split"] for r in recs)):
         out[sp] = {}
-        for c in CLASSES + ["ALL"]:
+        for c in classes + ["ALL"]:
             rs = [r for r in recs if r["split"] == sp and (c == "ALL" or r["class"] == c)]
             if not rs: continue
             n = len(rs)
@@ -278,22 +283,45 @@ def summarize(recs):
     return out
 
 
-def load_run(run_dir, condition, splits, R_override=0, device=None, workers=4, model_name=None, save_records=True):
+def load_run(run_dir, condition, splits, R_override=0, device=None, workers=4, model_name=None, save_records=True,
+             dataset=None, manifest_csv=None, split_csv=None, dataset_root=None, annotation_jsonl=None, classes=None):
     device = device or torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     ck_path = os.path.join(run_dir, "best.pt")
-    ck = torch.load(ck_path, map_location=device, weights_only=False)
+    ck = torch.load(ck_path, map_location="cpu", weights_only=False)
     ck_args = ck.get("args", {}) or {}
+    dataset = dataset or ck_args.get("dataset", "antmoving")
+    if dataset == "tirod":
+        manifest_csv = manifest_csv or os.path.join(ROOT, "deliverables", "tirod_manifest.csv")
+        split_csv = split_csv or os.path.join(ROOT, "deliverables", "tirod_split.csv")
+        dataset_root = dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
+        annotation_jsonl = annotation_jsonl or os.path.join(ROOT, "deliverables", "tirod_annotations.jsonl")
+        classes = list(classes) if classes is not None else list(TIROD_CLASSES)
+        annotation_loader = TirodAnnotationLoader(annotation_jsonl)
+    else:
+        manifest_csv = manifest_csv or os.path.join(ROOT, "deliverables", "data_manifest.csv")
+        split_csv = split_csv or os.path.join(ROOT, "deliverables", "split_candidate.csv")
+        dataset_root = dataset_root or ROOT_DATA
+        classes = list(classes) if classes is not None else list(CLASSES)
+        annotation_loader = None
     cond = condition or ck_args.get("condition", "rgb_full")
-    model = build_model(len(CLASSES)).to(device)
+    import train_pilot as _TP
+    _old_classes = _TP.CLASSES
+    try:
+        _TP.CLASSES = list(classes)
+        model = build_model(len(classes)).to(device)
+    finally:
+        _TP.CLASSES = _old_classes
     model.load_state_dict(ck["model"])
     R = int(R_override or ck_args.get("imgsz", 160))
     recs = []
     for sp in splits:
-        rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=sp)
-        recs.extend(run(model, rows, sp, cond, R, device, workers=workers, model_name=model_name or run_dir))
-    return {"run": run_dir, "condition": cond, "R": R, "checkpoint": os.path.join(run_dir, "best.pt"),
+        rows = D.load_split_manifest(manifest_csv, split_csv, split_value=sp)
+        recs.extend(run(model, rows, sp, cond, R, device, workers=workers, model_name=model_name or run_dir,
+                        classes=classes, dataset_root=dataset_root, annotation_loader=annotation_loader))
+    return {"run": run_dir, "condition": cond, "R": R, "dataset": dataset, "classes": classes,
+            "checkpoint": os.path.join(run_dir, "best.pt"),
             "definition": "raw pre-NMS/pre-confidence-filter detection head output; boxes cx,cy,w,h in R-frame pixels; anchors P3=0:(R/8)^2,P4,P5",
-            "summary": summarize(recs), "records": recs if save_records else None}
+            "summary": summarize(recs, classes=classes), "records": recs if save_records else None}
 
 
 def main():
@@ -307,10 +335,17 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--no_records", action="store_true", help="do not embed per-GT records in output JSON")
+    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--manifest_csv", default=None)
+    ap.add_argument("--split_csv", default=None)
+    ap.add_argument("--dataset_root", default=None)
+    ap.add_argument("--annotation_jsonl", default=None)
     args = ap.parse_args()
     splits = [s for s in args.splits.split(",") if s]
     res = load_run(os.path.join(ROOT, args.run) if not os.path.isabs(args.run) else args.run, args.condition, splits,
-                   R_override=args.R, workers=args.workers, save_records=not args.no_records)
+                   R_override=args.R, workers=args.workers, save_records=not args.no_records,
+                   dataset=args.dataset, manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+                   dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl)
     res["seed"] = args.seed
     outp = args.out or os.path.join(ROOT, "runs/p2_pilot/diagnostics", f"prenms_{res['condition']}_{args.run.replace('/','_')}.json")
     os.makedirs(os.path.dirname(outp), exist_ok=True)

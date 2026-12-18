@@ -48,25 +48,33 @@ def frame_num(name):
     return int(m.group(1)) if m else None
 
 
-def split_for_domain_high(frames, train_frac=0.70, val_frac=0.15, min_embargo=10):
-    """Assign contiguous time-block split per frame number for Domains1-4 High."""
+def split_for_domain_high(frames, block_size=30, train_frac=0.70, val_frac=0.15):
+    """Assign contiguous 30-frame blocks to train/val/id_test for Domains1-4 High.
+
+    Splits are made at block granularity; one full 30-frame block is dropped as an embargo between
+    adjacent splits, so a temporal block (group_id) never crosses a split boundary.
+    """
     fs = sorted(frames)
-    n = len(fs)
-    if n == 0:
+    if not fs:
         return {}
-    embargo = max(min_embargo, int(round(0.01 * n)))
-    i_tr_end = int(round(train_frac * n))
-    i_va_end = int(round((train_frac + val_frac) * n))
+    blocks = sorted({(fr - 1) // block_size for fr in fs})
+    nb = len(blocks)
+    cut1 = int(round(train_frac * nb))
+    cut2 = int(round((train_frac + val_frac) * nb))
+    train_blocks = set(blocks[:max(0, cut1 - 1)])
+    val_blocks = set(blocks[cut1:max(cut1, cut2 - 1)])
+    id_blocks = set(blocks[cut2:])
     out = {}
-    for idx, fr in enumerate(fs):
-        if idx < i_tr_end - embargo and idx < i_tr_end:
+    for fr in fs:
+        bi = (fr - 1) // block_size
+        if bi in train_blocks:
             sp = "train"
-        elif i_tr_end + embargo <= idx < i_va_end - embargo:
+        elif bi in val_blocks:
             sp = "val"
-        elif i_va_end + embargo <= idx < n:
+        elif bi in id_blocks:
             sp = "id_test"
         else:
-            sp = None  # embargo gap -> excluded from primary splits
+            sp = None  # embargo block -> excluded from primary splits
         out[fr] = sp
     return out
 
@@ -139,7 +147,8 @@ def main():
             else:
                 rel = cand1
             objs = []
-            for a in anns_by_img.get(im["id"], []):
+            raw_anns = anns_by_img.get(im["id"], [])
+            for a in raw_anns:
                 x, y, w, h = [float(v) for v in a["bbox"]]
                 x1, y1, x2, y2 = x, y, x + w, y + h
                 W, H = int(im.get("width", 640)), int(im.get("height", 480))
@@ -149,22 +158,28 @@ def main():
                              "difficult": int(a.get("iscrowd", 0)),
                              "attributes": a.get("attributes", {})})
             iid = f"{domain}_{cond}_{fr if fr is not None else fn}"
-            # include split tag in group_id so a contiguous block can never cross train/val/id_test boundaries
-            grp = f"{domain}/{cond}/{sp if sp is not None else 'excluded'}/seg{(fr // 30) if fr is not None else os.path.splitext(fn)[0]}"
+            # lineage-aware IDs (split is derived from temporal_group_id, never encoded into the group ID)
+            cond_base = "High" if cond.startswith("High") else ("Low" if cond.startswith("Low") else cond)
+            suffix = str(fr) if fr is not None else os.path.splitext(fn)[0]
+            capture_id = f"{domain}/{cond}"
+            frame_id = f"{domain}/{cond}/frame{suffix}"
+            lineage_id = f"{domain}/{cond_base}/frame{suffix}"
+            grp = f"{domain}/{cond}/seg{((fr - 1) // 30) if fr is not None else os.path.splitext(fn)[0]}"
             row = {
                 "image_id": iid, "relative_image_path": rel.replace("\\", "/"),
                 "relative_xml_path": "", "md5": "", "width": int(im.get("width", 640)), "height": int(im.get("height", 480)),
                 "source": f"TiROD/{domain}/{cond}", "class_set": "|".join(sorted(set(o["class_name"] for o in objs))),
-                "n_valid": len(objs), "n_invalid": 0, "provenance_status": "tirod", "group_id": grp,
+                "n_valid": len(objs), "n_invalid": len(raw_anns) - len(objs), "provenance_status": "tirod", "group_id": grp,
                 "group_reason": "contiguous_30frame_block", "quality_flags": "", "include": "True",
                 "exclusion_reason": "", "domain": domain, "condition": cond, "frame_num": fr,
+                "capture_id": capture_id, "frame_id": frame_id, "lineage_id": lineage_id, "temporal_group_id": grp,
             }
             rows.append(row)
             ann_out.append({"image_id": iid, "width": row["width"], "height": row["height"],
                             "relative_image_path": row["relative_image_path"], "objects": objs})
             if sp is not None:
                 split_rows.append({"image_id": iid, "split": sp if sp != "aux_condition_shift" else "aux_condition_shift", "group_id": grp,
-                                   "domain": domain, "condition": cond})
+                                   "domain": domain, "condition": cond, "capture_id": capture_id, "frame_id": frame_id, "lineage_id": lineage_id})
                 per_split[sp] += 1
     missing_images = [r["image_id"] for r in rows if not os.path.exists(os.path.join(args.root, r["relative_image_path"]))]
     if missing_images and not args.allow_partial:
@@ -173,7 +188,7 @@ def main():
     manp = os.path.join(args.out_dir, "tirod_manifest.csv")
     fields = ["image_id", "relative_image_path", "relative_xml_path", "md5", "width", "height", "source", "class_set",
               "n_valid", "n_invalid", "provenance_status", "group_id", "group_reason", "quality_flags", "include",
-              "exclusion_reason", "domain", "condition", "frame_num"]
+              "exclusion_reason", "domain", "condition", "frame_num", "capture_id", "frame_id", "lineage_id", "temporal_group_id"]
     with open(manp, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
@@ -185,17 +200,20 @@ def main():
             f.write(json.dumps(a, ensure_ascii=False) + "\n")
     splp = os.path.join(args.out_dir, "tirod_split.csv")
     with open(splp, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["image_id", "split", "group_id", "domain", "condition"])
+        w = csv.DictWriter(f, fieldnames=["image_id", "split", "group_id", "domain", "condition", "capture_id", "frame_id", "lineage_id"])
         w.writeheader()
         for r in split_rows:
             w.writerow(r)
-    dv = {"data_version": "tirod_v1_2026-12-18_r2", "protocol": "tirod_v1", "classes": TIROD_CLASSES,
+    dv = {"data_version": "tirod_v1_2026-12-18_r3", "protocol": "tirod_v1", "classes": TIROD_CLASSES,
+          "id_semantics": {"capture_id": "domain/condition folder", "frame_id": "domain/condition/frameN",
+                           "lineage_id": "domain/(High|Low)/frameN (weather Fog/Rain derived from same frame share lineage_id)",
+                           "temporal_group_id": "domain/condition/30-frame block; split is derived from these groups and blocks never cross splits"},
           "folders": sorted([f"{d}/{c}" for (d, c) in ann_by_folder]),
           "expected_annotated_folders": list(EXPECTED_ANNOTATED_FOLDERS),
           "missing_expected_annotated": missing_expected,
           "unannotated_folders_ignored": unannotated,
           "n_images": len(rows), "split_counts": dict(per_split),
-          "rule": "Domain5 all conditions OOD; Domains1-4 High split by contiguous time blocks (70/15/15 with >=10-frame embargo); group=30-frame contiguous block.",
+          "rule": "Domain5 all conditions OOD (weather Fog/Rain share lineage with High/Low frames); Domains1-4 High split at 30-frame block granularity into 70/15/15 with one full 30-frame embargo block between adjacent splits; group_id=30-frame block independent of split.",
           "files_sha256": {"manifest": sha256_file(manp), "annotations": sha256_file(annp_out), "split": sha256_file(splp)},
           "created": datetime.datetime.now().isoformat(timespec="seconds")}
     dvp = os.path.join(args.out_dir, "tirod_data_version.json")

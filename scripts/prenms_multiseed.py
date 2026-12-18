@@ -8,7 +8,7 @@ mean/SD for key pre-NMS metrics.
 Job JSON: list of {"label": str, "run_dir": str (repo-relative or absolute), "condition": str,
 "seed": int, "epochs": int, "photometric": str}
 """
-import os, sys, json, argparse, statistics as st
+import os, sys, json, argparse, statistics as st, hashlib
 import numpy as np
 import torch
 
@@ -28,6 +28,33 @@ AGG_KEYS = [
 ]
 
 
+def _sha_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def fingerprint(job, splits, manifest_csv=None, split_csv=None, annotation_jsonl=None):
+    h = hashlib.sha256()
+    run_dir = job["run_dir"]
+    if not os.path.isabs(run_dir):
+        run_dir = os.path.join(ROOT, run_dir)
+    for k in ("label", "condition", "seed", "epochs", "photometric", "dataset"):
+        h.update(f"|{k}={job.get(k)}".encode())
+    h.update(f"|splits={','.join(splits)}".encode())
+    ck = os.path.join(run_dir, "best.pt")
+    if os.path.exists(ck):
+        h.update(b"|ck=" + _sha_file(ck).encode())
+    for fp in [os.path.join(ROOT, "scripts", "prenms_diagnostics.py"), os.path.join(ROOT, "scripts", "prenms_multiseed.py")]:
+        h.update(b"|script=" + _sha_file(fp).encode())
+    for fp in (manifest_csv, split_csv, annotation_jsonl):
+        if fp and os.path.exists(fp):
+            h.update(b"|data=" + _sha_file(fp).encode())
+    return h.hexdigest()
+
+
 def _mean_sd(vals):
     vals = [v for v in vals if v is not None and np.isfinite(v)]
     if not vals:
@@ -42,6 +69,12 @@ def main():
     ap.add_argument("--out_dir", default=os.path.join(ROOT, "runs/p2_pilot/diagnostics/prenms_v2"))
     ap.add_argument("--workers", type=int, default=0)
     ap.add_argument("--no_records", action="store_true")
+    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--manifest_csv", default=None)
+    ap.add_argument("--split_csv", default=None)
+    ap.add_argument("--dataset_root", default=None)
+    ap.add_argument("--annotation_jsonl", default=None)
+    ap.add_argument("--reuse_legacy", action="store_true", help="reuse un-fingerprinted legacy outputs (not recommended)")
     args = ap.parse_args()
     jobs = json.load(open(args.jobs_json, encoding="utf-8"))
     splits = [s for s in args.splits.split(",") if s]
@@ -50,18 +83,29 @@ def main():
     for i, job in enumerate(jobs):
         label = job["label"]
         outp = os.path.join(args.out_dir, f"prenms_{label}.json")
+        fp = fingerprint(job, splits, args.manifest_csv, args.split_csv, args.annotation_jsonl)
+        reuse = False
         if os.path.exists(outp):
-            res = json.load(open(outp, encoding="utf-8"))
-            print(f"[{i+1}/{len(jobs)}] skip existing {label}", flush=True)
-        else:
+            existing = json.load(open(outp, encoding="utf-8"))
+            if existing.get("fingerprint") == fp or (args.reuse_legacy and "fingerprint" not in existing):
+                res = existing; reuse = True
+                print(f"[{i+1}/{len(jobs)}] reuse verified {label}", flush=True)
+            else:
+                print(f"[{i+1}/{len(jobs)}] stale output {label}: fingerprint mismatch -> recomputing", flush=True)
+        if not reuse:
             run_dir = job["run_dir"]
             if not os.path.isabs(run_dir):
                 run_dir = os.path.join(ROOT, run_dir)
             res = load_run(run_dir, job.get("condition", "rgb_full"), splits, workers=args.workers,
-                           model_name=label, save_records=not args.no_records)
+                           model_name=label, save_records=not args.no_records,
+                           dataset=args.dataset or job.get("dataset"),
+                           manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+                           dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl)
             res.update({"label": label, "seed": job.get("seed"), "epochs": job.get("epochs"),
-                        "photometric": job.get("photometric", "none")})
-            json.dump(res, open(outp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+                        "photometric": job.get("photometric", "none"), "fingerprint": fp})
+            tmp = outp + ".tmp"
+            json.dump(res, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            os.replace(tmp, outp)
             print(f"[{i+1}/{len(jobs)}] done {label}", flush=True)
             torch.cuda.empty_cache()
         per_job[label] = res

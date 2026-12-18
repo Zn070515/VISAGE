@@ -168,7 +168,8 @@ Calibration images are drawn from a group-disjoint half of `val` (no venue image
 | raw_val / model1_exact | 57.96±0.55 | 28.58±5.29 | 61.77±0.36 | −0.04±0.32 |
 
 - With no venue images at all, calibrating on brightness-darkened ID val images recovers nearly the full target-calibration benefit (venue 58.0→64.8; white 28.2→53.3) while losing only ~1.1–1.5 pp ID. Raw-val recalibration gives almost no venue gain, so the gain is specific to matching the target luminance shift rather than generic BN moment refresh. Combined-venue-like degradation was too strong at s42 (venue 47–62 depending on layers).
-- This directly addresses the "where does deployment calibration data come from" objection: a synthetic photometric proxy on source/ID data works for pretrained models on AntMoving; however ID cost (~1–1.5 pp) is larger than the oracle venue-calibrated α=0.5 (almost 0), and transfer to TiROD remains to be tested.
+- This directly addresses the "where does deployment calibration data come from" objection: a synthetic photometric proxy on source/ID data works for pretrained models on AntMoving; however ID cost (~1–1.5 pp) is larger than the oracle venue-calibrated α=0.5 (almost 0).
+- TiROD 640 s42 pilot (calibration from TiROD val half, full venue_high eval n=515): baseline venue 14.38 / id_test 32.25; raw_val model0 16.52 (+2.14) / id 32.25, raw_val early 15.23 / model1 14.35; brightness055_val early 12.32 / model0 15.52 / model1 14.05 / id ~31.3–31.7. Synthetic brightness calibration did **not** transfer to TiROD; only a small raw-val exact-moment refresh gain was seen, inconsistent across methods. This mirrors the negative TiROD BN OOF result.
 
 ### 3h. Stability of small-sample calibration: 10 independent random subsets per budget (s42; `runs/p2_pilot/diagnostics/bn_stability/`)
 
@@ -256,16 +257,18 @@ YOLOv8n (`yolov8n.yaml`, 3,011,823 params, 319/355 pretrained tensors loaded; `-
 - AntMoving rgb_full, 20ep, 160: val 60.7, id_test 61.77, venue **58.62**; per-class venue: baseball 65.98, brown 68.54, **white 20.37**, blue 64.20, red 74.01. Same pretrained pattern as YOLO11n (venue ~58%, white lowest but far above scratch 0%).
 - TiROD r3 rgb_full, 20ep, 320: val 13.71, id_test 30.14, venue_high 15.96, venue_low 9.66, venue_fog 7.64, venue_rain 3.14 (vs YOLO11n 320 seed42: 13.35 / 31.41 / 9.07 / 5.98 / 6.11 / 1.56). YOLOv8n gives notably higher venue on this single seed; single-seed exploratory.
 
-## 4f. Cross-architecture BN layer sensitivity: YOLOv8n pretrained (AntMoving s42, calib 128, extra val/id_test)
+## 4f. Cross-architecture BN layer sensitivity: YOLOv8n pretrained (AntMoving seeds 42–46, calib 128, extra val/id_test)
 
-| method | #BN | venue | white | val | id_test |
-|---|---:|---:|---:|---:|---:|
-| baseline | 0 | 60.35 | 24.9 | 60.70 | 61.77 |
-| model0_exact | 1 | 62.12 | 55.0 | 56.50 | 59.06 |
-| **model1_exact** | **1** | **65.53** | **54.6** | **58.66** | **60.36** |
-| early_exact (13 BN) | 13 | 66.59 | 57.5 | 55.40 | 57.49 |
+5-seed baseline (no recalibration): venue 61.70±1.24, white 38.82±9.69, val 61.03±0.27, id_test 62.13±0.22, baseball 63.52±1.76, red 74.35±1.27.
 
-- YOLOv8n shows the same qualitative pattern as YOLO11n: single early-layer recalibration (especially model.1) yields large white recovery with smaller ID loss than recalibrating all early BN layers; model.0 gives a lower venue gain but the best ID retention. Single-seed sanity, consistent with the layer-sensitivity hypothesis; needs multi-seed.
+| method | #BN | venue | white | val | id_test | paired Δ venue | paired Δ id |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 0 | 61.70±1.24 | 38.82±9.69 | 61.03±0.27 | 62.13±0.22 | — | — |
+| model0_exact | 1 | 63.92±2.26 | 57.10±4.55 | 54.81±2.70 | 56.90±2.82 | +2.22 pp (5/5+) | −5.23 pp |
+| **model1_exact** | **1** | **65.26±1.55** | **53.94±5.31** | **58.56±0.19** | **60.29±0.17** | **+3.56 pp (5/5+)** | **−1.84 pp** |
+| early_exact (13 BN) | 13 | 65.80±1.24 | 56.99±4.42 | 54.18±2.47 | 56.31±2.57 | +4.10 pp (5/5+) | −5.82 pp |
+
+- YOLOv8n reproduces the qualitative layer-sensitivity/trade-off pattern across 5 seeds: single early-layer recalibration (especially `model.1`) gives large white recovery (38.8→53.9%) with much smaller ID loss than early-group or model.0 calibration; model0 gives a smaller venue gain and larger ID cost. Same qualitative ordering as YOLO11n pretrained (model1 best trade-off), supporting cross-architecture generality of layer-specific normalization sensitivity. (YOLOv8n baseline venue 61.7 higher than YOLO11n 58.0; white baseline also higher and more seed-variable.)
 
 ## 4g. TiROD external BN OOF and controlled-lineage summary
 - TiROD 640 venue_high 5-fold OOF (5 seeds): early_exact −5.80 pp (5/5 negative), model1_exact −3.22 pp (5/5 negative), model0_exact +0.42 pp (mixed). BN adaptation did **not** transfer externally; see `P2_TIROD_EXTERNAL_REPORT.md` §3d–§3f. Controlled weather-lineage contrasts (640): High_Fog−High −5.38±3.45, High_Rain−High −15.15±3.20, Low_Fog−Low −1.67±2.15, Low_Rain−Low −5.66±2.35; shared-class venue_high > id_test because id_test bucket has only 11 GT boxes / AP 2.99, so no clean ID–OOD decoupling claim from TiROD 640.

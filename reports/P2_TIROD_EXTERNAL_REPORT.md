@@ -116,6 +116,10 @@ Paired lineage-controlled contrasts (mean±SD across 5 seeds): High_Fog−High *
 
 - Unlike AntMoving, **BN recalibration does not improve TiROD venue_high under OOF**; early/model1 significantly harm macro (mostly bucket), model0 is near-neutral/mixed. This is a valuable negative external boundary: the causal BN-statistics intervention observed on AntMoving does not automatically transfer to TiROD 640. Possible reasons: TiROD target shift is largely scene/class-support/object-scale composition rather than low-level normalization shift; pretrained statistics may already be suitable; only 18 temporal groups limits OOF folds. This result must be reported honestly as a boundary/negative validation, not tuned until positive.
 
+
+### 3g. Independent synthetic calibration pilot (640 s42, calibration from TIROD val half, full venue_high n=515)
+Baseline: venue_high 14.38 (ball 25.41, bucket 17.73), id_test 32.25. Raw val exact-moment recalibration: model0 16.52 (+2.14), early 15.23, model1 14.35. Brightness×0.55 val calibration: early 12.32 (−2.06), model0 15.52 (+1.14), model1 14.05 (−0.33); id_test 31.3–31.7 across variants. Synthetic brightness calibration does not transfer to TiROD in this pilot; only a small, method-dependent raw-val gain, consistent with the negative OOF result in §3f. Single seed exploratory.
+
 ## 4. Caveats / next steps
 - **Unseen-class contaminates venue macro**: Do not report the 3-class venue macro without noting `gardening tool` is untrained; report shared-class/per-class metrics; eventually include training data for gardening tool or exclude it by protocol.
 - **Shared-class ID vs OOD is confounded** by class support (id_test bucket n=11), object scale (venue objects larger than val), and temporal block composition; TiROD cannot serve as clean evidence of severe ID–OOD decoupling at 640 without a class/scale-matched evaluation protocol.

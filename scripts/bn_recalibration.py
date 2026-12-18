@@ -20,7 +20,8 @@ from torch.utils.data import DataLoader
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from visage import data as D, evaluator as EV
-from train_pilot import build_model, ground_truth_for, predict_and_eval, CLASSES
+from train_pilot import build_model, ground_truth_for, predict_and_eval, build_eval_pack, CLASSES, TirodAnnotationLoader
+from visage.external import TIROD_CLASSES
 
 ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
 
@@ -52,7 +53,7 @@ def is_early(name):
 
 
 @torch.no_grad()
-def recalibrate(model, rows, condition, R, device, variant="all", batch=64):
+def recalibrate(model, rows, condition, R, device, variant="all", batch=64, dataset_root=None, classes=None, annotation_loader=None):
     bns = bn_layers(model)
     if variant == "all":
         target = bns
@@ -71,7 +72,7 @@ def recalibrate(model, rows, condition, R, device, variant="all", batch=64):
         m.reset_running_stats()
         m.momentum = None  # cumulative moving average over calibration batches
         m.train()
-    ds = D.VisageDataset(rows, ROOT_DATA, condition, train=False, R=R)
+    ds = D.VisageDataset(rows, dataset_root or ROOT_DATA, condition, train=False, R=R, classes=classes, annotation_loader=annotation_loader)
     loader = DataLoader(ds, batch_size=batch, shuffle=False, num_workers=0, collate_fn=D.collate_eval)
     model.eval()
     for n, m in target:
@@ -84,10 +85,13 @@ def recalibrate(model, rows, condition, R, device, variant="all", batch=64):
     return len(target)
 
 
-def eval_rows(model, rows, condition, R, device, split, seed, save_preds=None, ckpt_path=None):
-    return predict_and_eval(model, rows, condition, ROOT_DATA, device, batch_size=64, workers=2,
+def eval_rows(model, rows, condition, R, device, split, seed, save_preds=None, ckpt_path=None,
+              dataset_root=None, classes=None, annotation_loader=None):
+    root = dataset_root or ROOT_DATA
+    pack = build_eval_pack(rows, condition, root, R=R, batch_size=64, workers=2, classes=classes, annotation_loader=annotation_loader)
+    return predict_and_eval(model, rows, condition, root, device, batch_size=64, workers=2,
                             conf=0.001, iou=0.7, max_det=300, difficult_ignore=False, R=R, seed=seed, split=split,
-                            save_preds=save_preds, ckpt_path=ckpt_path)
+                            save_preds=save_preds, ckpt_path=ckpt_path, eval_pack=pack, classes=classes)
 
 
 def main():
@@ -102,20 +106,35 @@ def main():
     ap.add_argument("--variants", default="baseline,all,early,late")
     ap.add_argument("--extra_eval_splits", default="", help="comma-separated full splits to evaluate each variant on (e.g. val,id_test)")
     ap.add_argument("--save_preds_dir", default=None, help="optional directory to save per-image primary predictions for each variant (main eval split)")
+    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--manifest_csv", default=None)
+    ap.add_argument("--split_csv", default=None)
+    ap.add_argument("--dataset_root", default=None)
+    ap.add_argument("--annotation_jsonl", default=None)
     args = ap.parse_args()
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
     ck = torch.load(os.path.join(run_dir, "best.pt"), map_location="cpu", weights_only=False)
     ck_args = ck.get("args", {}) or {}
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
+    dataset = args.dataset or ck_args.get("dataset", "antmoving")
+    if dataset == "tirod":
+        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables", "tirod_manifest.csv")
+        split_csv = args.split_csv or os.path.join(ROOT, "deliverables", "tirod_split.csv")
+        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
+        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables", "tirod_annotations.jsonl")
+        ds_classes = list(TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
+    else:
+        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
+        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
+        dataset_root = args.dataset_root or ROOT_DATA
+        ds_classes = list(CLASSES); annotation_loader = None
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
-                                 os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=args.split)
-    cal, ev, cal_g, ev_g = split_groups(rows, os.path.join(ROOT, "deliverables/split_candidate.csv"), seed=args.seed, calib_frac=args.calib_frac)
+    rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)
+    cal, ev, cal_g, ev_g = split_groups(rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)
     calib_split_label = args.calib_split or args.split
     if args.calib_split:
-        cal_rows_all = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
-                                             os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=args.calib_split)
+        cal_rows_all = D.load_split_manifest(manifest_csv, split_csv, split_value=args.calib_split)
         cal = cal_rows_all
         cal_g = sorted(set(str(r.get("group_id", r["image_id"])) for r in cal))
     cal_ids = {str(r["image_id"]) for r in cal}; ev_ids = {str(r["image_id"]) for r in ev}
@@ -128,9 +147,8 @@ def main():
         import hashlib
         return hashlib.sha256("\n".join(sorted(s)).encode()).hexdigest()
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
-    extra_rows = {sp: D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
-                                            os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=sp) for sp in extra_splits}
-    model = build_model(len(CLASSES)).to(device)
+    extra_rows = {sp: D.load_split_manifest(manifest_csv, split_csv, split_value=sp) for sp in extra_splits}
+    model = build_model(len(ds_classes)).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     out = {"run": args.run, "condition": cond, "split": args.split, "calib_split": calib_split_label, "R": R, "seed_group_split": args.seed,
            "calib_frac": args.calib_frac, "n_calib_images": len(cal), "n_eval_images": len(ev),
@@ -144,21 +162,22 @@ def main():
         model.load_state_dict(base_state)
         n_changed = 0
         if v != "baseline":
-            n_changed = recalibrate(model, cal, cond, R, device, variant=v)
+            n_changed = recalibrate(model, cal, cond, R, device, variant=v, dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
         spred = None
         if args.save_preds_dir:
             os.makedirs(args.save_preds_dir, exist_ok=True)
             spred = os.path.join(args.save_preds_dir, f"preds_{v}_{args.split}.json")
-        m = eval_rows(model, ev, cond, R, device, args.split, args.seed, save_preds=spred, ckpt_path=os.path.join(run_dir, "best.pt"))
-        pc = {c: m["per_class"][c]["AP50_95"] for c in CLASSES}
+        m = eval_rows(model, ev, cond, R, device, args.split, args.seed, save_preds=spred, ckpt_path=os.path.join(run_dir, "best.pt"),
+                      dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
+        pc = {c: m["per_class"][c]["AP50_95"] for c in ds_classes}
         entry = {"n_bn_recalibrated": n_changed, "AP50_95_macro": m["AP50_95_macro"], "AP50_macro": m["AP50_macro"],
                  "AP75_macro": m["AP75_macro"], "per_class_AP50_95": pc, "n_dt": m["n_dt"]}
         if extra_splits:
             entry["extra_evaluations"] = {}
             for sp in extra_splits:
-                mx = eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
+                mx = eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed, dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
                 entry["extra_evaluations"][sp] = {k: mx[k] for k in ("AP50_95_macro", "AP50_macro", "AP75_macro", "n_dt")}
-                entry["extra_evaluations"][sp]["per_class_AP50_95"] = {c: mx["per_class"][c]["AP50_95"] for c in CLASSES}
+                entry["extra_evaluations"][sp]["per_class_AP50_95"] = {c: mx["per_class"][c]["AP50_95"] for c in ds_classes}
         out["variants"][v] = entry
         print(v, {k: (round(x, 4) if isinstance(x, float) else x) for k, x in entry.items() if k not in ("per_class_AP50_95", "extra_evaluations")}, flush=True)
         if extra_splits:

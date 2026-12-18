@@ -1,0 +1,130 @@
+# -*- coding: utf-8 -*-
+"""Independent (target-image-free) BN calibration using synthetically degraded in-domain val images.
+
+Calibration images are drawn from a group-disjoint half of the `val` split (never from venue) and
+transformed with controlled photometric degradations approximating the venue appearance change.
+Exact running mean/variance are estimated for selected BN layers and evaluated on a fixed
+group-disjoint venue evaluation subset plus held-out val groups / id_test.
+"""
+import os, sys, json, argparse
+import numpy as np
+import cv2
+import torch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
+from visage import data as D, sampling as S
+from train_pilot import build_model, CLASSES
+import bn_recalibration as BN
+import bn_ablation as AB
+import controlled_degradation as CD
+
+ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
+
+SOURCES = {
+    "raw_val": lambda b: b,
+    "brightness055_val": CD.make_bright(0.55),
+    "combined_venuelike_val": CD.combined,
+}
+
+
+def build_calib_tensors(rows, mode, R):
+    fn = SOURCES[mode]
+    xs = []
+    for r in rows:
+        bgr = cv2.imread(os.path.join(ROOT_DATA, r["relative_image_path"]), cv2.IMREAD_COLOR)
+        bgr = fn(bgr)
+        t = S.sample_condition(bgr, "rgb_full", R)
+        xs.append(torch.from_numpy(np.ascontiguousarray(t / np.float32(255.0))))
+    return torch.stack(xs, 0)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
+    ap.add_argument("--condition", default=None)
+    ap.add_argument("--split", default="venue_exploratory")
+    ap.add_argument("--seed", type=int, default=20261218)
+    ap.add_argument("--calib_frac", type=float, default=0.5)
+    ap.add_argument("--calib_size", type=int, default=0, help="limit calibration images (0=all selected)")
+    ap.add_argument("--sources", default="raw_val,brightness055_val,combined_venuelike_val")
+    ap.add_argument("--methods", default="baseline,early_exact,model0_exact,model1_exact")
+    ap.add_argument("--extra_eval_splits", default="id_test")
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
+    ck = torch.load(os.path.join(run_dir, "best.pt"), map_location="cpu", weights_only=False)
+    ck_args = ck.get("args", {}) or {}
+    R = int(ck_args.get("imgsz", 160))
+    cond = args.condition or ck_args.get("condition", "rgb_full")
+    assert cond == "rgb_full", "independent calibration script currently uses rgb_full sampling"
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    split_csv = os.path.join(ROOT, "deliverables/split_candidate.csv")
+    venue_rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=args.split)
+    _vc, ev, _, _ = BN.split_groups(venue_rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)
+    val_rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value="val")
+    val_cal_pool, val_ev_heldout, _, _ = BN.split_groups(val_rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)
+    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
+    base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
+    bns = BN.bn_layers(model)
+    layer_names = {
+        "early_exact": [n for n, _ in bns if BN.is_early(n)],
+        "model0_exact": [n for n, _ in bns if n.startswith("model.0.")],
+        "model1_exact": [n for n, _ in bns if n.startswith("model.1.")],
+        "all_exact": [n for n, _ in bns],
+    }
+    extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
+    extra_rows = {}
+    for sp in extra_splits:
+        if sp == "val":
+            extra_rows[sp] = val_ev_heldout
+        else:
+            extra_rows[sp] = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=sp)
+    out = {"run": args.run, "condition": cond, "R": R, "split": args.split, "n_eval_venue": len(ev),
+           "n_val_cal_pool": len(val_cal_pool), "n_val_ev_heldout": len(val_ev_heldout),
+           "extra_eval_splits": extra_splits, "sources": {}}
+    # baseline evaluated once
+    model.load_state_dict(base_state)
+    mb = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed)
+    base_entry = {"AP50_95_macro": mb["AP50_95_macro"], "per_class_AP50_95": {c: mb["per_class"][c]["AP50_95"] for c in CLASSES}}
+    if extra_splits:
+        base_entry["extra_evaluations"] = {}
+        for sp in extra_splits:
+            me = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
+            base_entry["extra_evaluations"][sp] = {"AP50_95_macro": me["AP50_95_macro"],
+                                                   "per_class_AP50_95": {c: me["per_class"][c]["AP50_95"] for c in CLASSES}}
+    out["baseline"] = base_entry
+    print("baseline venue", round(mb["AP50_95_macro"], 4), flush=True)
+    for src in [x.strip() for x in args.sources.split(",") if x.strip()]:
+        cal_rows = val_cal_pool[:args.calib_size] if args.calib_size and args.calib_size < len(val_cal_pool) else val_cal_pool
+        x_cal = build_calib_tensors(cal_rows, src, R)
+        out["sources"][src] = {"n_calib": len(cal_rows), "methods": {}}
+        for meth in [x.strip() for x in args.methods.split(",") if x.strip()]:
+            if meth == "baseline":
+                out["sources"][src]["methods"][meth] = base_entry
+                continue
+            if meth not in layer_names:
+                raise ValueError(f"unknown method {meth}")
+            model.load_state_dict(base_state)
+            n_changed = AB.recalibrate_exact(model, x_cal, device, layer_names[meth], mode="mean_var")
+            mx = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed)
+            entry = {"n_bn_recalibrated": n_changed, "AP50_95_macro": mx["AP50_95_macro"],
+                     "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in CLASSES}}
+            if extra_splits:
+                entry["extra_evaluations"] = {}
+                for sp in extra_splits:
+                    me = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
+                    entry["extra_evaluations"][sp] = {"AP50_95_macro": me["AP50_95_macro"],
+                                                       "per_class_AP50_95": {c: me["per_class"][c]["AP50_95"] for c in CLASSES}}
+            out["sources"][src]["methods"][meth] = entry
+            print(src, meth, "n_bn", n_changed, "venue", round(mx["AP50_95_macro"], 4),
+                  "white", round(mx["per_class"]["bear_white"]["AP50_95"], 4),
+                  {sp: round(entry["extra_evaluations"][sp]["AP50_95_macro"], 4) for sp in extra_splits} if extra_splits else "",
+                  flush=True)
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+    json.dump(out, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("saved", args.out)
+
+
+if __name__ == "__main__":
+    main()

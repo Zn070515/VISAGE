@@ -7,13 +7,13 @@ layers), then evaluates convex combinations:
   var(alpha)  = (1-alpha)*source_var  + alpha*target_var
 for alpha in [0, 1], on group-disjoint venue eval subset and optional full ID splits.
 """
-import os, sys, json, argparse
+import os, sys, json, argparse, hashlib
 import torch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from visage import data as D
-from train_pilot import build_model, CLASSES
+from visage import data as D, external as X
+from train_pilot import build_model, CLASSES, TirodAnnotationLoader
 import bn_recalibration as BN
 import bn_ablation as AB
 
@@ -72,8 +72,13 @@ def main():
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
     extra_rows = {sp: D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=sp) for sp in extra_splits}
     alphas = [float(x) for x in args.alphas.split(",") if x.strip()]
-    out = {"run": args.run, "condition": cond, "split": args.split, "layers": args.layers, "layer_names": names,
-           "n_calib": len(cal), "n_eval": len(ev), "alphas": alphas, "results": {}}
+    import hashlib as _hl
+    out = {"run": args.run, "condition": cond, "dataset": dataset, "R": R, "split": args.split, "layers": args.layers, "layer_names": names,
+           "n_calib": len(cal), "n_eval": len(ev), "alphas": alphas,
+           "checkpoint_sha256": _hl.sha256(open(ck_path, "rb").read()).hexdigest(),
+           "calib_image_ids_sha256": _hl.sha256("\n".join(sorted(str(r["image_id"]) for r in cal)).encode()).hexdigest(),
+           "eval_image_ids_sha256": _hl.sha256("\n".join(sorted(str(r["image_id"]) for r in ev)).encode()).hexdigest(),
+           "results": {}}
     for a in alphas:
         model.load_state_dict(base_state)
         with torch.no_grad():
@@ -83,17 +88,24 @@ def main():
                 tm, tv = target_stats[ln]["mean"], target_stats[ln]["var"]
                 mod.running_mean.copy_(((1 - a) * sm + a * tm).to(mod.running_mean.device))
                 mod.running_var.copy_(((1 - a) * sv + a * tv).to(mod.running_var.device))
-        mx = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed)
+        spred = None
+        if args.save_preds_dir:
+            os.makedirs(args.save_preds_dir, exist_ok=True)
+            spred = os.path.join(args.save_preds_dir, f"preds_alpha{a}_{args.split}.json")
+        mx = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed, save_preds=spred, ckpt_path=ck_path,
+                          dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
         entry = {"AP50_95_macro": mx["AP50_95_macro"], "AP50_macro": mx["AP50_macro"],
-                 "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in CLASSES}}
+                 "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in ds_classes}}
         if extra_splits:
             entry["extra_evaluations"] = {}
             for sp in extra_splits:
-                exm = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
+                exm = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed,
+                                   dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
                 entry["extra_evaluations"][sp] = {"AP50_95_macro": exm["AP50_95_macro"],
-                                                   "per_class_AP50_95": {c: exm["per_class"][c]["AP50_95"] for c in CLASSES}}
+                                                   "per_class_AP50_95": {c: exm["per_class"][c]["AP50_95"] for c in ds_classes}}
         out["results"][str(a)] = entry
-        print("alpha", a, "venue", round(mx["AP50_95_macro"], 4), "white", round(mx["per_class"]["bear_white"]["AP50_95"], 4),
+        _white = mx["per_class"].get("bear_white", {}).get("AP50_95") if "bear_white" in mx["per_class"] else None
+        print("alpha", a, "venue", round(mx["AP50_95_macro"], 4), "white", None if _white is None else round(_white, 4),
               "extra", {sp: round(entry["extra_evaluations"][sp]["AP50_95_macro"], 4) for sp in extra_splits} if extra_splits else None, flush=True)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     json.dump(out, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

@@ -21,8 +21,8 @@ import bn_recalibration as BN
 ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
 
 
-def collect_tensors(rows, condition="rgb_full", R=160):
-    ds = D.VisageDataset(rows, ROOT_DATA, condition, train=False, R=R)
+def collect_tensors(rows, condition="rgb_full", R=160, dataset_root=None, classes=None, annotation_loader=None):
+    ds = D.VisageDataset(rows, dataset_root or ROOT_DATA, condition, train=False, R=R, classes=classes, annotation_loader=annotation_loader)
     xs = []
     for i in range(len(ds)):
         xs.append(ds[i]["img"].unsqueeze(0))

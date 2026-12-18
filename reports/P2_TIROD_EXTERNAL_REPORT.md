@@ -40,41 +40,86 @@ Venue 3-class macro is dominated by support composition; the two classes that ac
 
 Per-class detail (pretrained rgb_full, mean): val bucket 50.33 / potted plant 17.45 / chair 8.00 / cardboard box 5.18 / traffic cone 5.01 / ball 0.35; id_test bucket 37.95 / traffic cone 35.81 / potted plant 34.01 / bottle 22.87 / chair 21.40 / trashcan 10.47 / garden hose 8.07 / ball 2.67. On venue splits only `ball` and `bucket` have seen-class support; `gardening tool` has GT but no training examples (AP 0).
 
-## 3. Observations
-1. **Severe ID–OOD decoupling replicates on a second dataset, with much lower absolute AP.** Random-init ID test is 8.4–10.1% (macro over 9 supported classes) while venue macro is 0.0–0.23% and venue seen2 is 0.00–0.35%. The drop is ~2 orders of magnitude and consistent across all 5 sampling conditions and 5 seeds.
-2. **Pretraining raises all splits but does not close the OOD gap.** Partial YOLO11n pretrained init improves id_test from 10.14→19.26 (+9.1 pp) and venue macro to 0.47–1.60 / seen2 0.71–2.40, yet venue remains ~1–3% for seen classes (vs ID seen2 20.3%). Unlike AntMoving (where pretrained rgb_full reached venue 57%/white 27%), TiROD Domain5 remains almost completely unsolved at 20 epochs / 160 input — the domain shift here is harder (unseen environment + different object/scene composition + unseen class).
-3. **Class-specific failure is visible in external data too**: even with pretraining, `ball` has very low AP in ID (2.67) and near-zero OOD (0.4–3.7), whereas `bucket` reaches 38.0% ID but collapses to 1.0–3.2% OOD; `gardening tool` is entirely absent from training. The `val` split has lower macro than `id_test` (class support differs: val 12 classes incl. rare bycicle, id_test 9 classes) — cross-split macro comparisons must account for class composition.
-4. **Sampling allocation remains secondary and no chroma-first advantage appears.** Random-init ordering on id_test: rgb_full 10.14 > ycc_full 9.18 > luma75 8.63 ≈ chroma75 8.40 ≈ balanced75 8.35 (seed SD 0.9–3.3 pp); channel-reduced conditions are weak on venue (seen2 ≤0.14). Differences are far smaller than the domain-shift/pretraining effects, consistent with the AntMoving conclusion that input-channel allocation is not the dominant lever.
-5. TiROD 20-epoch models are clearly underfit (val 2.3%, id 10%; pretrained 7.3/19.3%; best epoch often at 19–20 on AntMoving); conclusions about relative condition performance in TiROD are preliminary and should be rechecked with longer training / stronger baselines before being treated as confirmatory.
+## 3. Initial r2 observations (superseded for ID/OOD interpretation by §3b–§3f)
 
-## 3b. Sanity baselines under protocol r3 (`tirod_v1_2026-12-18_r3`, pretrained YOLO11n, rgb_full)
+Initial r2 runs (160 input, 20 epochs, n=5 seeds pretrained rgb_full) showed random id_test 8.4–10.1% vs venue 0.0–0.23%, and pretraining raised id_test to 19.26% with venue 0.47–1.60%. However, as later analysis showed (a) 160-input models were strongly resolution-limited (§3b), (b) Domain5 has only 3 classes and `gardening tool` is untrained, and (c) ID/venue splits differ sharply in class support and target scale (§3c). The earlier statements that TiROD demonstrates "severe ID–OOD decoupling" or that environment shift exceeds illumination/weather shift are therefore **withdrawn/qualified**; the corrected results are below.
+
+## 3b. Sanity baselines under protocol r3 (`tirod_v1_2026-12-18_r3`, pretrained YOLO11n unless noted, rgb_full)
 
 Protocol r3 regenerated splits at 30-frame-block granularity with split-free `group_id` and lineage IDs:
-train 2,070 / val 360 / id_test 398 images; venue_high 515 / venue_low 414 / venue_fog 929 / venue_rain 929. `320×320` and `640×640` were run with 5 seeds (42–46); `160×160` was run for 40 epochs with seed 42 only (single seed). Source aggregate: `runs/p2_tirod_sanity_v3/tirod_seeds_summary.json`.
+train 2,070 / val 360 / id_test 398 images; venue_high 515 / venue_low 414 / venue_fog 929 / venue_rain 929. `320×320` and `640×640` were run with 5 seeds (42–46); `160×160` seed-42 40 epochs; YOLOv8n row is one seed (s42). Source aggregate: `runs/p2_tirod_sanity_v3/tirod_seeds_summary.json`.
 
 | config | seeds | val | id_test | venue_high | venue_low | venue_fog | venue_rain |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| pretrained 160, 40 epochs | 1 (s42) | 6.88 | 20.26 | 0.95 | 1.51 | 0.64 | 0.56 |
-| **pretrained 320, 20 epochs** | **5** | **13.13 ± 0.81** | **29.20 ± 1.97** | **10.76 ± 1.75** | **7.17 ± 1.58** | **6.17 ± 1.16** | **1.70 ± 0.94** |
-| **pretrained 640, 20 epochs** | **5** | **21.33 ± 2.28** | **32.71 ± 2.13** | **16.50 ± 3.14** | **11.47 ± 3.10** | **9.74 ± 2.19** | **3.06 ± 0.37** |
+| pretrained 160, 40 ep | 1 (s42) | 6.88 | 20.26 | 0.95 | 1.51 | 0.64 | 0.56 |
+| **pretrained 320, 20 ep** | **5** | **13.13 ± 0.81** | **29.20 ± 1.97** | **10.76 ± 1.75** | **7.17 ± 1.58** | **6.17 ± 1.16** | **1.70 ± 0.94** |
+| **pretrained 640, 20 ep** | **5** | **21.33 ± 2.28** | **32.71 ± 2.13** | **16.50 ± 3.14** | **11.47 ± 3.10** | **9.74 ± 2.19** | **3.06 ± 0.37** |
+| YOLOv8n pretrained 320, 20 ep | 1 (s42) | 13.71 | 30.14 | 15.96 | 9.66 | 7.64 | 3.14 |
 
-Paired 640 − 320 per seed (pp, mean ± SD across 5): val **+8.20 ± 2.75**; id_test **+3.51 ± 3.62**; venue_high **+5.74 ± 4.27**; venue_low **+4.30 ± 3.73**; venue_fog **+3.57 ± 1.63**; venue_rain **+1.37 ± 0.91** (5/5 seeds positive except id_test/venue_high/rain one near-zero negative).
+Paired 640 − 320 (5 seeds, pp): val +8.20±2.75; id_test +3.51±3.62; venue_high +5.74±4.27; venue_low +4.30±3.73; venue_fog +3.57±1.63; venue_rain +1.37±0.91.
 
-Within-Domain5 condition contrasts relative to `venue_high` (paired across seeds, AP50:95 pp):
-- 320: low −3.59 ± 2.03, fog −4.59 ± 2.45, rain −9.06 ± 2.09
-- 640: low −5.03 ± 3.54, fog −6.76 ± 2.96, rain −13.44 ± 2.99
+## 3c. Corrected shared-class analysis, ID bucket anomaly, and scale/support confounds (640, 5 seeds)
 
-Seen-class macro {ball, bucket} (640, mean ± SD): val 51.41 ± 1.49, id_test 14.31 ± 1.63 (ball 25.62 / bucket 2.99), venue_high 24.75 ± 4.72 (ball 28.09 / bucket 21.42), venue_low 17.20 ± 4.65, venue_fog 14.61 ± 3.29, venue_rain 4.60 ± 0.55. (At 320: id_test seen2 22.30 ± 9.43; venue_high 16.14 ± 2.62; low 10.76; fog 9.26; rain 2.54.)
+Domain5 has only 3 classes (`ball`, `bucket`, `gardening tool`); `gardening tool` has 0 training instances and contributes AP=0 to the 3-class venue macro. Per-class 640 results (5 seeds):
 
-Observations (updated to 5-seed):
-1. **Input resolution is the dominant lever for TiROD.** 160→320→640 raises id_test 20.3→29.2→32.7 and venue_high 0.95→10.8→16.5; paired 640−320 gains are consistent across seeds (~+5.7 pp venue_high, +8.2 val). The earlier 160-input 20-epoch TiROD experiments were largely in a resolution-limited floor-effect regime; future external validation should use 320/640 and sufficient training.
-2. **Illumination and weather shifts are real but secondary to environment/class shift.** At 5 seeds, `venue_low` is consistently 3.6 (320) / 5.0 (640) pp below `venue_high`, `venue_fog` 4.6/6.8 pp below, and `venue_rain` 9.1/13.4 pp below; rain is hardest. The earlier single-seed observation that High≈Low was seed-42 noise; multi-seed shows a consistent modest low-light penalty, but the overall Domain5 drop (environment + class support change) is much larger.
-3. **Unseen `gardening tool` still contributes 0 AP to the 3-class macro**; venue macro includes it. Shared-class results are dominated by class-specific behaviour (e.g., 640 id_test bucket AP 2.99 vs ball 25.62; venue_high ball 28.09 / bucket 21.42) and vary strongly by split/time block. External protocol should report shared-class and per-class metrics, not rely on macro alone, and eventually include training data for gardening tool.
-4. Old r2 results (2,108/380/420) differ slightly in split composition; r3 is the protocol for future runs.
+| split | ball AP50:95 (n_gt; median side@160 / @640) | bucket AP50:95 (n_gt; median side@160 / @640) | seen2 macro |
+|---|---:|---:|---:|
+| val | 22.93±2.40 (122; 4.6 / 18.4 px) | 79.89±1.29 (56; 7.6 / 30.4 px) | 51.41±1.49 |
+| id_test | 25.62±1.87 (101; 8.2 / 32.8 px) | 2.99±4.15 (**11**; 27.2 / 108.8 px) | **14.31±1.63** |
+| venue_high | 28.09±7.32 (267; 10.6 / 42.4 px) | 21.42±3.44 (241; 8.6 / 34.4 px) | **24.75±4.72** |
+| venue_low | 8.32±2.80 (227; 8.2 / 32.8 px) | 26.08±6.97 (150; 6.5 / 26.0 px) | 17.20±4.65 |
+| venue_fog/mixture | 13.37±4.66 (494) | 15.85±5.49 (391) | 14.61±3.29 |
+| venue_rain/mixture | 3.49±2.61 (494) | 5.70±2.01 (391) | 4.60±0.55 |
 
-## 4. Caveats / next steps## 4. Caveats / next steps
-- **Unseen-class contaminates venue macro**: Do not report the 3-class venue macro without noting `gardening tool` is untrained; primary external venue metric should be the seen-class {ball, bucket} macro or a protocol that excludes unseen classes.
-- `Domain5` is not only an appearance domain shift but also a **class-set shift** (only 3 of 13 classes vs 9–12 in ID); a fairer OOD benchmark should either train on all 13 classes (requires another source of gardening tool images) or evaluate only shared classes (seen2 reported).
-- Only rgb_full was tested with pretrained init; other conditions with pretrained RGB-channel-mismatched backbones were not run on TiROD; same caveat as AntMoving applies.
-- 5 seeds, 20 epochs, no test-set bootstrap, no per-GT mechanism diagnostics yet on TiROD; exploratory.
-- Next: use 320/640 inputs and longer/stronger TiROD baselines before sampling/mechanism comparisons; evaluate shared classes or supply gardening-tool training data; run per-GT error decomposition/pre-NMS and BN-recalibration diagnostics on TiROD using OOF/all-group evaluation (a small 320 BN pilot on 9/9 temporal groups was unstable and should not be interpreted yet); investigate the rain-specific drop and the pretrained channel-mismatch confound.
+- **TiROD does NOT show a clean severe ID–OOD decoupling for shared classes at 640**: seen-class venue_high (24.75) is higher than id_test (14.31), driven largely by `bucket` id_test AP 2.99 with only **11 GT boxes** (per-seed bucket AP 1.3, 0.1, 0.0, 3.7, 9.9). ID test contains much larger/rarer bucket instances than val/venue and the time block composition differs. Venue_high ball AP 28.09 is also comparable to/higher than ID ball 25.62 (venue objects are larger, median side 10.6 vs 4.6 at R160 in val). Therefore ID-vs-venue macro comparison is strongly confounded by class support, object scale and time-block composition; we must not claim TiROD reproduces severe ID–OOD performance decoupling.
+
+## 3d. Controlled weather-lineage contrasts (640, 5 seeds, Domain5)
+
+Fog/Rain copies share identical annotations/frame lineage with their base condition (`High_Fog`/`High_Rain` with `High`; `Low_Fog`/`Low_Rain` with `Low`). Evaluating each condition separately (same class support, same 680 or 503 GT boxes per lineage):
+
+| condition | macro AP50:95 | ball | bucket | n_gt |
+|---|---:|---:|---:|---:|
+| High | 16.50±3.14 | 28.09 | 21.42 | 680 |
+| High_Fog | 11.12±3.19 | 19.87 | 13.49 | 680 |
+| High_Rain | 1.35±1.27 | 3.90 | 0.15 | 680 |
+| Low | 11.47±3.10 | 8.32 | 26.08 | 503 |
+| Low_Fog | 9.80±1.38 | 6.69 | 22.70 | 503 |
+| Low_Rain | 5.81±1.24 | 2.89 | 14.54 | 503 |
+
+Paired lineage-controlled contrasts (mean±SD across 5 seeds): High_Fog−High **−5.38±3.45**, High_Rain−High **−15.15±3.20**, Low_Fog−Low **−1.67±2.15**, Low_Rain−Low **−5.66±2.35**, Low−High **−5.03±3.54** pp.
+- Weather/illumination effects are real and consistent when lineage is controlled (rain strongest, fog moderate, low-light modest). The earlier comparison `venue_fog` (mixture High_Fog+Low_Fog) − `venue_high` mixed illumination levels and is not a pure fog effect; it is replaced by the controlled contrasts above. These contrast results do **not** justify claiming "environment shift > weather shift" from current macro numbers because class support/scale confounds the cross-split comparison.
+
+## 3e. ID/val pre-NMS diagnostics (640, 5 seeds; `prenms_tirod_v3_id`)
+
+| split | class | raw IoU≥0.5 | score median among IoU≥0.5 | joint τ0.5/conf0.25 |
+|---|---|---:|---:|---:|
+| val | ball | 0.975±0.010 | 0.207 | 0.444±0.064 |
+| val | bucket | 1.000±0.000 | 0.923 | 0.979±0.029 |
+| id_test | ball | 1.000±0.000 | 0.042 | 0.317±0.087 |
+| id_test | bucket | 1.000±0.000 | 0.00032 | 0.000±0.000 |
+| venue_high | ball | 0.927±0.028 | 0.0059 | 0.190±0.094 |
+| venue_high | bucket | 0.971±0.003 | 0.0010 | 0.040±0.021 |
+
+- Venue scores are lower than val for both shared classes (ball 0.207→0.0059; bucket 0.923→0.0010), but **id_test also shows large class/time-block variation**: id_test bucket (n=11) already has score median 3.2e-4 and joint 0 — so bucket's venue suppression cannot be attributed solely to domain shift; it partly reflects a difficult/undermodeled ID subset. Ball shows a clearer val→venue decline (score 0.207→0.0059, joint 0.444→0.190) but ID test is also intermediate (0.042/0.317).
+- Cross-resolution caveat: raw candidate coverage is max IoU over all anchors; anchor count grows from 525 (R160) to 2,100 (R320) to 8,400 (R640), so cross-resolution raw-coverage comparisons partly reflect increased candidate count and should not be compared without normalization.
+
+## 3f. BN adaptation OOF on TiROD 640 (venue_high, 5 folds over 30-frame groups, 5 seeds) — negative external boundary
+
+5-fold group-disjoint OOF (each fold scored by stats calibrated on the other folds; pooled full-split AP):
+
+| method | venue_high macro | ball | bucket | paired Δ vs baseline |
+|---|---:|---:|---:|---:|
+| baseline | 16.50±3.14 | 28.09 | 21.42 | — |
+| early_exact (11 BN) | 10.71±1.85 | 25.99 | 6.13 | **−5.80 pp (5/5 negative)** |
+| model0_exact (1 BN) | 16.92±2.13 | 27.71 | 23.07 | +0.42 pp (mixed) |
+| model1_exact (1 BN) | 13.28±2.18 | 30.63 | 9.21 | **−3.22 pp (5/5 negative)** |
+
+- Unlike AntMoving, **BN recalibration does not improve TiROD venue_high under OOF**; early/model1 significantly harm macro (mostly bucket), model0 is near-neutral/mixed. This is a valuable negative external boundary: the causal BN-statistics intervention observed on AntMoving does not automatically transfer to TiROD 640. Possible reasons: TiROD target shift is largely scene/class-support/object-scale composition rather than low-level normalization shift; pretrained statistics may already be suitable; only 18 temporal groups limits OOF folds. This result must be reported honestly as a boundary/negative validation, not tuned until positive.
+
+## 4. Caveats / next steps
+- **Unseen-class contaminates venue macro**: Do not report the 3-class venue macro without noting `gardening tool` is untrained; report shared-class/per-class metrics; eventually include training data for gardening tool or exclude it by protocol.
+- **Shared-class ID vs OOD is confounded** by class support (id_test bucket n=11), object scale (venue objects larger than val), and temporal block composition; TiROD cannot serve as clean evidence of severe ID–OOD decoupling at 640 without a class/scale-matched evaluation protocol.
+- **Weather contrasts must be lineage-controlled** (High vs High_Fog/High_Rain; Low vs Low_Fog/Low_Rain); do not compare `venue_fog` mixture to `venue_high` as a pure weather effect. Anchor count differs across 160/320/640 for pre-NMS raw coverage.
+- **BN mechanism does not transfer to TiROD 640 OOF** at current protocol; external causal validation remains unachieved (valuable boundary/negative result).
+- Only rgb_full with pretrained YOLO11n (plus 1-seed YOLOv8n 320) was run on TiROD; r2 160 results differ slightly; r3 is the protocol for future use.
+- Next: class/scale-matched TiROD benchmark (e.g., stratified/restricted shared classes with balanced scale; add gardening-tool training source if possible), multi-seed YOLOv8n on TiROD if pursued, ID/venue pre-NMS with matched support, and a dedicated analysis of the ID test bucket subset (11 boxes) vs val.

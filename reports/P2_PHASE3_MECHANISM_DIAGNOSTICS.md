@@ -59,7 +59,7 @@ Observations:
 | early_batch white | 21.1 | 21.9 | 23.9 | 23.5 | 23.8 | 23.2 | 23.1 |
 | early_exact_meanvar white | 22.3 | 23.1 | 24.6 | 24.2 | 24.2 | 23.8 | 24.0 |
 
-- **As few as 8 unlabeled calibration images** already gives venue 40.0 AP / white ~21–22%; performance saturates by ~16–32 images. Exact streaming moments are slightly better than batch cumulative averaging (e.g., 42.62 vs 42.09 at n=128; 42.24 vs 41.36 at n=518). Small-sample calibration is therefore viable and practically important.
+- **As few as 8 unlabeled calibration images** already gives venue 40.0 AP / white ~21–22% in a single draw; repeated-draw stability (§3h) confirms 8 images give 41.6–46.0 AP / white 24–30% (scratch) and 54.9% white for pretrained model1 across 10 independent subsets with zero failures; performance saturates by ~16–32 images. Exact streaming moments are slightly better than batch cumulative averaging (e.g., 42.62 vs 42.09 at n=128; 42.24 vs 41.36 at n=518). Small-sample calibration is therefore viable and practically important.
 
 ### 3b. Mean vs variance vs both, and layer localization (calib n=128; `s42_components.json`, `s42_model0_ideval.json`)
 
@@ -136,6 +136,66 @@ Exact sequential target moments for selected layers; `alpha` blends running_mean
 
 - For scratch models the trade-off is much harsher: meaningful white recovery requires α≥0.75 with severe ID collapse; partial interpolation preserves ID but barely recovers white. Pretraining is what makes the trade-off favorable.
 
+### 3f. 5-seed validation of source–target BN interpolation (seeds 42–46, calib 518, fixed group-disjoint venue eval subset)
+
+**Pretrained rgb_full, `model.1.bn` only** (mean ± SD across 5 seeds):
+
+| alpha | venue | white | val | id_test | baseball | red |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 58.01±0.30 | 28.23±4.60 | 60.32±0.15 | 61.76±0.41 | 62.64±1.95 | 71.07±3.67 |
+| 0.1 | 59.33±0.57 | 32.61±3.92 | 60.25±0.14 | 61.77±0.37 | 63.01±2.27 | 71.31±3.55 |
+| 0.25 | 61.05±0.71 | 39.03±2.99 | 60.27±0.17 | 61.67±0.31 | 63.43±2.45 | 71.35±3.44 |
+| **0.5** | **63.47±1.46** | **47.68±2.28** | **59.88±0.35** | **61.33±0.31** | 63.72±2.88 | 71.68±3.20 |
+| 0.75 | 64.73±1.51 | 52.76±3.22 | 59.14±0.57 | 60.73±0.29 | 64.06±2.67 | 71.74±2.73 |
+| 1.0 | 65.05±1.09 | 55.31±3.31 | 57.73±0.88 | 59.53±0.73 | 63.74±2.29 | 71.63±1.74 |
+
+- The near-free midpoint holds across seeds: α=0.5 gives venue +5.46 pp, white +19.45 pp with val −0.44 pp / id −0.43 pp; α=0.75 gives venue +6.72 / white +24.53 with val −1.18 / id −1.03. If the constraint is ID loss ≤1 pp, α=0.75 is the largest useful fixed fraction here. This is a strong TTN-style baseline, not a theoretical upper bound (other estimators/layers/channels could do better).
+
+**Scratch random-init rgb_full, `model.0.bn` only** (5 seeds): α=0: venue29.26±3.29, white0.00, val56.96, id59.01; α=0.25: 35.87±2.26, white0.26, val55.74, id57.95; α=0.5: 40.22±2.43, white4.51, val51.46, id54.09; α=0.75: 45.96±2.94, white17.56, val41.54, id44.79; α=0.9: 48.20±2.84, white27.08, val32.11, id33.60; α=1.0: 46.81±2.99, white32.04, val24.53, id24.87. For scratch models the trade-off is steep; no α recovers white without major source-domain degradation.
+
+### 3g. Independent (venue-image-free) calibration via synthetically degraded in-domain images (5 seeds, pretrained rgb_full)
+
+Calibration images are drawn from a group-disjoint half of `val` (no venue images), transformed with brightness ×0.55 (`brightness055_val`) or the venue-like combined degradation, or kept raw as a control; exact streaming moments for selected layers; venue eval subset fixed (606), ID eval full id_test (849).
+
+| calibration source / method | venue | white | id_test | venue Δ vs baseline |
+|---|---:|---:|---:|---:|
+| baseline | 58.01±0.30 | 28.23±4.60 | 61.76±0.41 | — |
+| **brightness055_val / early_exact** | **64.70±1.22** | **53.04±3.21** | 60.26±0.40 | +6.69±1.14 |
+| **brightness055_val / model0_exact** | **64.77±1.58** | **53.26±2.76** | 60.66±0.46 | +6.76±1.60 |
+| brightness055_val / model1_exact | 63.53±1.34 | 47.94±2.94 | 61.07±0.17 | +5.52±1.27 |
+| raw_val / early_exact | 58.57±1.41 | 30.68±6.64 | 61.72±0.30 | +0.56±1.27 |
+| raw_val / model0_exact | 58.58±1.27 | 30.44±4.85 | 61.88±0.30 | +0.57±1.08 |
+| raw_val / model1_exact | 57.96±0.55 | 28.58±5.29 | 61.77±0.36 | −0.04±0.32 |
+
+- With no venue images at all, calibrating on brightness-darkened ID val images recovers nearly the full target-calibration benefit (venue 58.0→64.8; white 28.2→53.3) while losing only ~1.1–1.5 pp ID. Raw-val recalibration gives almost no venue gain, so the gain is specific to matching the target luminance shift rather than generic BN moment refresh. Combined-venue-like degradation was too strong at s42 (venue 47–62 depending on layers).
+- This directly addresses the "where does deployment calibration data come from" objection: a synthetic photometric proxy on source/ID data works for pretrained models on AntMoving; however ID cost (~1–1.5 pp) is larger than the oracle venue-calibrated α=0.5 (almost 0), and transfer to TiROD remains to be tested.
+
+### 3h. Stability of small-sample calibration: 10 independent random subsets per budget (s42; `runs/p2_pilot/diagnostics/bn_stability/`)
+
+Each draw selects a fresh random subset from the same group-disjoint calibration pool (518 images) and recalibrates the selected layer(s) with exact moments; evaluated on the fixed 606-image venue eval subset. Values are mean ± SD over 10 draws [min, max]; failure rate defined as white AP < 5% / < 10%.
+
+| model / method | budget | venue AP | white AP | [white min, max] | frac white<5% |
+|---|---:|---:|---:|---|---:|
+| scratch s42 / early_exact | 8 | 41.61 ± 1.66 | 24.30 ± 1.43 | [22.55, 26.23] | 0.00 |
+| scratch s42 / model0_exact | 8 | 46.02 ± 0.55 | 29.63 ± 0.99 | [28.28, 31.21] | 0.00 |
+| scratch s42 / early_exact | 16 | 41.84 ± 1.25 | 24.43 ± 1.25 | [22.63, 26.97] | 0.00 |
+| scratch s42 / model0_exact | 16 | 46.02 ± 0.61 | 29.47 ± 0.72 | [28.23, 30.67] | 0.00 |
+| scratch s42 / early_exact | 32 | 42.01 ± 0.78 | 24.27 ± 0.93 | [22.80, 25.87] | 0.00 |
+| scratch s42 / model0_exact | 32 | 46.07 ± 0.36 | 29.53 ± 0.39 | [28.89, 30.28] | 0.00 |
+| scratch s42 / early_exact | 64 | 42.11 ± 0.30 | 24.12 ± 0.48 | [23.25, 24.86] | 0.00 |
+| scratch s42 / model0_exact | 64 | 46.12 ± 0.19 | 29.54 ± 0.30 | [29.26, 30.06] | 0.00 |
+| pretrained s42 / model1_exact | 8 | 65.29 ± 0.28 | 54.88 ± 0.36 | [54.11, 55.35] | 0.00 |
+| pretrained s42 / model0_exact | 8 | 58.83 ± 1.81 | 57.84 ± 0.75 | [56.76, 58.97] | 0.00 |
+| pretrained s42 / model1_exact | 16 | 65.23 ± 0.29 | 54.84 ± 0.36 | [54.08, 55.24] | 0.00 |
+| pretrained s42 / model0_exact | 16 | 59.05 ± 1.29 | 57.82 ± 0.61 | [57.22, 58.88] | 0.00 |
+| pretrained s42 / model1_exact | 32 | 65.44 ± 0.18 | 55.01 ± 0.19 | [54.69, 55.29] | 0.00 |
+| pretrained s42 / model0_exact | 32 | 59.72 ± 1.18 | 58.14 ± 0.52 | [57.39, 58.91] | 0.00 |
+| pretrained s42 / model1_exact | 64 | 65.45 ± 0.08 | 55.11 ± 0.07 | [54.93, 55.17] | 0.00 |
+| pretrained s42 / model0_exact | 64 | 59.68 ± 0.54 | 58.17 ± 0.28 | [57.84, 58.64] | 0.00 |
+
+- The 8-image result is not a lucky draw: across 10 independent random subsets, white AP at n=8 is 24.3±1.4% (scratch early), 29.6±1.0% (scratch model0), 54.9±0.4% (pretrained model1) with zero low-failure draws among 10. SD shrinks with budget as expected.
+- Caveat: draws sample images from the calibration pool without enforcing whole temporal groups per draw (all draws remain disjoint from eval groups); a group-stratified draw design is a stricter future check.
+
 ## 4. Pretrained vs scratch BN input-statistics drift (`scripts/domain_bn_feature_stats.py`, n=128/split)
 
 | model | median val z | median venue z | venue/val ratio |
@@ -151,7 +211,7 @@ Saved per-image predictions (`bn_p3_preds_s42/`) and paired group bootstrap (`sc
 
 | quantity | baseline | early BN | paired early−baseline |
 |---|---:|---:|---:|
-| point AP50:95 (eval subset) | 31.41 | 41.36 | **+10.04 pp** |
+| point AP50:95 (eval subset) | 31.32 | 41.36 | **+10.04 pp** |
 | bootstrap mean (95% CI) | 31.41 (28.86, 34.00) | 41.82 (39.36, 45.05) | **+10.41 ± 2.14 pp, 95% CI [6.36, 14.41]** |
 
 The venue gain is stable under group-level test-set resampling; this CI is conditional on seed-42 trained model (training-seed uncertainty is reported separately in §2).
@@ -196,10 +256,25 @@ YOLOv8n (`yolov8n.yaml`, 3,011,823 params, 319/355 pretrained tensors loaded; `-
 - AntMoving rgb_full, 20ep, 160: val 60.7, id_test 61.77, venue **58.62**; per-class venue: baseball 65.98, brown 68.54, **white 20.37**, blue 64.20, red 74.01. Same pretrained pattern as YOLO11n (venue ~58%, white lowest but far above scratch 0%).
 - TiROD r3 rgb_full, 20ep, 320: val 13.71, id_test 30.14, venue_high 15.96, venue_low 9.66, venue_fog 7.64, venue_rain 3.14 (vs YOLO11n 320 seed42: 13.35 / 31.41 / 9.07 / 5.98 / 6.11 / 1.56). YOLOv8n gives notably higher venue on this single seed; single-seed exploratory.
 
+## 4f. Cross-architecture BN layer sensitivity: YOLOv8n pretrained (AntMoving s42, calib 128, extra val/id_test)
+
+| method | #BN | venue | white | val | id_test |
+|---|---:|---:|---:|---:|---:|
+| baseline | 0 | 60.35 | 24.9 | 60.70 | 61.77 |
+| model0_exact | 1 | 62.12 | 55.0 | 56.50 | 59.06 |
+| **model1_exact** | **1** | **65.53** | **54.6** | **58.66** | **60.36** |
+| early_exact (13 BN) | 13 | 66.59 | 57.5 | 55.40 | 57.49 |
+
+- YOLOv8n shows the same qualitative pattern as YOLO11n: single early-layer recalibration (especially model.1) yields large white recovery with smaller ID loss than recalibrating all early BN layers; model.0 gives a lower venue gain but the best ID retention. Single-seed sanity, consistent with the layer-sensitivity hypothesis; needs multi-seed.
+
+## 4g. TiROD external BN OOF and controlled-lineage summary
+- TiROD 640 venue_high 5-fold OOF (5 seeds): early_exact −5.80 pp (5/5 negative), model1_exact −3.22 pp (5/5 negative), model0_exact +0.42 pp (mixed). BN adaptation did **not** transfer externally; see `P2_TIROD_EXTERNAL_REPORT.md` §3d–§3f. Controlled weather-lineage contrasts (640): High_Fog−High −5.38±3.45, High_Rain−High −15.15±3.20, Low_Fog−Low −1.67±2.15, Low_Rain−Low −5.66±2.35; shared-class venue_high > id_test because id_test bucket has only 11 GT boxes / AP 2.99, so no clean ID–OOD decoupling claim from TiROD 640.
+
 ## 5. Caveats
-- All BN ablations above are seed-42 single-model exploratory (except the 5-seed bn_p3 and 25-checkpoint pretrained pre-NMS); layer selection was chosen post hoc and needs multi-seed confirmation before method claims.
-- Calibration subsets are group-disjoint from evaluation but drawn from the same venue capture; independent unlabeled calibration capture / OOF across all groups is still needed.
-- `model.0.bn only` / `model.1.bn only` results are on one calibration set/seed; verify across seeds and with different calibration scenes.
+- BN layer selection (model.0/1/2) was discovered post hoc on s42 then validated across 5 seeds for pretrained model1 and scratch model0; not all layers have been uniformly scanned (a full all-BN-layer multi-seed scan remains future work). α=0.5/0.75 interpolation now validated across 5 pretrained seeds; scratch model0 interpolation also 5 seeds.
+- Terminology: results measure **class-score suppression** (not statistical confidence miscalibration; no reliability/calibration-error metrics were computed); BN statistics are a **causal modulation/intervention point**, not a proven root cause; source-domain loss under adaptation is better called **source-domain degradation / source–target adaptation trade-off** rather than catastrophic forgetting (weights are unchanged and adaptation reversible).
+- Calibration subsets are group-disjoint from evaluation; venue-calibrated results use the same target capture (5-fold OOF only prevents an image contributing to its own calibration). Independent calibration without venue images was tested with synthetically brightness-degraded ID val images (§3g): 5 seeds give venue 58.0→64.8, white 28.2→53.3, ID −1.1~−1.5 pp, i.e., synthetic source-side calibration recovers most of the gain; an independent real target capture remains future work.
+- `model.0.bn only` / `model.1.bn only` results verified across 5 seeds (calib 128); calibration scene composition and repeated small-subset sampling stability are reported separately (see stability audit).
 - Pretrained non-RGB conditions are confounded by RGB-channel pretraining mismatch.
-- TiROD r3 protocol and sanity baselines completed: pretrained 160(40ep)/320/640(20ep) → id_test 20.3/31.4/32.0, venue_high 0.95/9.07/14.38 (see `P2_TIROD_EXTERNAL_REPORT.md` §3b); resolution dominates over epoch extension at 160; High/Low remain similar at 640 (14.38 vs 14.15), rain remains hardest (2.92).
-- TiROD BN pilot (pre320_ep20, venue_high 9/9 temporal groups, group-disjoint 245 calib/270 eval): baseline eval subset macro 2.37% (ball 1.15 / bucket 5.95), early BN 1.78% (ball 4.10 / bucket 1.23); full id_test 31.41→24.23. Note eval-subset macro differs strongly from full venue_high (9.07) because venue_high has only 18 temporal 30-frame groups with uneven ball/bucket composition; TiROD BN conclusions require OOF/all-group evaluation before interpretation.
+- TiROD r3 multi-seed baselines: pretrained 320/640 (5 seeds) → id 29.2/32.7, venue_high 10.76/16.50, venue_low 7.17/11.47, fog 6.17/9.74, rain 1.70/3.06; lineage-controlled contrasts 640: fog−high −5.38±3.45, rain−high −15.15±3.20, low−high −5.03±3.54. Shared-class venue_high > id_test (id_test bucket n=11, AP 2.99) so no clean ID–OOD decoupling claim; see `P2_TIROD_EXTERNAL_REPORT.md` §3b–§3e.
+- TiROD BN adaptation is a negative external boundary: 640 venue_high 5-fold OOF (5 seeds) baseline 16.50±3.14; early −5.80 pp (5/5 negative), model1 −3.22 pp (5/5 negative), model0 +0.42 pp (mixed). A small 320 pilot (9/9 temporal groups) was unstable; the OOF result supersedes it. Do not tune TiROD until positive; report as boundary result.

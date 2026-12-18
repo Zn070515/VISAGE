@@ -20,6 +20,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TIROD_CLASSES = ["bag", "bottle", "cardboard box", "chair", "potted plant", "traffic cone", "trashcan",
                  "ball", "broom", "garden hose", "bucket", "bycicle", "gardening tool"]
 CONDITIONS = ["High", "Low", "High_Fog", "High_Rain", "Low_Fog", "Low_Rain"]
+ALL_DOMAINS = ["Domain1", "Domain2", "Domain3", "Domain4", "Domain5"]
+# Folders that actually ship annotations in the Hugging Face release (16 of 30 domain/condition folders).
+EXPECTED_ANNOTATED_FOLDERS = (
+    "Domain1/High", "Domain1/Low",
+    "Domain2/High", "Domain2/Low",
+    "Domain3/High", "Domain3/Low",
+    "Domain4/High", "Domain4/High_Fog", "Domain4/High_Rain", "Domain4/Low",
+    "Domain5/High", "Domain5/High_Fog", "Domain5/High_Rain",
+    "Domain5/Low", "Domain5/Low_Fog", "Domain5/Low_Rain",
+)
+KNOWN_UNANNOTATED_FOLDERS = tuple(sorted(
+    {f"{d}/{c}" for d in ALL_DOMAINS for c in CONDITIONS} - set(EXPECTED_ANNOTATED_FOLDERS)
+))
 
 
 def sha256_file(path):
@@ -66,19 +79,18 @@ def main():
     args = ap.parse_args()
 
     ann_by_folder = {}
-    missing = []
-    for domain in ["Domain1", "Domain2", "Domain3", "Domain4", "Domain5"]:
+    for domain in ALL_DOMAINS:
         for cond in CONDITIONS:
             folder = os.path.join(args.root, domain, cond)
             annp = os.path.join(folder, "annotations", "combined_annotations.json")
             if os.path.exists(annp):
                 ann_by_folder[(domain, cond)] = (folder, annp)
-            else:
-                missing.append(f"{domain}/{cond}")
-    if missing and not args.allow_partial:
-        raise SystemExit(f"missing {len(missing)} TiROD folders (download incomplete): {missing[:10]} ...")
-    if not ann_by_folder:
-        raise SystemExit("no TiROD annotation folders found")
+    present_folders = {f"{d}/{c}" for (d, c) in ann_by_folder}
+    missing_expected = [f for f in EXPECTED_ANNOTATED_FOLDERS if f not in present_folders]
+    # Known upstream-unannotated folders are ignored by design; expected annotated folders missing => incomplete download.
+    if missing_expected and not args.allow_partial:
+        raise SystemExit(f"missing {len(missing_expected)} expected annotated TiROD folders: {missing_expected}")
+    unannotated = sorted(KNOWN_UNANNOTATED_FOLDERS)
 
     rows = []
     ann_out = []
@@ -137,7 +149,8 @@ def main():
                              "difficult": int(a.get("iscrowd", 0)),
                              "attributes": a.get("attributes", {})})
             iid = f"{domain}_{cond}_{fr if fr is not None else fn}"
-            grp = f"{domain}/{cond}/seg{(fr // 30) if fr is not None else os.path.splitext(fn)[0]}"
+            # include split tag in group_id so a contiguous block can never cross train/val/id_test boundaries
+            grp = f"{domain}/{cond}/{sp if sp is not None else 'excluded'}/seg{(fr // 30) if fr is not None else os.path.splitext(fn)[0]}"
             row = {
                 "image_id": iid, "relative_image_path": rel.replace("\\", "/"),
                 "relative_xml_path": "", "md5": "", "width": int(im.get("width", 640)), "height": int(im.get("height", 480)),
@@ -176,8 +189,11 @@ def main():
         w.writeheader()
         for r in split_rows:
             w.writerow(r)
-    dv = {"data_version": "tirod_v1_2026-12-18", "protocol": "tirod_v1", "classes": TIROD_CLASSES,
+    dv = {"data_version": "tirod_v1_2026-12-18_r2", "protocol": "tirod_v1", "classes": TIROD_CLASSES,
           "folders": sorted([f"{d}/{c}" for (d, c) in ann_by_folder]),
+          "expected_annotated_folders": list(EXPECTED_ANNOTATED_FOLDERS),
+          "missing_expected_annotated": missing_expected,
+          "unannotated_folders_ignored": unannotated,
           "n_images": len(rows), "split_counts": dict(per_split),
           "rule": "Domain5 all conditions OOD; Domains1-4 High split by contiguous time blocks (70/15/15 with >=10-frame embargo); group=30-frame contiguous block.",
           "files_sha256": {"manifest": sha256_file(manp), "annotations": sha256_file(annp_out), "split": sha256_file(splp)},

@@ -62,6 +62,47 @@ def _git_info():
         return None, None
 
 
+class TirodAnnotationLoader:
+    """Picklable annotation loader for DataLoader workers (loads JSONL lazily per process)."""
+    def __init__(self, annotation_jsonl):
+        self.annotation_jsonl = annotation_jsonl
+        self._ann_map = None
+
+    def __getstate__(self):
+        return {"annotation_jsonl": self.annotation_jsonl}
+
+    def __setstate__(self, state):
+        self.annotation_jsonl = state["annotation_jsonl"]
+        self._ann_map = None
+
+    def _load(self):
+        if self._ann_map is None:
+            m = {}
+            with open(self.annotation_jsonl, encoding="utf-8") as f:
+                for line in f:
+                    if line.strip():
+                        o = json.loads(line)
+                        m[o["image_id"]] = o
+            self._ann_map = m
+
+    def __call__(self, r, class_to_id):
+        self._load()
+        rec = self._ann_map.get(r["image_id"])
+        if rec is None:
+            raise KeyError(f"TiROD annotation missing for image_id {r['image_id']}")
+        W, H = int(float(r["width"])), int(float(r["height"]))
+        out = []
+        for ob in rec["objects"]:
+            nm = ob["class_name"]
+            if nm not in class_to_id:
+                raise ValueError(f"unknown TiROD class {nm!r}")
+            x1, y1, x2, y2 = [float(v) for v in ob["bbox_xyxy"]]
+            if not (x2 > x1 and y2 > y1 and 0 <= x1 < x2 <= W and 0 <= y1 < y2 <= H):
+                continue
+            out.append((class_to_id[nm], x1, y1, x2, y2, int(ob.get("difficult", 0))))
+        return out
+
+
 def build_model(nc=5):
     from ultralytics.nn.tasks import DetectionModel
     model = DetectionModel("yolo11n.yaml", ch=3, nc=nc, verbose=False)
@@ -171,7 +212,7 @@ def main():
     ap.add_argument("--grad_clip", type=float, default=10.0)
     ap.add_argument("--limit_train", type=int, default=0)
     ap.add_argument("--limit_val", type=int, default=0)
-    ap.add_argument("--eval_splits", default="val,id_test,venue_exploratory")
+    ap.add_argument("--eval_splits", default=None)
     ap.add_argument("--allow_overwrite", action="store_true", help="allow writing into a non-empty output directory")
     ap.add_argument("--photometric", default="none", choices=["none", "brightness", "contrast", "chroma", "combined"])
     ap.add_argument("--amp_mode", default="fp32", choices=["fp32", "fp16", "bf16"])
@@ -194,6 +235,9 @@ def main():
         args.dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", "data/AntMoving_Dataset_Clean")
         dataset_classes = list(D.CLASSES)
     globals()["CLASSES"] = dataset_classes
+    if args.eval_splits is None:
+        args.eval_splits = ("val,id_test,venue_high,venue_low,venue_fog,venue_rain" if args.dataset == "tirod"
+                            else "val,id_test,venue_exploratory")
     torch.backends.cuda.matmul.allow_tf32 = bool(args.tf32_matmul)
     torch.backends.cudnn.allow_tf32 = bool(args.tf32_cudnn)
     torch.set_float32_matmul_precision("high" if args.tf32_matmul else "highest")
@@ -212,6 +256,15 @@ def main():
         dv = json.load(open(dvp, encoding="utf-8"))
         if dv.get("data_version") != args.data_version:
             raise SystemExit(f"data version mismatch: {args.data_version} vs {dv.get('data_version')}")
+        recorded = dv.get("files_sha256") or {}
+        check_paths = {"manifest": args.manifest_csv, "split": args.split_csv}
+        if args.dataset == "tirod":
+            check_paths["annotations"] = args.annotation_jsonl
+        for _k, _p in check_paths.items():
+            if _k in recorded and os.path.exists(_p):
+                _got = hashlib.sha256(open(_p, "rb").read()).hexdigest()
+                if _got != recorded[_k]:
+                    raise SystemExit(f"data identity mismatch for {_k}: file {_p} sha256 {_got} != recorded {recorded[_k]}")
     out_abs = os.path.abspath(args.out)
     parent = os.path.dirname(out_abs)
     if parent:
@@ -257,27 +310,7 @@ def main():
     if args.dataset == "tirod":
         if not os.path.exists(args.annotation_jsonl):
             raise SystemExit(f"TiROD annotations not found: {args.annotation_jsonl}")
-        ann_map = {}
-        with open(args.annotation_jsonl, encoding="utf-8") as _f:
-            for _line in _f:
-                if _line.strip():
-                    _o = json.loads(_line); ann_map[_o["image_id"]] = _o
-        def _tirod_loader(r, class_to_id):
-            rec = ann_map.get(r["image_id"])
-            if rec is None:
-                raise KeyError(f"TiROD annotation missing for image_id {r['image_id']}")
-            W, H = int(float(r["width"])), int(float(r["height"]))
-            out = []
-            for ob in rec["objects"]:
-                nm = ob["class_name"]
-                if nm not in class_to_id:
-                    raise ValueError(f"unknown TiROD class {nm!r}")
-                x1, y1, x2, y2 = [float(v) for v in ob["bbox_xyxy"]]
-                if not (x2 > x1 and y2 > y1 and 0 <= x1 < x2 <= W and 0 <= y1 < y2 <= H):
-                    continue
-                out.append((class_to_id[nm], x1, y1, x2, y2, int(ob.get("difficult", 0))))
-            return out
-        annotation_loader = _tirod_loader
+        annotation_loader = TirodAnnotationLoader(args.annotation_jsonl)
     if args.limit_train: rows_train = rows_train[:args.limit_train]
     if args.limit_val: rows_val = rows_val[:args.limit_val]
     epoch_shm = None; epoch_shm_name = None

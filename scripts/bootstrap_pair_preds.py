@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from visage import data as D, evaluator as EV
 import p0_diagnostics as P0D
+import bn_recalibration as BN
 
 _G = {}
 
@@ -51,17 +52,23 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--classes_json", default=None, help="optional JSON list of class names; default AntMoving 5 classes")
+    ap.add_argument("--seed_split", type=int, default=20261218, help="group-split seed used by bn_recalibration")
+    ap.add_argument("--calib_frac", type=float, default=0.5)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     classes = json.load(open(args.classes_json, encoding="utf-8")) if args.classes_json else list(D.CLASSES)
     pja = json.load(open(args.pred_a, encoding="utf-8"))["predictions"]
     pjb = json.load(open(args.pred_b, encoding="utf-8"))["predictions"]
-    ids = sorted({p["image_id"] for p in pja})
-    if ids != sorted({p["image_id"] for p in pjb}):
-        raise SystemExit("prediction files cover different image_id sets")
-    rows = [r for r in D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"),
-                                              os.path.join(ROOT, "deliverables/split_candidate.csv"), split_value=args.split)
-            if r["image_id"] in set(ids)]
+    # Reconstruct the same group-disjoint evaluation subset used by bn_recalibration (eval rows may contain
+    # images with zero detections, so the prediction files' image_id sets are not a reliable row universe).
+    split_csv = os.path.join(ROOT, "deliverables/split_candidate.csv")
+    all_rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=args.split)
+    _cal, rows, _cg, _eg = BN.split_groups(all_rows, split_csv, seed=args.seed_split, calib_frac=args.calib_frac)
+    row_ids = {r["image_id"] for r in rows}
+    extra_a = {p["image_id"] for p in pja} - row_ids
+    extra_b = {p["image_id"] for p in pjb} - row_ids
+    if extra_a or extra_b:
+        raise SystemExit(f"predictions contain image_ids outside the evaluation subset: a={sorted(extra_a)[:3]} b={sorted(extra_b)[:3]}")
     sc = pd.read_csv(os.path.join(ROOT, "deliverables/split_candidate.csv"))[["image_id", "group_id"]].set_index("image_id")
     groups = collections.defaultdict(list)
     for r in rows:

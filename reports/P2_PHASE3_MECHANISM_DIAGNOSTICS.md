@@ -99,6 +99,17 @@ Observations:
 
 Pretraining reduces the median venue BN-statistics shift by ~27% (0.224→0.163) and the shift ratio from 2.32 to 1.96, consistent with pretraining providing more stable early-layer normalization statistics; nevertheless recalibration still yields further venue/white gains.
 
+## 4b. Group-level paired bootstrap for early-BN recalibration (scratch rgb_full s42, 500 reps, 121 groups / 606 eval images)
+
+Saved per-image predictions (`bn_p3_preds_s42/`) and paired group bootstrap (`scripts/bootstrap_pair_preds.py`, `runs/p2_pilot/diagnostics/bootstrap_bn_s42_n500.json`):
+
+| quantity | baseline | early BN | paired early−baseline |
+|---|---:|---:|---:|
+| point AP50:95 (eval subset) | 31.41 | 41.36 | **+10.04 pp** |
+| bootstrap mean (95% CI) | 31.41 (28.86, 34.00) | 41.82 (39.36, 45.05) | **+10.41 ± 2.14 pp, 95% CI [6.36, 14.41]** |
+
+The venue gain is stable under group-level test-set resampling; this CI is conditional on seed-42 trained model (training-seed uncertainty is reported separately in §2).
+
 ## 5. Caveats
 - All BN ablations above are seed-42 single-model exploratory (except the 5-seed bn_p3 and 25-checkpoint pretrained pre-NMS); layer selection was chosen post hoc and needs multi-seed confirmation before method claims.
 - Calibration subsets are group-disjoint from evaluation but drawn from the same venue capture; independent unlabeled calibration capture / OOF across all groups is still needed.

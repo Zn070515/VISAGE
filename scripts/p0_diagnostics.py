@@ -24,14 +24,14 @@ def load_split_rows(split):
                                  os.path.join(ROOT, "deliverables", "split_candidate.csv"), split_value=split)
 
 
-def gt_for_rows(rows):
-    """list per image: {"image_id":..., "objects":[(class_name, xyxy_160, difficult)]}"""
+def gt_for_rows(rows, R=160):
+    """list per image: {"image_id":..., "objects":[(class_name, xyxy_R, difficult)]}"""
     out = []
     for r in rows:
         W, H = int(float(r["width"])), int(float(r["height"]))
         xmlf = os.path.join(ROOT_DATA, os.path.splitext(r["relative_image_path"])[0] + ".xml")
         objs = D.parse_voc_objects(xmlf, W, H)
-        geom = S.letterbox(np.zeros((H, W, 3), np.uint8))[1]
+        geom = S.letterbox_geometry(W, H, R)
         lst = []
         for (ci, x1, y1, x2, y2, diff) in objs:
             b = S.boxes_to_letterbox(np.array([[x1, y1, x2, y2]], dtype=np.float64), geom)[0]
@@ -104,6 +104,24 @@ def match_image(gts, dts, tau, bg=0.1, class_aware=True):
     return {"I": I, "tp": tp_pairs, "fp": fp, "fn": fn, "matched_g": matched_g, "matched_d": matched_d}
 
 
+def max_bipartite_matching_size(adj, n_left, n_right):
+    """Maximum cardinality bipartite matching (augmenting path DFS). adj: dict left->list right."""
+    match_r = {}
+    def dfs(u, seen):
+        for v in adj.get(u, []):
+            if v in seen: continue
+            seen.add(v)
+            if v not in match_r or dfs(match_r[v], seen):
+                match_r[v] = u
+                return True
+        return False
+    cnt = 0
+    for u in range(n_left):
+        if dfs(u, set()):
+            cnt += 1
+    return cnt
+
+
 def explicit_diagnostics(rows, gt_images, preds, tau=0.5, bg=0.1):
     pred_by_img = {r["image_id"]: [] for r in rows}
     for p in preds:
@@ -113,7 +131,7 @@ def explicit_diagnostics(rows, gt_images, preds, tau=0.5, bg=0.1):
                   "fn_wrong_class_overlap": 0, "fn_localization_nearmiss": 0, "fn_not_detected": 0,
                   "preds": 0, "preds_ge_025": 0, "tp_scores": [], "max_score": None,
                   "max_iou_any": [], "max_iou_same": [], "tp_iou": [], "tp_center_err": [], "gt_highconf_hit": 0} for c in CLASSES}
-    cg_match_total = 0; cg_match_correct = 0; cg_tp_ious = []
+    cg_match_total = 0; cg_match_correct = 0; cg_tp_ious = []; cg_all_ious = []; cg_maxmatch = 0
     for img in gt_images:
         imid = img["image_id"]; gts = img["objects"]; dts = pred_by_img.get(imid, [])
         # class-aware at tau
@@ -141,9 +159,12 @@ def explicit_diagnostics(rows, gt_images, preds, tau=0.5, bg=0.1):
             c["max_iou_any"].append(max(anyc) if anyc else 0.0)
             if any(dts[j][0] == gc and dts[j][2] >= 0.25 and res["I"][i, j] >= tau for j in range(len(dts))):
                 c["gt_highconf_hit"] += 1
+        # class-agnostic maximum-cardinality matching (ignore class, IoU>=tau)
+        adj = {i: [j for j in range(len(dts)) if ca["I"][i, j] >= tau] for i in range(len(gts))}
+        cg_maxmatch += max_bipartite_matching_size(adj, len(gts), len(dts))
         # class-agnostic matched classification accuracy + iou
         for (gi, dj, iouv) in ca["tp"]:
-            cg_match_total += 1
+            cg_match_total += 1; cg_all_ious.append(iouv)
             if gts[gi][0] == dts[dj][0]:
                 cg_match_correct += 1; cg_tp_ious.append(iouv)
         for j, (dc, db, ds) in enumerate(dts):
@@ -185,8 +206,10 @@ def explicit_diagnostics(rows, gt_images, preds, tau=0.5, bg=0.1):
     overall = {
         "tau": tau, "bg": bg,
         "class_agnostic_matched": cg_match_total, "class_agnostic_recall_over_gt": cg_match_total / max(sum(x["gt"] for x in counts.values()), 1),
+        "class_agnostic_max_matching_recall_over_gt": cg_maxmatch / max(sum(x["gt"] for x in counts.values()), 1),
         "matched_classification_accuracy": (cg_match_correct / cg_match_total) if cg_match_total else None,
-        "class_agnostic_matched_iou_median": float(np.median(cg_tp_ious)) if cg_tp_ious else None,
+        "class_agnostic_matched_iou_median": float(np.median(cg_all_ious)) if cg_all_ious else None,
+        "matched_class_correct_iou_median": float(np.median(cg_tp_ious)) if cg_tp_ious else None,
         "per_class": summary,
     }
     return overall
@@ -224,28 +247,33 @@ def main():
     evaluator_hash = hashlib.sha256(open(os.path.join(ROOT, "src", "visage", "evaluator.py"), "rb").read()).hexdigest()
     data = {}
     rows_by_split = {s: load_split_rows(s) for s in SPLITS}
-    gt_by_split = {s: gt_for_rows(rows_by_split[s]) for s in SPLITS}
+    gt_by_split = {}
     for cond in CONDS:
         data[cond] = {}
         for split in SPLITS:
             ppath = os.path.join(ROOT, "runs", "p2_pilot", f"{cond}_s42", f"preds_{split}_primary.json")
             pj = json.load(open(ppath, encoding="utf-8"))
             preds = pj["predictions"]
+            R = int(pj.get("R", 160))
+            if split not in gt_by_split or gt_by_split[split][0] != R:
+                gt_by_split[split] = (R, gt_for_rows(rows_by_split[split], R))
+            gt_images_split = gt_by_split[split][1]
             # re-evaluate with final evaluator
-            images = [{"image_id": im["image_id"], "width": 160, "height": 160} for im in gt_by_split[split]]
-            gts_flat = [{"image_id": im["image_id"], "class_name": c, "bbox_xyxy": b, "difficult": d} for im in gt_by_split[split] for (c, b, d) in im["objects"]]
+            images = [{"image_id": im["image_id"], "width": R, "height": R} for im in gt_images_split]
+            gts_flat = [{"image_id": im["image_id"], "class_name": c, "bbox_xyxy": b, "difficult": d} for im in gt_images_split for (c, b, d) in im["objects"]]
             m = EV.evaluate_coco(images, gts_flat, preds, max_dets=300, difficult_ignore=False)
             cfgp = os.path.join(ROOT, "runs", "p2_pilot", f"{cond}_s42", "config.json")
             cfg = json.load(open(cfgp, encoding="utf-8")) if os.path.exists(cfgp) else {}
-            meta = {"conf_thr": pj.get("conf_thres", cfg.get("eval_conf", 0.001)),
+            meta = {"R": R,
+                    "conf_thr": pj.get("conf_thres", cfg.get("eval_conf", 0.001)),
                     "nms_iou": pj.get("nms_iou", cfg.get("eval_iou", 0.7)),
                     "max_det": pj.get("max_det", cfg.get("max_det", 300)),
                     "metadata_source": "preds_header" if "conf_thres" in pj else "run_config_or_default"}
             d = {"metrics_reeval": m, "evaluator_sha256": evaluator_hash,
                  "n_preds": len(preds), **meta, "tide": {}, "explicit": {}}
             for tau in SQL:
-                d["tide"][f"tau{tau}"] = run_tide(gt_by_split[split], preds, name=cond, pos_threshold=tau, bg=0.1)
-                d["explicit"][f"tau{tau}"] = explicit_diagnostics(rows_by_split[split], gt_by_split[split], preds, tau=tau, bg=0.1)
+                d["tide"][f"tau{tau}"] = run_tide(gt_images_split, preds, name=cond, pos_threshold=tau, bg=0.1)
+                d["explicit"][f"tau{tau}"] = explicit_diagnostics(rows_by_split[split], gt_images_split, preds, tau=tau, bg=0.1)
             data[cond][split] = d
             with open(os.path.join(outdir, f"p0_{cond}_{split}.json"), "w", encoding="utf-8") as f:
                 json.dump(d, f, ensure_ascii=False, indent=2, default=float)

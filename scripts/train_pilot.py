@@ -35,11 +35,11 @@ def build_model(nc=5):
     return model
 
 
-def make_loader(rows, dataset_root, condition_id, batch_size, workers, train, hflip, seed, R=160):
-    ds = D.VisageDataset(rows, dataset_root, condition_id, train=train, hflip=hflip if train else 0.0, seed=seed, R=R)
+def make_loader(rows, dataset_root, condition_id, batch_size, workers, train, hflip, seed, R=160, photometric="none", epoch_shm_name=None, cache_npy_path=None):
+    ds = D.VisageDataset(rows, dataset_root, condition_id, train=train, hflip=hflip if train else 0.0, seed=seed, R=R, photometric=photometric, epoch_shm_name=epoch_shm_name, cache_npy_path=cache_npy_path)
     collate = D.collate_train if train else D.collate_eval
     return ds, DataLoader(ds, batch_size=batch_size, shuffle=train, num_workers=workers, collate_fn=collate,
-                          pin_memory=False, drop_last=False, persistent_workers=False)
+                          pin_memory=(workers > 0), drop_last=False, persistent_workers=(workers > 0))
 
 
 def ground_truth_for(rows, condition_id, root, R=160):
@@ -48,7 +48,7 @@ def ground_truth_for(rows, condition_id, root, R=160):
         W, H = int(float(r["width"])), int(float(r["height"]))
         xml_path = os.path.join(root, os.path.splitext(r["relative_image_path"])[0] + ".xml")
         objs = D.parse_voc_objects(xml_path, W, H)
-        geom = S.letterbox(np.zeros((H, W, 3), np.uint8), R)[1]
+        geom = S.letterbox_geometry(W, H, R)
         imgs.append({"image_id": r["image_id"], "width": R, "height": R})
         rows_info.append(("img", r["image_id"], float(R), float(R)))
         for (cid, x1, y1, x2, y2, diff) in objs:
@@ -57,13 +57,20 @@ def ground_truth_for(rows, condition_id, root, R=160):
     return imgs, gts
 
 
-@torch.no_grad()
-def predict_and_eval(model, rows, condition_id, root, device, batch_size=64, workers=4,
-                     conf=0.001, iou=0.7, max_det=300, difficult_ignore=False, save_preds=None, R=160, seed=None, split=None, ckpt_path=None):
-    from ultralytics.utils.nms import non_max_suppression
+def build_eval_pack(rows, condition_id, root, R=160, batch_size=64, workers=4):
     imgs, gts = ground_truth_for(rows, condition_id, root, R=R)
     ds = D.VisageDataset(rows, root, condition_id, train=False, R=R)
     loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=workers, collate_fn=D.collate_eval, pin_memory=False)
+    return {"loader": loader, "imgs": imgs, "gts": gts}
+
+
+@torch.no_grad()
+def predict_and_eval(model, rows, condition_id, root, device, batch_size=64, workers=4,
+                     conf=0.001, iou=0.7, max_det=300, difficult_ignore=False, save_preds=None, R=160, seed=None, split=None, ckpt_path=None, eval_pack=None):
+    from ultralytics.utils.nms import non_max_suppression
+    if eval_pack is None:
+        eval_pack = build_eval_pack(rows, condition_id, root, R=R, batch_size=batch_size, workers=workers)
+    loader = eval_pack["loader"]; imgs = eval_pack["imgs"]; gts = eval_pack["gts"]
     model.eval()
     dts = []
     for batch in loader:
@@ -121,6 +128,11 @@ def main():
     ap.add_argument("--limit_train", type=int, default=0)
     ap.add_argument("--limit_val", type=int, default=0)
     ap.add_argument("--eval_splits", default="val,id_test,venue_exploratory")
+    ap.add_argument("--allow_overwrite", action="store_true", help="allow writing into a non-empty output directory")
+    ap.add_argument("--photometric", default="none", choices=["none", "brightness", "contrast", "chroma", "combined"])
+    ap.add_argument("--amp_mode", default="fp32", choices=["fp32", "fp16", "bf16"])
+    ap.add_argument("--channels_last", action="store_true")
+    ap.add_argument("--cache_dir", default=None, help="optional memmap cache dir for training tensors (no photometric aug)")
     args = ap.parse_args()
     if int(args.imgsz) % 32 != 0 or int(args.imgsz) < 64:
         raise SystemExit("imgsz must be a multiple of 32 for YOLO11n strides [8,16,32] (e.g. 128/160/224/320).")
@@ -136,6 +148,8 @@ def main():
         dv = json.load(open(dvp, encoding="utf-8"))
         if dv.get("data_version") != args.data_version:
             raise SystemExit(f"data version mismatch: {args.data_version} vs {dv.get('data_version')}")
+    if os.path.exists(args.out) and os.listdir(args.out) and not args.allow_overwrite:
+        raise SystemExit(f"refusing to overwrite non-empty output directory {args.out}; use a new --out or --allow_overwrite")
     os.makedirs(args.out, exist_ok=True)
     log_path = os.path.join(args.out, "train_log.jsonl")
     set_seed(args.seed)
@@ -161,10 +175,27 @@ def main():
     rows_val = D.load_split_manifest(args.manifest_csv, args.split_csv, split_value="val")
     if args.limit_train: rows_train = rows_train[:args.limit_train]
     if args.limit_val: rows_val = rows_val[:args.limit_val]
-    ds_tr, loader_tr = make_loader(rows_train, args.dataset_root, args.condition, args.batch, args.workers, True, args.hflip, args.seed, R=args.imgsz)
+    epoch_shm = None; epoch_shm_name = None
+    if args.workers > 0:
+        from multiprocessing import shared_memory
+        epoch_shm_name = f"visage_ep_{os.getpid()}_{args.seed}_{int(time.time()*1000)%1000000}"
+        epoch_shm = shared_memory.SharedMemory(name=epoch_shm_name, create=True, size=4)
+    cache_path = None
+    if args.cache_dir:
+        from visage import cache as C
+        ck = C.cache_key(os.path.abspath(args.split_csv), "train", args.condition, args.imgsz, "letterbox", manifest_csv=args.manifest_csv, rows=rows_train)
+        cand = os.path.join(args.cache_dir, f"{args.condition}_train_R{args.imgsz}_letterbox_{ck}.npy")
+        if os.path.exists(cand):
+            cache_path = cand
+        else:
+            raise SystemExit(f"cache file not found: {cand}")
+    ds_tr, loader_tr = make_loader(rows_train, args.dataset_root, args.condition, args.batch, args.workers, True, args.hflip, args.seed, R=args.imgsz, photometric=args.photometric, epoch_shm_name=epoch_shm_name, cache_npy_path=cache_path)
 
     model = build_model(len(CLASSES)).to(device)
+    if args.channels_last:
+        model = model.to(memory_format=torch.channels_last)
     n_params = sum(p.numel() for p in model.parameters())
+    val_eval_pack = build_eval_pack(rows_val, args.condition, args.dataset_root, R=args.imgsz, batch_size=max(args.batch, 64), workers=args.workers)
     print("params", n_params, "train", len(rows_train), "val", len(rows_val), flush=True)
 
     g_w, g_b = [], []
@@ -182,7 +213,9 @@ def main():
         warm = min(1.0, (e + 1) / args.warmup_epochs) if args.warmup_epochs > 0 else 1.0
         return base * warm
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda=lf)
-    scaler = torch.amp.GradScaler("cuda", enabled=False)
+    amp_enabled = args.amp_mode != "fp32" and device.type == "cuda"
+    amp_dtype = torch.float16 if args.amp_mode == "fp16" else torch.bfloat16
+    scaler = torch.amp.GradScaler("cuda", enabled=(args.amp_mode == "fp16" and amp_enabled))
 
     def _sha(path):
         try:
@@ -194,37 +227,49 @@ def main():
         "evaluator.py": ("src", "visage", "evaluator.py"), "train_pilot.py": ("scripts", "train_pilot.py")}.items()}
     cfg = {k: v for k, v in vars(args).items()}
     cfg.update({"params": int(n_params), "classes": CLASSES, "torch": torch.__version__, "cuda": torch.version.cuda,
-                "amp": False, "tf32_matmul_allow": bool(torch.backends.cuda.matmul.allow_tf32),
+                "amp": bool(amp_enabled), "amp_mode": args.amp_mode, "channels_last": bool(args.channels_last), "photometric": args.photometric,
+                "tf32_matmul_allow": bool(torch.backends.cuda.matmul.allow_tf32),
                 "tf32_cudnn_allow": bool(torch.backends.cudnn.allow_tf32),
                 "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
                 "cudnn_benchmark": bool(torch.backends.cudnn.benchmark),
                 "float32_matmul_precision": torch.get_float32_matmul_precision(),
-                "src_sha256": src_hashes, "git_commit": None,
+                "src_sha256": src_hashes, "git_commit": None, "cache_npy_path": cache_path,
                 "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else "cpu",
                 "device_actual": str(device),
                 "train_n": len(rows_train), "val_n": len(rows_val), "started": datetime.datetime.now().isoformat(timespec="seconds")})
-    with open(os.path.join(args.out, "config.json"), "w", encoding="utf-8") as f:
+    tmp_cfg = os.path.join(args.out, "config.json.tmp")
+    with open(tmp_cfg, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False, indent=2)
+    os.replace(tmp_cfg, os.path.join(args.out, "config.json"))
 
     best_ap = -1.0; best_epoch = -1; t_start = time.time()
     peak_mem = 0.0
     for epoch in range(args.epochs):
         ds_tr.set_epoch(epoch)
+        if epoch_shm is not None:
+            epoch_shm.buf.cast("i")[0] = int(epoch)
         model.train()
-        tl = 0.0; nb = 0; t_ep = time.time()
+        loss_acc = torch.zeros((), device=device); nb = 0; t_ep = time.time()
         for batch in loader_tr:
             imgs = batch["img"].to(device, non_blocking=True).float()
+            if args.channels_last:
+                imgs = imgs.to(memory_format=torch.channels_last)
             # adapter already /255; no further normalization
             target = {"img": imgs, "cls": batch["cls"].to(device), "bboxes": batch["bboxes"].to(device), "batch_idx": batch["batch_idx"].to(device)}
             opt.zero_grad(set_to_none=True)
-            preds = model(target["img"])
-            loss, items = model.loss(target, preds)
-            loss = loss.sum()
-            loss.backward()
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=amp_enabled):
+                preds = model(target["img"])
+                loss, items = model.loss(target, preds)
+                loss = loss.sum()
+            scaler.scale(loss).backward()
             if args.grad_clip > 0:
+                if scaler.is_enabled():
+                    scaler.unscale_(opt)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
-            opt.step()
-            tl += float(loss.detach().cpu()); nb += 1
+            scaler.step(opt)
+            scaler.update()
+            loss_acc += loss.detach(); nb += 1
+        tl = float(loss_acc.detach().cpu())
         lr_used = float(opt.param_groups[0]["lr"])
         sched.step()
         if device.type == "cuda":
@@ -233,10 +278,12 @@ def main():
         if (epoch + 1) % args.eval_every == 0 or epoch == args.epochs - 1:
             val_metrics = predict_and_eval(model, rows_val, args.condition, args.dataset_root, device, batch_size=max(args.batch, 64),
                                            workers=args.workers, conf=args.eval_conf, iou=args.eval_iou, max_det=args.max_det,
-                                           difficult_ignore=False, R=args.imgsz, seed=args.seed, split="val")
+                                           difficult_ignore=False, R=args.imgsz, seed=args.seed, split="val", eval_pack=val_eval_pack)
             rec["val_AP50_95"] = val_metrics["AP50_95_macro"]; rec["val_AP50"] = val_metrics["AP50_macro"]
             rec["val_per_class"] = {c: val_metrics["per_class"][c]["AP50_95"] for c in CLASSES}
-            ck = {"model": model.state_dict(), "epoch": epoch, "condition": args.condition, "seed": args.seed, "val_AP50_95": val_metrics["AP50_95_macro"], "args": cfg}
+            ck = {"model": model.state_dict(), "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
+                  "rng_state": torch.get_rng_state(), "epoch": epoch, "condition": args.condition, "seed": args.seed,
+                  "val_AP50_95": val_metrics["AP50_95_macro"], "args": cfg}
             torch.save(ck, os.path.join(args.out, "last.pt"))
             if val_metrics["AP50_95_macro"] > best_ap:
                 best_ap = val_metrics["AP50_95_macro"]; best_epoch = epoch
@@ -257,14 +304,24 @@ def main():
     eval_splits = [x.strip() for x in args.eval_splits.split(",") if x.strip()]
     for split_name in eval_splits:
         rs = D.load_split_manifest(args.manifest_csv, args.split_csv, split_value=split_name)
-        for diff_ignore in ([False, True] if split_name == "val" else [False, True]):
-            m = predict_and_eval(model, rs, args.condition, args.dataset_root, device, batch_size=max(args.batch, 64),
-                                 workers=args.workers, conf=args.eval_conf, iou=args.eval_iou, max_det=args.max_det,
-                                 difficult_ignore=diff_ignore, R=args.imgsz, seed=args.seed, split=split_name, ckpt_path=best_path,
-                                 save_preds=os.path.join(args.out, f"preds_{split_name}_{'diffignore' if diff_ignore else 'primary'}.json"))
-            final["evaluations"][f"{split_name}|{'diffignore' if diff_ignore else 'primary'}"] = m
+        pack = build_eval_pack(rs, args.condition, args.dataset_root, R=args.imgsz, batch_size=max(args.batch, 64), workers=args.workers)
+        prim_pred_path = os.path.join(args.out, f"preds_{split_name}_primary.json")
+        m = predict_and_eval(model, rs, args.condition, args.dataset_root, device, batch_size=max(args.batch, 64),
+                             workers=args.workers, conf=args.eval_conf, iou=args.eval_iou, max_det=args.max_det,
+                             difficult_ignore=False, R=args.imgsz, seed=args.seed, split=split_name, ckpt_path=best_path,
+                             save_preds=prim_pred_path, eval_pack=pack)
+        final["evaluations"][f"{split_name}|primary"] = m
+        # difficult-ignore sensitivity reuses exactly the same predictions (no duplicate GPU inference)
+        dts_primary = json.load(open(prim_pred_path, encoding="utf-8"))["predictions"]
+        m_di = EV.evaluate_coco(pack["imgs"], pack["gts"], dts_primary, max_dets=args.max_det, difficult_ignore=True)
+        final["evaluations"][f"{split_name}|diffignore"] = m_di
     with open(os.path.join(args.out, "metrics_final.json"), "w", encoding="utf-8") as f:
         json.dump(final, f, ensure_ascii=False, indent=2)
+    try:
+        if epoch_shm is not None:
+            epoch_shm.close(); epoch_shm.unlink()
+    except Exception:
+        pass
     print("FINAL", json.dumps({"best_epoch": best_epoch, "best_val_AP50_95": best_ap, "train_seconds": final["train_seconds"],
                                **{k: v["AP50_95_macro"] for k, v in final["evaluations"].items() if k.endswith("|primary")}}, ensure_ascii=False), flush=True)
 

@@ -5,7 +5,7 @@ Bypasses Ultralytics default image loader / Format (which flips BGR->RGB) and al
 framework augmentations. Every tensor is produced by visage.sampling and only scaled by /255.0.
 """
 from __future__ import annotations
-import os, math, random
+import os, math, random, json
 import xml.etree.ElementTree as ET
 import numpy as np
 import cv2
@@ -34,22 +34,51 @@ def parse_voc_objects(xml_path: str, W: int, H: int):
 
 
 def load_split_manifest(manifest_csv: str, split_csv: str, split_col: str = "split", split_value: str = "train"):
-    import csv
+    """Strictly load split rows; fail fast on duplicate/missing IDs or cross-split group leakage."""
+    import csv, collections
     rows = {}
     with open(manifest_csv, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
-            if str(r["include"]).lower() != "true":
-                continue
-            rows[r["image_id"]] = r
+            iid = r["image_id"]
+            if iid in rows:
+                raise ValueError(f"duplicate image_id in manifest: {iid}")
+            if str(r["include"]).lower() == "true":
+                rows[iid] = r
+    keep = []
+    split_by_id = {}
+    groups_by_split = collections.defaultdict(set)
     with open(split_csv, encoding="utf-8-sig") as f:
-        keep = [r["image_id"] for r in csv.DictReader(f) if r[split_col] == split_value]
-    return [rows[i] for i in keep if i in rows]
+        for r in csv.DictReader(f):
+            iid = r["image_id"]
+            sp = r[split_col]
+            if iid in split_by_id and split_by_id[iid] != sp:
+                raise ValueError(f"image_id {iid} appears in multiple splits: {split_by_id[iid]} vs {sp}")
+            if iid in split_by_id and split_by_id[iid] == sp:
+                raise ValueError(f"duplicate image_id in split {sp}: {iid}")
+            split_by_id[iid] = sp
+            grp = r.get("group_id")
+            if grp and iid in rows:
+                groups_by_split[sp].add(grp)
+            if sp == split_value:
+                if iid not in rows:
+                    raise ValueError(f"split image_id missing from manifest(include=true): {iid}")
+                keep.append(iid)
+    # cross-split group leakage check (only among actually assigned splits)
+    seen = {}
+    for sp, gs in groups_by_split.items():
+        for g in gs:
+            if g in seen and seen[g] != sp:
+                raise ValueError(f"group {g} crosses splits {seen[g]} and {sp}")
+            seen[g] = sp
+    if split_value in ("train", "val", "id_test") and not keep:
+        raise ValueError(f"split {split_value!r} is empty")
+    return [rows[i] for i in keep]
 
 
 class VisageDataset(Dataset):
     """Returns exact float32 tensor (3,160,160) already /255.0; labels normalized xywh w.r.t. 160x160."""
 
-    def __init__(self, rows, dataset_root, condition_id, train=False, hflip=0.0, seed=42, cache_boxes=True, R=160):
+    def __init__(self, rows, dataset_root, condition_id, train=False, hflip=0.0, seed=42, cache_boxes=True, R=160, protocol="letterbox", photometric="none", epoch_shm_name=None, cache_npy_path=None):
         assert condition_id in S.CONDITIONS
         self.rows = sorted(rows, key=lambda r: r["image_id"])
         self.root = dataset_root
@@ -58,8 +87,22 @@ class VisageDataset(Dataset):
         self.hflip = float(hflip)
         self.seed = int(seed)
         self.R = int(R)
+        self.protocol = protocol
+        self.photometric = photometric
+        if photometric not in ("none", "brightness", "contrast", "chroma", "combined"):
+            raise ValueError(f"unknown photometric augmentation {photometric!r}")
+        self.epoch_shm_name = epoch_shm_name
+        self._shm = None
+        self.cache_npy_path = cache_npy_path
+        self._cache = None
+        self._cache_pos = None
+        if cache_npy_path is not None and photometric != "none":
+            raise ValueError("memmap cache cannot be combined with photometric augmentation (needs original pixels)")
+        if protocol not in ("letterbox", "content_first"):
+            raise ValueError(f"unknown sampling protocol {protocol!r}")
         if self.R % 32 != 0:
             raise ValueError(f"R={self.R} must be a multiple of 32 for YOLO stride compatibility")
+        self._geoms = {}
         self.epoch = 0
         self._boxes = {}
         if cache_boxes:
@@ -74,32 +117,77 @@ class VisageDataset(Dataset):
         xml_path = os.path.join(self.root, os.path.splitext(r["relative_image_path"])[0] + ".xml")
         return parse_voc_objects(xml_path, W, H)
 
+    def _geom(self, W, H):
+        key = (W, H)
+        if key not in self._geoms:
+            self._geoms[key] = S.letterbox_geometry(W, H, self.R)
+        return self._geoms[key]
+
     def __len__(self):
         return len(self.rows)
 
-    def _flip_decision(self, idx):
-        if not (self.train and self.hflip > 0):
-            return False
-        rr = random.Random((self.seed * 1000003) ^ (self.epoch * 9176) ^ int(idx))
-        return rr.random() < self.hflip
+    def _current_epoch(self):
+        if self.epoch_shm_name:
+            if self._shm is None:
+                from multiprocessing import shared_memory
+                self._shm = shared_memory.SharedMemory(name=self.epoch_shm_name)
+            return int(self._shm.buf[:4].cast("i")[0])
+        return int(self.epoch)
+
+    def _apply_photometric(self, bgr, rng):
+        mode = self.photometric
+        if mode == "none":
+            return bgr
+        x = bgr.astype(np.float32)
+        do_b = mode in ("brightness", "combined")
+        do_c = mode in ("contrast", "combined")
+        do_s = mode in ("chroma", "combined")
+        if do_b:
+            x = x * rng.uniform(0.6, 1.4)
+        if do_c:
+            m = float(x.mean())
+            x = (x - m) * rng.uniform(0.7, 1.3) + m
+        if do_s:
+            # luma-weighted gray (BGR weights 0.114/0.587/0.299; matches cv2.COLOR_BGR2GRAY), preserving brightness
+            gray = (0.114 * x[..., 0] + 0.587 * x[..., 1] + 0.299 * x[..., 2])[..., None]
+            x = gray + rng.uniform(0.5, 1.5) * (x - gray)
+        return np.clip(x, 0, 255).astype(np.uint8)
 
     def __getitem__(self, idx):
         r = self.rows[idx]
         W, H = int(float(r["width"])), int(float(r["height"]))
-        p = os.path.join(self.root, r["relative_image_path"])
-        bgr = cv2.imread(p, cv2.IMREAD_COLOR)
-        if bgr is None:
-            raise FileNotFoundError(p)
         if r["image_id"] not in self._boxes:
             self._boxes[r["image_id"]] = self._parse_boxes(r)
         objs = self._boxes[r["image_id"]]
-        flip = self._flip_decision(idx)
-        if flip:
-            bgr = bgr[:, ::-1].copy()
-        t = S.sample_condition(bgr, self.condition_id, self.R)
+        ep = self._current_epoch()
+        rng_aug = random.Random((self.seed * 1000003) ^ (ep * 9176) ^ int(idx))
+        flip = bool(self.train and self.hflip > 0 and rng_aug.random() < self.hflip)
+        if self.cache_npy_path is not None:
+            if self._cache is None:
+                self._cache = np.load(self.cache_npy_path, mmap_mode="r")
+                meta = json.load(open(self.cache_npy_path + ".json", encoding="utf-8"))
+                self._cache_pos = {iid: i for i, iid in enumerate(meta["row_ids"])}
+            if r["image_id"] not in self._cache_pos:
+                raise KeyError(f"image_id {r['image_id']} missing from cache {self.cache_npy_path}")
+            t = np.array(self._cache[self._cache_pos[r["image_id"]]], dtype=np.float32, copy=True)
+            if flip:
+                t = t[:, :, ::-1].copy()
+        else:
+            p = os.path.join(self.root, r["relative_image_path"])
+            bgr = cv2.imread(p, cv2.IMREAD_COLOR)
+            if bgr is None:
+                raise FileNotFoundError(p)
+            if self.train and self.photometric != "none":
+                bgr = self._apply_photometric(bgr, rng_aug)
+            if flip:
+                bgr = bgr[:, ::-1].copy()
+            if self.protocol == "content_first":
+                t = S.sample_condition_content_first(bgr, self.condition_id, self.R)
+            else:
+                t = S.sample_condition(bgr, self.condition_id, self.R)
         # ONLY normalization: x / 255.0 (float32), no mean/std, no channel reorder
         tt = torch.from_numpy(np.ascontiguousarray(t / np.float32(255.0)))
-        geom = S.letterbox(np.zeros((H, W, 3), dtype=np.uint8), self.R)[1]  # geometry depends only on W,H,R
+        geom = self._geom(W, H)
         boxes = np.array([[x1, y1, x2, y2] for (_, x1, y1, x2, y2, _) in objs], dtype=np.float64).reshape(-1, 4)
         cls = np.array([c for (c, *_rest) in objs], dtype=np.int64)
         if flip and len(boxes):

@@ -174,3 +174,15 @@ def test_t5_touching_and_invalid_geometry():
     # zero-height rejected (as in audit)
     x1, y1, x2, y2 = 10, 10, 20, 10
     assert not (x2 > x1 and y2 > y1)
+
+
+def test_r06_content_first_keeps_padding_constant_after_channel_degradation():
+    rng = np.random.default_rng(7)
+    img = rng.integers(0, 256, size=(240, 320, 3), dtype=np.uint8)
+    for cid in ["rgb_full", "ycc_full", "luma75", "balanced75", "chroma75"]:
+        out = S.sample_condition_content_first(img, cid, 160)
+        assert out.shape == (3, 160, 160) and out.dtype == np.float32
+        assert np.all(out[:, :20, :] == 128.0) and np.all(out[:, 140:, :] == 128.0)
+    # legacy protocol mixes AREA/LINEAR across padded boundary; content-first must not
+    legacy = S.sample_condition(img, "luma75", 160)
+    assert not np.all(legacy[:, 19, :] == 128.0)

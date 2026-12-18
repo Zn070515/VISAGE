@@ -15,12 +15,38 @@ import p0_diagnostics as P0D
 CLASSES = D.CLASSES
 
 
+_G = {}
+
+def _init_worker(imgs_meta, gt_by_id, preds_by_cond, groups_list, conds):
+    _G["imgs_meta"] = imgs_meta; _G["gt_by_id"] = gt_by_id; _G["preds"] = preds_by_cond
+    _G["groups_list"] = groups_list; _G["conds"] = conds
+
+def _run_rep(seed):
+    rng = np.random.default_rng(seed)
+    groups_list = _G["groups_list"]; gt_by_id = _G["gt_by_id"]; preds = _G["preds"]; conds = _G["conds"]
+    chosen = rng.choice(len(groups_list), size=len(groups_list), replace=True)
+    imgs, gts_flat = [], []
+    dt_map = {c: [] for c in conds}
+    new_id = 0
+    for gi in chosen:
+        for orig_id in groups_list[gi]:
+            new_id += 1
+            imgs.append({"image_id": new_id, "width": 160, "height": 160})
+            for (cn, bb, diff) in gt_by_id[orig_id]["objects"]:
+                gts_flat.append({"image_id": new_id, "class_name": cn, "bbox_xyxy": bb, "difficult": diff})
+            for c in conds:
+                for p in preds[c].get(orig_id, []):
+                    dt_map[c].append({"image_id": new_id, "class_name": p["class_name"], "bbox_xyxy": p["bbox_xyxy"], "score": p["score"]})
+    return {c: EV.evaluate_coco(imgs, gts_flat, dt_map[c], max_dets=300, difficult_ignore=False)["AP50_95_macro"] for c in conds}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--reps", type=int, default=100)
     ap.add_argument("--conditions", default="rgb_full,ycc_full,luma75,balanced75,chroma75")
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     conds = args.conditions.split(",")
@@ -39,35 +65,29 @@ def main():
         for p in pj["predictions"]:
             by_id[p["image_id"]].append(p)
         preds_by_cond[c] = by_id
-    rng = np.random.default_rng(20261217)
+    groups_list = [groups[g] for g in group_ids]
+    imgs_meta = {im["image_id"]: im for im in gt_images}
+    gt_by_id = {im["image_id"]: im for im in gt_images}
+    preds_by_id = {c: {k: list(v) for k, v in preds_by_cond[c].items()} for c in conds}
+    rep_seeds = [args.seed * 1000003 + b for b in range(args.reps)]
     reps = []
-    for b in range(args.reps):
-        chosen = rng.choice(len(group_ids), size=len(group_ids), replace=True)
-        imgs, gts_flat = [], []
-        dt_map = {c: [] for c in conds}
-        new_id = 0
-        for gi in chosen:
-            gid = group_ids[gi]
-            for orig_id in groups[gid]:
-                new_id += 1
-                imgs.append({"image_id": new_id, "width": 160, "height": 160})
-                for (cn, bb, diff) in gt_by_id[orig_id]["objects"]:
-                    gts_flat.append({"image_id": new_id, "class_name": cn, "bbox_xyxy": bb, "difficult": diff})
-                for c in conds:
-                    for p in preds_by_cond[c].get(orig_id, []):
-                        dt_map[c].append({"image_id": new_id, "class_name": p["class_name"], "bbox_xyxy": p["bbox_xyxy"], "score": p["score"]})
-        res = {}
-        for c in conds:
-            m = EV.evaluate_coco(imgs, gts_flat, dt_map[c], max_dets=300, difficult_ignore=False)
-            res[c] = m["AP50_95_macro"]
-        reps.append(res)
-        if (b + 1) % 10 == 0:
-            print("rep", b + 1, "/", args.reps, flush=True)
+    if args.workers <= 1:
+        _init_worker(imgs_meta, gt_by_id, preds_by_id, groups_list, conds)
+        for b, sd in enumerate(rep_seeds):
+            reps.append(_run_rep(sd))
+            if (b + 1) % 100 == 0: print("rep", b + 1, "/", args.reps, flush=True)
+    else:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker, initargs=(imgs_meta, gt_by_id, preds_by_id, groups_list, conds)) as ex:
+            for b, r in enumerate(ex.map(_run_rep, rep_seeds, chunksize=1)):
+                reps.append(r)
+                if (b + 1) % 100 == 0: print("rep", b + 1, "/", args.reps, flush=True)
     out = {"split": args.split, "seed": args.seed, "reps": args.reps, "n_groups": len(group_ids), "n_images": len(rows), "conditions": conds,
            "point_estimates_original": {c: EV.evaluate_coco(
                [{"image_id": im["image_id"], "width": 160, "height": 160} for im in gt_images],
                [{"image_id": im["image_id"], "class_name": cn, "bbox_xyxy": bb, "difficult": d} for im in gt_images for (cn, bb, d) in im["objects"]],
                [p for im in gt_images for p in preds_by_cond[c].get(im["image_id"], [])], max_dets=300, difficult_ignore=False)["AP50_95_macro"] for c in conds},
+           "replicates": reps,
            "bootstrap": {c: {"mean": float(np.mean([r[c] for r in reps])), "sd": float(np.std([r[c] for r in reps], ddof=1)),
                              "ci95": [float(np.percentile([r[c] for r in reps], 2.5)), float(np.percentile([r[c] for r in reps], 97.5))]} for c in conds}}
     # paired differences vs luma75 and other key pairs

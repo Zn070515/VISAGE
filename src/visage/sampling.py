@@ -33,21 +33,27 @@ CONDITIONS: Dict[str, dict] = {
 CONDITION_IDS = list(CONDITIONS.keys())
 
 
+def letterbox_geometry(W: int, H: int, R: int = R_DEFAULT) -> dict:
+    """Pure geometry of letterbox(W,H,R) without allocating or resizing an image."""
+    s = R / float(max(W, H))
+    nw = max(1, int(round(W * s)))
+    nh = max(1, int(round(H * s)))
+    ox = (R - nw) // 2
+    oy = (R - nh) // 2
+    return dict(R=R, W=W, H=H, scale=s, sx=nw / float(W), sy=nh / float(H), nw=nw, nh=nh, ox=ox, oy=oy,
+                pad_top=oy, pad_bottom=R - oy - nh, pad_left=ox, pad_right=R - ox - nw)
+
+
 def letterbox(bgr: np.ndarray, R: int = R_DEFAULT, fill: int = PAD_VALUE):
     """AREA-resize longest side to R and center-pad to RxR with constant fill (uint8)."""
     if bgr.dtype != np.uint8 or bgr.ndim != 3 or bgr.shape[2] != 3:
         raise ValueError("letterbox expects uint8 HxWx3 BGR/RGB array")
     H, W = bgr.shape[:2]
-    s = R / float(max(W, H))
-    nw = max(1, int(round(W * s)))
-    nh = max(1, int(round(H * s)))
+    geom = letterbox_geometry(W, H, R)
+    nw, nh, ox, oy = geom["nw"], geom["nh"], geom["ox"], geom["oy"]
     canvas = np.full((R, R, 3), fill, dtype=np.uint8)
-    ox = (R - nw) // 2
-    oy = (R - nh) // 2
     resized = cv2.resize(bgr, (nw, nh), interpolation=cv2.INTER_AREA)
     canvas[oy:oy + nh, ox:ox + nw] = resized
-    geom = dict(R=R, W=W, H=H, scale=s, sx=nw / float(W), sy=nh / float(H), nw=nw, nh=nh, ox=ox, oy=oy,
-                pad_top=oy, pad_bottom=R - oy - nh, pad_left=ox, pad_right=R - ox - nw)
     return canvas, geom
 
 
@@ -164,3 +170,37 @@ def norm_xyxy_to_xywh(boxes: np.ndarray, W: float, H: float) -> np.ndarray:
     w = (b[:, 2] - b[:, 0]) / W
     h = (b[:, 3] - b[:, 1]) / H
     return np.stack([xc, yc, w, h], axis=1)
+
+def sample_condition_content_first(bgr: np.ndarray, condition_id: str, R: int = R_DEFAULT) -> np.ndarray:
+    """Sensitivity protocol (R06): sample/degrade ONLY the valid content region, then pad with constant 128.
+
+    Padding rows/cols stay exact 128 for every channel (no AREA/LINEAR mixing across content/padding boundary).
+    For degraded YCrCb channels the content plane (nw x nh) is downsampled to (round(side*nw/R), round(side*nh/R))
+    with INTER_AREA and restored to (nw, nh) with INTER_LINEAR, then placed in a 128-filled R x R canvas.
+    """
+    if condition_id not in CONDITIONS:
+        raise KeyError(condition_id)
+    cfg = CONDITIONS[condition_id]
+    H, W = bgr.shape[:2]
+    geom = letterbox_geometry(W, H, R)
+    nw, nh, ox, oy = geom["nw"], geom["nh"], geom["ox"], geom["oy"]
+    content = cv2.resize(bgr, (nw, nh), interpolation=cv2.INTER_AREA)
+    if cfg["space"] == "RGB":
+        rgb = cv2.cvtColor(content, cv2.COLOR_BGR2RGB).astype(np.float32)
+        out = np.full((3, R, R), float(PAD_VALUE), dtype=np.float32)
+        out[:, oy:oy + nh, ox:ox + nw] = rgb.transpose(2, 0, 1)
+        return out
+    ycc = cv2.cvtColor(content, cv2.COLOR_BGR2YCrCb).astype(np.float32)
+    Y0, Cr0, Cb0 = ycc[..., 0], ycc[..., 1], ycc[..., 2]
+    out = np.full((3, R, R), float(PAD_VALUE), dtype=np.float32)
+    for k, (name, base, side) in enumerate((("Y", Y0, cfg["Y"]), ("Cr", Cr0, cfg["Cr"]), ("Cb", Cb0, cfg["Cb"]))):
+        if side == 0:
+            plane = np.full((nh, nw), CONST_VALUE, dtype=np.float32)
+        elif side >= R:
+            plane = base.astype(np.float32).copy()
+        else:
+            sw = max(1, int(round(side * nw / float(R)))); sh = max(1, int(round(side * nh / float(R))))
+            small = cv2.resize(base, (sw, sh), interpolation=cv2.INTER_AREA)
+            plane = cv2.resize(small, (nw, nh), interpolation=cv2.INTER_LINEAR).astype(np.float32)
+        out[k, oy:oy + nh, ox:ox + nw] = plane
+    return out

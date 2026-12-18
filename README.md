@@ -4,19 +4,24 @@
 
 Exploratory research code for studying task-driven luminance–chroma sampling allocation and cross-domain robustness in low-resolution object detection (160×160 inputs, 5 classes, YOLO11n random-init pilot).
 
-> Status: Phase 2 design/pilot code; no scientific conclusions are claimed. This repository contains code, tests and public-safe documentation only. The private dataset, annotations, derived manifests/splits, model weights and internal review documents are **not** included.
+> Status: Phase 2 research/exploratory code; no scientific conclusions are claimed. This repository contains code, tests and public-safe documentation only. The private dataset, annotations, derived manifests/splits, model weights, raw predictions and internal review documents are **not** included.
 
 ## Layout
-- `src/visage/sampling.py` — deterministic letterbox + YCrCb channel sampling geometry (`rgb_full`, `ycc_full`, `luma_only`, `chroma_only`, `luma75`, `balanced75`, `chroma75`, `luma50`).
-- `src/visage/data.py` — explicit-tensor Dataset adapter (bypasses framework colour/HSV/format pipelines; only `/255.0` normalization).
+- `src/visage/sampling.py` — deterministic letterbox + YCrCb channel sampling geometry (`rgb_full`, `ycc_full`, `luma_only`, `chroma_only`, `luma75`, `balanced75`, `chroma75`, `luma50`), pure `letterbox_geometry`, and the content-first sensitivity protocol (`sample_condition_content_first`).
+- `src/visage/data.py` — explicit-tensor Dataset adapter (bypasses framework colour/HSV/format pipelines; only `/255.0` normalization), strict manifest/split validation, optional training-time photometric augmentation (`none|brightness|contrast|chroma|combined`), memmap cache support.
 - `src/visage/evaluator.py` — independent COCO-style evaluator wrapper (maxDets=300, custom 160-frame size bins, difficult-ignore sensitivity via custom COCOeval subclass).
-- `scripts/train_pilot.py` — explicit-tensor YOLO11n pilot trainer (uses Ultralytics `DetectionModel`/loss only).
-- `scripts/p0_diagnostics.py` — TIDE + one-to-one matching error decomposition.
-- `scripts/controlled_degradation.py`, `scripts/bootstrap_groups.py`, `scripts/smoke_model.py`, `scripts/make_condition_montage.py`.
-- `tests/` — unit tests for sampling geometry, adapter tensor order and evaluator edge cases.
+- `src/visage/cache.py` — read-only shared float32 preprocessing cache (`.npy` memmap, content-hashed key).
+- `src/visage/specs.py`, `src/visage/external.py` — lightweight dataset/sampling/run specs and external-dataset (TiROD) notes/spec stub.
+- `scripts/train_pilot.py` — explicit-tensor YOLO11n pilot trainer with run-directory guard, atomic config, full checkpoint state, reference/throughput options (`--amp_mode`, `--channels_last`, `--cache_dir`, `--photometric`).
+- `scripts/p0_diagnostics.py` — TIDE + one-to-one matching error decomposition (incl. maximum-cardinality bipartite matching and R-aware GT mapping).
+- `scripts/bootstrap_groups.py` — group-level bootstrap of AP50:95 macro with multiprocessing and stored replicates.
+- `scripts/prenms_diagnostics.py`, `scripts/prenms_degradation.py` — pre-NMS raw detection-head diagnostics (venue and controlled degradation).
+- `scripts/domain_bn_feature_stats.py`, `scripts/fg_bg_color_intervention.py` — BatchNorm/feature input-statistics and foreground/background colour intervention probes.
+- `scripts/controlled_degradation.py`, `scripts/build_cache.py`, `scripts/benchmark_throughput.py`, `scripts/smoke_model.py`, `scripts/make_condition_montage.py`.
+- `tests/` — unit tests for sampling geometry, adapter tensor order, and evaluator edge cases; adapter integration tests skip automatically when private data/manifests are absent.
 
 ## Environment
-- Python 3.12, PyTorch (CUDA build recommended), `ultralytics==8.4.244` (AGPL-3.0), `pycocotools`, `tidecv`, `pytest`, OpenCV, NumPy, pandas, Pillow.
+- Python 3.12, PyTorch (CUDA build recommended), `ultralytics==8.4.244` (AGPL-3.0), `pycocotools`, `tidecv`, `pytest`, OpenCV, NumPy, pandas, Pillow. See `pyproject.toml` and `requirements.lock.txt`.
 
 ## Data
 Set `VISAGE_DATA_ROOT` to a local copy of the dataset root containing `clean/<class_dir>/*.jpg|xml`; manifests/splits are provided locally via `deliverables/data_manifest.csv` and `deliverables/split_candidate.csv` (not shipped). Adapter tests skip automatically when these are absent.
@@ -27,10 +32,17 @@ PYTHONPATH=src python -m pytest tests -q
 ```
 
 ## License / Use
-Ultralytics is AGPL-3.0; code that uses it must comply with AGPL-3.0 on distribution. Dataset and private research materials are not published here.
+Ultralytics is AGPL-3.0; code that uses it must comply with AGPL-3.0 on distribution. A copy of AGPL-3.0 is included in `LICENSE`. Dataset and private research materials are not published here.
 
 ## Public diagnostic reports
 - `reports/MULTISEED_REPORT.md` — multi-seed pilot (seeds 42/43/44) and group-level bootstrap (exploratory).
+- `reports/MULTISEED10_REPORT.md` — 10-seed main grid (seeds 42–51, 5 conditions), paired contrasts and 2,000-rep venue group bootstrap.
 - `reports/P2_DIAGNOSTIC_P0_REPORT.md` — TIDE and explicit matching error decomposition, targeted fairness/annotation check.
 - `reports/P2_DIAGNOSTIC_DEGRADATION_REPORT.md` — controlled imaging degradation probe (val split, inference-only).
 - `reports/P2_DIAGNOSTIC_RESOLUTION_REPORT.md` — input-resolution probe R=128/160/224/320 (RGB full).
+- `reports/P2_DIAGNOSTIC_PRENMS_REPORT.md` — pre-NMS raw detection-head diagnostics on venue split.
+- `reports/P2_DIAGNOSTIC_PRENMS_DEGRADATION.md` — pre-NMS raw-head diagnostics under controlled degradation.
+- `reports/P2_DIAGNOSTIC_MECHANISM_EXTENSION.md` — foreground/background colour interventions and BatchNorm/feature statistics (val vs venue).
+- `reports/P2_PHOTOMETRIC_BASELINE_REPORT.md` — photometric augmentation baseline (brightness/contrast/chroma/combined, 5 seeds).
+- `reports/MECHANISM_DIAGNOSTIC_REPORT.md` — consolidated exploratory mechanism synthesis and limitations.
+- `reports/THROUGHPUT_BENCHMARK.md` — workstation short-subset throughput/concurrency benchmark and caveats.

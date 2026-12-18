@@ -23,7 +23,13 @@ ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMo
 
 SOURCES = {
     "raw_val": lambda b: b,
+    "brightness045_val": CD.make_bright(0.45),
+    "brightness050_val": CD.make_bright(0.50),
     "brightness055_val": CD.make_bright(0.55),
+    "brightness060_val": CD.make_bright(0.60),
+    "brightness065_val": CD.make_bright(0.65),
+    "brightness070_val": CD.make_bright(0.70),
+    "brightness080_val": CD.make_bright(0.80),
     "combined_venuelike_val": CD.combined,
 }
 

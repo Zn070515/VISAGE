@@ -197,6 +197,52 @@ Each draw selects a fresh random subset from the same group-disjoint calibration
 - The 8-image result is not a lucky draw: across 10 independent random subsets, white AP at n=8 is 24.3±1.4% (scratch early), 29.6±1.0% (scratch model0), 54.9±0.4% (pretrained model1) with zero low-failure draws among 10. SD shrinks with budget as expected.
 - Caveat: draws sample images from the calibration pool without enforcing whole temporal groups per draw (all draws remain disjoint from eval groups); a group-stratified draw design is a stricter future check.
 
+### 3i. Uniform single-layer scan across all 81 BN layers and multi-seed validation of top layers
+
+All 81 BN layers were individually recalibrated (exact calibration moments from 128 calibration images; fixed group-disjoint venue eval subset) on s42 pretrained and scratch rgb_full (`scripts/bn_layer_scan.py`, `runs/p2_pilot/diagnostics/bn_layer_scan/`).
+
+| model | baseline | top layers by venue AP (venue / white) | global best single layer |
+|---|---:|---|---|
+| pretrained s42 | 58.06 / 28.8 | model.2.cv1.bn 66.80/53.1; model.1.bn 65.78/55.2; model.2.cv2.bn 64.52/50.0; model.3.bn 63.70/47.7; model.4.cv2.bn 63.03/42.9; model.0.bn 61.41/58.8 | **model.2.cv1.bn** |
+| scratch s42 | 31.32 / 0.0 | model.0.bn 45.54/30.3; model.1.bn 44.29/9.9; model.2.cv1.bn 38.92/3.3; model.2.cv2.bn 35.09/0.1; model.3.bn 34.30/0.0 | **model.0.bn** |
+
+- This full scan qualifies the earlier "model.1 is best for pretrained" statement: it is top-2 but **model.2.cv1.bn** has the highest single-layer venue AP in the s42 scan; scratch's global best remains model.0.bn. Most layers have small/negative effects; gains concentrate in the first few backbone BN layers.
+- Multi-seed validation (5 seeds, random calib-128 subset, extra val/id_test):
+  - pretrained model.2.cv1.bn: baseline venue 58.01±0.30, white 28.23±4.60, val 60.32±0.15, id 61.76±0.41, baseball 62.64±1.95, red 71.07±3.67 → venue **64.97±1.88 (+6.97 pp; per-seed +8.55,+6.23,+5.69,+5.16,+9.20)**, white **54.48±2.49**, val 58.64±0.77 (−1.68), id 60.49±0.47 (−1.27), baseball 62.76 (≈), red 72.12 (+1.05).
+  - pretrained model.2.cv2.bn: venue 63.60±1.68 (+5.60 pp), white 51.05±1.88, val 58.87±0.21, id 60.78±0.47 (−0.98), baseball 62.85, red 71.11.
+  - Compare validated single layers (5-seed paired): model.2.cv1 gives venue +6.97/ID −1.27, model.1 gives venue +7.05/ID −2.22, model.0 gives venue 56.55 (−1.46) / ID 57.95 (−3.81). Thus **model.2.cv1.bn offers the best validated venue/ID trade-off** (similar venue gain to model.1 with ~1 pp less ID loss), while model.0.bn is best for scratch. Layer sensitivity is distributed over the first ~4 backbone stages, not a single universal layer.
+
+**Top-layer interpolation validation: pretrained model.2.cv1.bn (5 seeds)**:
+
+| alpha | venue | white | val | id_test | baseball | red |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 58.01±0.30 | 28.23±4.60 | 60.32±0.15 | 61.76±0.41 | 62.64±1.95 | 71.07±3.67 |
+| 0.25 | 60.71±0.51 | 37.41±4.13 | 60.25±0.20 | 61.82±0.29 | 63.39±2.45 | 71.53±3.67 |
+| 0.5 | 62.84±0.98 | 45.15±2.60 | 60.04±0.29 | 61.58±0.27 | 63.55±2.96 | 71.84±3.46 |
+| 0.75 | 64.25±1.54 | 50.87±1.90 | 59.54±0.45 | 61.23±0.21 | 63.53±3.29 | 71.92±3.43 |
+| 1.0 | 64.99±1.89 | 54.47±2.45 | 58.64±0.77 | 60.51±0.47 | 62.75±3.43 | 72.18±3.20 |
+
+At α=0.75, model.2.cv1 gives venue +6.24 pp/white +22.64 pp with only val −0.78/id −0.53 pp; compared with model.1 α=0.75 (venue +6.72/white +24.53/val −1.18/id −1.03). Both follow the same near-free midpoint family; the layer choice shifts position slightly along the venue/white vs ID frontier.
+
+### 3j. Calibration budget × α Pareto sweep (pretrained rgb_full, model.1.bn, seeds 42–46, calib N = 8/16/32/64/128/518)
+
+`bn_interpolation.py --calib_size N`; exact target moments computed from N group-pool images; fixed group-disjoint venue eval (606) and full val/id_test. Mean ± SD across 5 seeds:
+
+| N | α | venue | white | val | id_test |
+|---:|---:|---:|---:|---:|---:|
+| 8 | 0.25 | 60.99±0.73 | 38.89±3.07 | 60.27±0.17 | 61.69±0.32 |
+| 8 | 0.5 | 63.37±1.45 | 47.44±2.31 | 59.91±0.35 | 61.37±0.30 |
+| 8 | 0.75 | 64.63±1.57 | 52.58±3.22 | 59.20±0.57 | 60.81±0.28 |
+| 8 | 1.0 | 65.03±1.13 | 55.33±3.21 | 57.90±0.81 | 59.61±0.69 |
+| 16 | 0.5 / 0.75 / 1.0 | 63.41 / 64.69 / 65.12 | 47.44 / 52.58 / 55.28 | 59.91 / 59.20 / 57.90 | 61.34 / 60.80 / 59.64 |
+| 32 | 0.5 / 0.75 / 1.0 | 63.48 / 64.74 / 65.07 | 47.60 / 52.70 / 55.28 | 59.89 / 59.14 / 57.78 | 61.34 / 60.74 / 59.55 |
+| 64 | 0.5 / 0.75 / 1.0 | 63.51 / 64.77 / 65.15 | 47.71 / 52.71 / 55.25 | 59.90 / 59.15 / 57.79 | 61.31 / 60.70 / 59.55 |
+| 128 | 0.5 / 0.75 / 1.0 | 63.46 / 64.72 / 65.06 | 47.67 / 52.79 / 55.35 | 59.89 / 59.14 / 57.76 | 61.32 / 60.72 / 59.54 |
+| 518 | 0.5 / 0.75 / 1.0 | 63.47 / 64.73 / 65.05 | 47.68 / 52.76 / 55.31 | 59.88 / 59.14 / 57.73 | 61.33 / 60.73 / 59.53 |
+
+- **Calibration budget saturates already at N=8 images**: from N=8 to N=518, venue/ID differences are <0.2 pp at every α. Under an ID-loss ≤1 pp constraint, α≈0.75 is the best fixed point (N=8: venue +6.62, white +24.35, val −1.12, id −0.95); α=0.5 gives venue +5.36/white +19.2 with ID −0.4/−0.4 (N=8: val −0.41, id −0.39). This makes the adaptation-cost frontier essentially independent of calibration image count beyond 8 in this setup (24 groups/518 pool).
+- Together with §3g, a practical deployment recipe uses **8–16 images**; with no target images, synthetic brightness-degraded ID images take ~1.1–1.5 pp more ID loss for similar venue/white gain; independent calibration and layer selection can be jointly chosen along the Pareto frontier (see paper outline).
+
 ## 4. Pretrained vs scratch BN input-statistics drift (`scripts/domain_bn_feature_stats.py`, n=128/split)
 
 | model | median val z | median venue z | venue/val ratio |

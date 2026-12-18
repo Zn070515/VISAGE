@@ -109,6 +109,12 @@ def main():
     bns = BN.bn_layers(model)
     early_names = [n for n, _ in bns if BN.is_early(n)]
     layer_groups = {f"layer_model{k}": [n for n, _ in bns if n.startswith(f"model.{k}.")] for k in range(5)}
+    layer_groups.update({
+        "model2_cv1_exact": ["model.2.cv1.bn"],
+        "model2_cv2_exact": ["model.2.cv2.bn"],
+        "model3_exact": ["model.3.bn"],
+        "model4_cv1_exact": ["model.4.cv1.bn"],
+    })
     all_names = [n for n, _ in bns]
     sizes = [int(x) for x in args.calib_sizes.split(",") if x.strip()]
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]

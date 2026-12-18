@@ -29,32 +29,54 @@ def main():
     ap.add_argument("--layers", default="early", help="early | model0 | model1 | all_exact")
     ap.add_argument("--alphas", default="0,0.1,0.25,0.5,0.75,0.9,1.0")
     ap.add_argument("--extra_eval_splits", default="")
+    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--manifest_csv", default=None); ap.add_argument("--split_csv", default=None)
+    ap.add_argument("--dataset_root", default=None); ap.add_argument("--annotation_jsonl", default=None)
+    ap.add_argument("--save_preds_dir", default=None)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
-    ck = torch.load(os.path.join(run_dir, "best.pt"), map_location="cpu", weights_only=False)
+    ck_path = os.path.join(run_dir, "best.pt")
+    ck = torch.load(ck_path, map_location="cpu", weights_only=False)
     ck_args = ck.get("args", {}) or {}
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
+    dataset = args.dataset or ck_args.get("dataset", "antmoving")
+    if dataset == "tirod":
+        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
+        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
+        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
+        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables/tirod_annotations.jsonl")
+        ds_classes = list(X.TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
+    else:
+        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
+        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
+        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
+        ds_classes = list(CLASSES); annotation_loader = None
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    split_csv = os.path.join(ROOT, "deliverables/split_candidate.csv")
-    rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=args.split)
+    rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)
     cal_all, ev, _, _ = BN.split_groups(rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)
     if args.calib_size and args.calib_size < len(cal_all):
         cal, _ = AB.select_calib_rows(cal_all, args.calib_size, seed=args.seed)
     else:
         cal = cal_all
-    x_cal = AB.collect_tensors(cal, cond, R)
-    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
+    x_cal = AB.collect_tensors(cal, cond, R, dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
+    model = build_model(len(ds_classes), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     bns = BN.bn_layers(model)
     if args.layers == "early":
         names = [n for n, _ in bns if BN.is_early(n)]
-    elif args.layers.startswith("model"):
-        k = int(args.layers[len("model"):])
-        names = [n for n, _ in bns if n.startswith(f"model.{k}.")]
     elif args.layers == "all_exact":
         names = [n for n, _ in bns]
+    elif args.layers == "model2_cv1":
+        names = ["model.2.cv1.bn"]
+    elif args.layers == "model2_cv2":
+        names = ["model.2.cv2.bn"]
+    elif args.layers.startswith("bn:"):
+        names = [args.layers[3:]]
+    elif args.layers.startswith("model") and args.layers[len("model"):].isdigit():
+        k = int(args.layers[len("model"):])
+        names = [n for n, _ in bns if n.startswith(f"model.{k}.")]
     else:
         raise ValueError(args.layers)
     # compute sequential target moments (applying them as we go so downstream layers see target-normalized features)
@@ -70,7 +92,7 @@ def main():
     src_stats = {ln: {"mean": base_state[ln + ".running_mean"].detach().cpu().clone(),
                       "var": base_state[ln + ".running_var"].detach().cpu().clone()} for ln in names}
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
-    extra_rows = {sp: D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=sp) for sp in extra_splits}
+    extra_rows = {sp: D.load_split_manifest(manifest_csv, split_csv, split_value=sp) for sp in extra_splits}
     alphas = [float(x) for x in args.alphas.split(",") if x.strip()]
     import hashlib as _hl
     out = {"run": args.run, "condition": cond, "dataset": dataset, "R": R, "split": args.split, "layers": args.layers, "layer_names": names,

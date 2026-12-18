@@ -17,19 +17,20 @@ CLASSES = ["baseball", "bear_brown", "bear_white", "sandbag_blue", "sandbag_red"
 CLASS_TO_ID = {c: i for i, c in enumerate(CLASSES)}
 
 
-def parse_voc_objects(xml_path: str, W: int, H: int):
+def parse_voc_objects(xml_path: str, W: int, H: int, classes=None):
+    class_to_id = {c: i for i, c in enumerate(classes)} if classes is not None else CLASS_TO_ID
     root = ET.parse(xml_path).getroot()
     out = []
     for o in root.findall("object"):
         nm = (o.findtext("name") or "").strip()
-        if nm not in CLASS_TO_ID:
+        if nm not in class_to_id:
             raise ValueError(f"unknown class {nm!r} in {xml_path}")
         bb = o.find("bndbox")
         x1, y1, x2, y2 = [float(bb.findtext(k)) for k in ("xmin", "ymin", "xmax", "ymax")]
         valid = (x2 > x1 and y2 > y1 and 0 <= x1 < x2 <= W and 0 <= y1 < y2 <= H)
         if not valid:
             continue
-        out.append((CLASS_TO_ID[nm], x1, y1, x2, y2, 1 if (o.findtext("difficult") or "0").strip() == "1" else 0))
+        out.append((class_to_id[nm], x1, y1, x2, y2, 1 if (o.findtext("difficult") or "0").strip() == "1" else 0))
     return out
 
 
@@ -78,8 +79,11 @@ def load_split_manifest(manifest_csv: str, split_csv: str, split_col: str = "spl
 class VisageDataset(Dataset):
     """Returns exact float32 tensor (3,160,160) already /255.0; labels normalized xywh w.r.t. 160x160."""
 
-    def __init__(self, rows, dataset_root, condition_id, train=False, hflip=0.0, seed=42, cache_boxes=True, R=160, protocol="letterbox", photometric="none", epoch_shm_name=None, cache_npy_path=None):
+    def __init__(self, rows, dataset_root, condition_id, train=False, hflip=0.0, seed=42, cache_boxes=True, R=160, protocol="letterbox", photometric="none", epoch_shm_name=None, cache_npy_path=None, classes=None, annotation_loader=None):
         assert condition_id in S.CONDITIONS
+        self.classes = list(classes) if classes is not None else list(CLASSES)
+        self.class_to_id = {c: i for i, c in enumerate(self.classes)}
+        self.annotation_loader = annotation_loader
         self.rows = sorted(rows, key=lambda r: r["image_id"])
         self.root = dataset_root
         self.condition_id = condition_id
@@ -98,6 +102,13 @@ class VisageDataset(Dataset):
         self._cache_pos = None
         if cache_npy_path is not None and photometric != "none":
             raise ValueError("memmap cache cannot be combined with photometric augmentation (needs original pixels)")
+        if cache_npy_path is not None and train and hflip > 0:
+            # cache stores tensors sampled before flip; this equals flip-then-sample only when horizontal padding is symmetric
+            for _r in self.rows:
+                _g = S.letterbox_geometry(int(float(_r["width"])), int(float(_r["height"])), self.R)
+                if _g["pad_left"] != _g["pad_right"]:
+                    raise ValueError("cached training with hflip requires symmetric horizontal padding; image_id=%s has pad_left=%d pad_right=%d"
+                                     % (_r["image_id"], _g["pad_left"], _g["pad_right"]))
         if protocol not in ("letterbox", "content_first"):
             raise ValueError(f"unknown sampling protocol {protocol!r}")
         if self.R % 32 != 0:
@@ -114,8 +125,10 @@ class VisageDataset(Dataset):
 
     def _parse_boxes(self, r):
         W, H = int(float(r["width"])), int(float(r["height"]))
+        if self.annotation_loader is not None:
+            return self.annotation_loader(r, self.class_to_id)
         xml_path = os.path.join(self.root, os.path.splitext(r["relative_image_path"])[0] + ".xml")
-        return parse_voc_objects(xml_path, W, H)
+        return parse_voc_objects(xml_path, W, H, classes=self.classes)
 
     def _geom(self, W, H):
         key = (W, H)

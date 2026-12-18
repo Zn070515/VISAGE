@@ -169,3 +169,15 @@ def test_zero_area_boxes_are_dropped():
     assert r["n_gt"] == 1 and r["n_dt"] == 1
     assert r["n_gt_zero_area_dropped"] == 1 and r["n_dt_zero_area_dropped"] == 1
     assert r["per_class"]["baseball"]["n_gt"] == 1
+
+
+def test_custom_classes_argument_supports_external_taxonomy():
+    classes = ["bag", "bottle", "ball"]
+    gt = [g(1, "bag", [10, 10, 30, 30]), g(1, "ball", [40, 40, 50, 50])]
+    dt = [d(1, "bag", [10, 10, 30, 30], 0.9), d(1, "ball", [40, 40, 50, 50], 0.8)]
+    r = EV.evaluate_coco(imgs(1), gt, dt, classes=classes)
+    assert set(r["per_class"].keys()) == set(classes)
+    assert abs(r["per_class"]["bag"]["AP50_95"] - 1.0) < 1e-6
+    assert abs(r["per_class"]["ball"]["AP50_95"] - 1.0) < 1e-6
+    assert math.isnan(r["per_class"]["bottle"]["AP50_95"])
+    assert abs(r["AP50_95_macro"] - 1.0) < 1e-6

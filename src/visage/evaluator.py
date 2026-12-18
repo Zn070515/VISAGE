@@ -27,21 +27,25 @@ def _xyxy_to_xywh(b):
     return [float(x1), float(y1), float(x2 - x1), float(y2 - y1)]
 
 
-def build_coco(images, gt, dt, difficult_ignore=False):
+def build_coco(images, gt, dt, difficult_ignore=False, classes=None):
     """images: list of {"image_id": str/int, "width": int, "height": int}
     gt: list of {"image_id","class_name","bbox_xyxy","difficult" optional}
     dt: list of {"image_id","class_name","bbox_xyxy","score"}
     Returns cocoGt, cocoDt, id_map.
     """
     from pycocotools.coco import COCO
+    classes = list(classes) if classes is not None else list(CLASSES)
+    class_to_id = {c: i for i, c in enumerate(classes)}
     id_map = {im["image_id"]: i + 1 for i, im in enumerate(images)}
     coco_images = [{"id": id_map[im["image_id"]], "width": int(im["width"]), "height": int(im["height"]), "file_name": str(im["image_id"])} for im in images]
-    cats = [{"id": i, "name": c, "supercategory": "object"} for i, c in enumerate(CLASSES)]
+    cats = [{"id": i, "name": c, "supercategory": "object"} for i, c in enumerate(classes)]
     anns = []
     for k, g in enumerate(gt):
         xywh = _xyxy_to_xywh(g["bbox_xyxy"])
+        if g["class_name"] not in class_to_id:
+            raise ValueError(f"unknown class {g['class_name']!r} (available: {classes})")
         ann = {
-            "id": k + 1, "image_id": id_map[g["image_id"]], "category_id": CLASS_TO_ID[g["class_name"]],
+            "id": k + 1, "image_id": id_map[g["image_id"]], "category_id": class_to_id[g["class_name"]],
             "bbox": xywh, "area": max(xywh[2], 0) * max(xywh[3], 0), "iscrowd": 0, "segmentation": [],
         }
         if difficult_ignore and int(g.get("difficult", 0)) == 1:
@@ -52,8 +56,10 @@ def build_coco(images, gt, dt, difficult_ignore=False):
     dts = []
     for k, d in enumerate(dt):
         xywh = _xyxy_to_xywh(d["bbox_xyxy"])
+        if d["class_name"] not in class_to_id:
+            raise ValueError(f"unknown class {d['class_name']!r} (available: {classes})")
         dts.append({
-            "id": k + 1, "image_id": id_map[d["image_id"]], "category_id": CLASS_TO_ID[d["class_name"]],
+            "id": k + 1, "image_id": id_map[d["image_id"]], "category_id": class_to_id[d["class_name"]],
             "bbox": xywh, "area": max(xywh[2], 0) * max(xywh[3], 0), "score": float(d["score"]), "segmentation": [], "iscrowd": 0,
         })
     gt_dict = {"images": coco_images, "annotations": anns, "categories": cats}
@@ -94,9 +100,10 @@ def _dt_sort_key(d):
             round(float(b[0]), 6), round(float(b[1]), 6), round(float(b[2]), 6), round(float(b[3]), 6))
 
 
-def evaluate_coco(images, gt, dt, max_dets=300, difficult_ignore=False, return_raw=False):
+def evaluate_coco(images, gt, dt, max_dets=300, difficult_ignore=False, return_raw=False, classes=None):
     """Return dict of metrics. AP50:95 macro = mean over classes with GT support (NaN classes excluded)."""
     from pycocotools.cocoeval import COCOeval
+    classes = list(classes) if classes is not None else list(CLASSES)
     VisageCOCOeval = _make_cocoeval_cls()
     if int(max_dets) <= 10:
         raise ValueError("max_dets must be > 10 (COCOeval requires strictly increasing maxDets)")
@@ -109,7 +116,7 @@ def evaluate_coco(images, gt, dt, max_dets=300, difficult_ignore=False, return_r
     n_dt_dropped = sum(1 for d in dt if not _valid(d["bbox_xyxy"]))
     gt = [g for g in gt if _valid(g["bbox_xyxy"])]
     dt = [d for d in dt if _valid(d["bbox_xyxy"])]
-    cocoGt, cocoDt, _ = build_coco(images, gt, dt, difficult_ignore=difficult_ignore)
+    cocoGt, cocoDt, _ = build_coco(images, gt, dt, difficult_ignore=difficult_ignore, classes=classes)
     if len(dt) > 0:
         cocoDt = cocoGt.loadRes([{"image_id": d["image_id"], "category_id": d["category_id"], "bbox": d["bbox"], "score": d["score"]} for d in cocoDt.dataset["annotations"]])
     E = VisageCOCOeval(cocoGt, cocoDt, "bbox")
@@ -122,7 +129,7 @@ def evaluate_coco(images, gt, dt, max_dets=300, difficult_ignore=False, return_r
     mi = list(E.params.maxDets).index(int(max_dets))
     per_class = {}
     per_class_area = {}
-    for k, c in enumerate(CLASSES):
+    for k, c in enumerate(classes):
         gt_c = [g for g in gt if g["class_name"] == c and not (difficult_ignore and int(g.get("difficult", 0)) == 1)]
         n_gt = len(gt_c)
         has_dt = any(d["class_name"] == c for d in dt)
@@ -155,9 +162,9 @@ def evaluate_coco(images, gt, dt, max_dets=300, difficult_ignore=False, return_r
         return float(np.mean(v)) if v else float("nan")
     n_gt_eval = sum(1 for g in gt if not (difficult_ignore and int(g.get("difficult", 0)) == 1))
     out = {
-        "AP50_95_macro": nanmean([per_class[c]["AP50_95"] for c in CLASSES]),
-        "AP50_macro": nanmean([per_class[c]["AP50"] for c in CLASSES]),
-        "AP75_macro": nanmean([per_class[c]["AP75"] for c in CLASSES]),
+        "AP50_95_macro": nanmean([per_class[c]["AP50_95"] for c in classes]),
+        "AP50_macro": nanmean([per_class[c]["AP50"] for c in classes]),
+        "AP75_macro": nanmean([per_class[c]["AP75"] for c in classes]),
         "per_class": per_class,
         "per_class_area": per_class_area,
         "n_gt": int(n_gt_eval), "n_gt_total_valid": len(gt), "n_dt": len(dt), "n_gt_zero_area_dropped": int(n_gt_dropped), "n_dt_zero_area_dropped": int(n_dt_dropped),

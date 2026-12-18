@@ -108,6 +108,34 @@ Paired per-seed deltas (5/5 seeds consistent):
 - scratch model.0.bn vs baseline: venue **+15.04, +18.81, +16.96, +22.02, +15.79 pp** (mean +17.72); white +29.76..+36.57; baseball +~2.1 and red +~1.0 on average (easy classes preserved), but ID collapses by 28–39 pp.
 - pretrained model.1.bn vs baseline: venue **+7.39, +6.83, +5.75, +6.64, +8.63 pp** (mean +7.05); white +19.2..+38.9; ID only −1.25..−2.86 pp; baseball +1.1 and red +0.5 on average. **This is the best venue/ID trade-off found and is consistent across all five seeds.**
 
+### 3e. Source–target BN statistics interpolation (TTN-like diagnostic baseline; s42, calib 518)
+
+Exact sequential target moments for selected layers; `alpha` blends running_mean/var = (1−α)·source + α·target; evaluated on venue eval subset and full val/id_test (`runs/p2_pilot/diagnostics/bn_interpolation/`).
+
+**Pretrained rgb_full s42, `model.1.bn` only:**
+
+| alpha | venue | white | val | id_test | baseball | red |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.0 | 58.06 | 28.75 | 60.46 | 61.63 | 64.69 | 71.50 |
+| 0.25 | 61.59 | 40.00 | 60.41 | 61.53 | 66.20 | 72.07 |
+| **0.5** | **64.20** | **47.71** | **60.37** | **61.35** | 67.25 | 72.39 |
+| 0.75 | 65.46 | 52.79 | 59.95 | 60.95 | 67.61 | 72.29 |
+| 1.0 | 65.43 | 55.04 | 58.92 | 60.33 | 66.59 | 71.42 |
+
+- On the pretrained model, **α=0.5 recovers most of the venue gain (+6.1 pp) and white recovery (28.8→47.7%) with essentially zero ID loss** (val 60.46→60.37, id 61.63→61.35); α=0.75 gives venue 65.46 with only ~−0.5/−0.7 pp ID. This is a strong TTN-style baseline; any new adaptation method must beat this trade-off.
+
+**Scratch rgb_full s42, `model.0.bn` only:**
+
+| alpha | venue | white | val | id_test |
+|---:|---:|---:|---:|---:|
+| 0.0 | 31.32 | 0.00 | 57.33 | 57.94 |
+| 0.25 | 36.65 | 0.02 | 55.77 | 57.34 |
+| 0.5 | 40.54 | 2.65 | 51.14 | 54.01 |
+| 0.75 | 45.58 | 13.31 | 38.72 | 43.44 |
+| 1.0 | 46.18 | 29.66 | 18.76 | 18.58 |
+
+- For scratch models the trade-off is much harsher: meaningful white recovery requires α≥0.75 with severe ID collapse; partial interpolation preserves ID but barely recovers white. Pretraining is what makes the trade-off favorable.
+
 ## 4. Pretrained vs scratch BN input-statistics drift (`scripts/domain_bn_feature_stats.py`, n=128/split)
 
 | model | median val z | median venue z | venue/val ratio |
@@ -127,6 +155,46 @@ Saved per-image predictions (`bn_p3_preds_s42/`) and paired group bootstrap (`sc
 | bootstrap mean (95% CI) | 31.41 (28.86, 34.00) | 41.82 (39.36, 45.05) | **+10.41 ± 2.14 pp, 95% CI [6.36, 14.41]** |
 
 The venue gain is stable under group-level test-set resampling; this CI is conditional on seed-42 trained model (training-seed uncertainty is reported separately in §2).
+
+## 4c. TiROD pre-NMS diagnostics (320/640, 5 seeds; `runs/p2_pilot/diagnostics/prenms_tirod_v3/`)
+
+Venue splits; pretrained YOLO11n rgb_full; mean across seeds. Classes with training support are ball/bucket; gardening tool is unseen (0 training instances) but had raw candidates (raw05 0.51–0.89) with target scores ~5e-5–1.4e-4, joint 0 — an "unseen class" control.
+
+| res/split | ball raw05 / score median / joint | bucket raw05 / score median / joint |
+|---|---|---|
+| 640 high | 0.927±0.028 / 0.0059 / 0.190±0.094 | 0.971±0.003 / 0.0010 / 0.040±0.021 |
+| 640 low | 0.924±0.050 / 0.00039 / 0.026±0.026 | 0.944±0.014 / 0.0024 / 0.155±0.052 |
+| 640 fog | 0.888±0.020 / 0.00043 / 0.076±0.051 | 0.941±0.007 / 0.0010 / 0.085±0.020 |
+| 640 rain | 0.830±0.011 / 5.8e-5 / 0.004±0.008 | 0.810±0.026 / 4.4e-5 / 0.004±0.003 |
+| 320 high | 0.799±0.078 / 0.024 / 0.265±0.070 | 0.929±0.029 / 0.00082 / 0.002±0.004 |
+| 320 low | 0.792±0.029 / 0.0014 / 0.034±0.033 | 0.883±0.025 / 0.0019 / 0.044±0.022 |
+| 320 fog | 0.706±0.025 / 0.0011 / 0.065±0.027 | 0.883±0.025 / 0.0015 / 0.041±0.024 |
+| 320 rain | 0.620±0.034 / 0.00021 / 0.001±0.002 | 0.619±0.070 / 0.00011 / 0.001±0.001 |
+
+Observations:
+1. **External replication of class-score suppression:** raw candidate coverage for seen classes is high (0.80–0.97 at 640; 0.62–0.93 at 320) while target-class scores are tiny and joint success is low (0.000–0.265). The dominant TiROD venue failure is **classification/confidence suppression**, not absence of localized candidates — the same signature as brown/blue in AntMoving, unlike AntMoving white's raw regression collapse.
+2. **Class × condition interaction:** at 640-high ball has higher score/joint than bucket (joint 0.190 vs 0.040), while at 640-low bucket is higher (0.155 vs 0.026); rain degrades both raw candidate coverage and scores (joint 0.004).
+3. Resolution 320→640 raises raw coverage consistently; gardening tool (unseen) has high raw coverage but uniformly near-zero score/joint, confirming scores require supervision.
+
+## 4d. Confidence-threshold sweep on saved venue predictions (`scripts/conf_sweep.py`, s42)
+
+Post-NMS filtering of saved predictions at thresholds >0.001 (AP50:95 macro / white / brown / blue):
+
+| threshold | scratch AP (white/brown/blue) | pretrained AP (white/brown/blue) |
+|---:|---|---|
+| 0.001 | 29.64 (0.0 / 11.4 / 16.8) | 56.24 (24.8 / 60.0 / 59.7) |
+| 0.01 | 28.37 (0.0 / 8.3 / 14.4) | 54.30 (17.9 / 59.4 / 57.8) |
+| 0.05 | 26.01 (0.0 / 4.4 / 12.2) | 51.68 (11.6 / 57.4 / 55.3) |
+| 0.25 | 20.41 (0.0 / 2.0 / 7.9) | 45.86 (4.8 / 53.1 / 46.1) |
+| 0.5 | 16.57 (0.0 / 0.8 / 4.5) | 41.41 (2.6 / 46.0 / 38.9) |
+
+White predictions in pretrained s42 are concentrated at low confidence (AP falls from 24.8→4.8 by conf 0.25) whereas brown/blue remain comparatively robust; this is consistent with the pre-NMS score-suppression signature and matters for choosing deployment thresholds.
+
+## 4e. Cross-architecture sanity check: YOLOv8n pretrained (seed 42)
+
+YOLOv8n (`yolov8n.yaml`, 3,011,823 params, 319/355 pretrained tensors loaded; `--model_yaml` support added):
+- AntMoving rgb_full, 20ep, 160: val 60.7, id_test 61.77, venue **58.62**; per-class venue: baseball 65.98, brown 68.54, **white 20.37**, blue 64.20, red 74.01. Same pretrained pattern as YOLO11n (venue ~58%, white lowest but far above scratch 0%).
+- TiROD r3 rgb_full, 20ep, 320: val 13.71, id_test 30.14, venue_high 15.96, venue_low 9.66, venue_fog 7.64, venue_rain 3.14 (vs YOLO11n 320 seed42: 13.35 / 31.41 / 9.07 / 5.98 / 6.11 / 1.56). YOLOv8n gives notably higher venue on this single seed; single-seed exploratory.
 
 ## 5. Caveats
 - All BN ablations above are seed-42 single-model exploratory (except the 5-seed bn_p3 and 25-checkpoint pretrained pre-NMS); layer selection was chosen post hoc and needs multi-seed confirmation before method claims.

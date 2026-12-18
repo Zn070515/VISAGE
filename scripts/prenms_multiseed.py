@@ -75,12 +75,21 @@ def main():
     ap.add_argument("--dataset_root", default=None)
     ap.add_argument("--annotation_jsonl", default=None)
     ap.add_argument("--reuse_legacy", action="store_true", help="reuse un-fingerprinted legacy outputs (not recommended)")
+    ap.add_argument("--aggregate_only", action="store_true", help="skip inference, rebuild aggregate from existing per-job JSON files")
     args = ap.parse_args()
     jobs = json.load(open(args.jobs_json, encoding="utf-8"))
     splits = [s for s in args.splits.split(",") if s]
     os.makedirs(args.out_dir, exist_ok=True)
     per_job = {}
-    for i, job in enumerate(jobs):
+    if args.aggregate_only:
+        for job in jobs:
+            outp = os.path.join(args.out_dir, f"prenms_{job['label']}.json")
+            if os.path.exists(outp):
+                per_job[job["label"]] = json.load(open(outp, encoding="utf-8"))
+        jobs_iter = []
+    else:
+        jobs_iter = jobs
+    for i, job in enumerate(jobs_iter):
         label = job["label"]
         outp = os.path.join(args.out_dir, f"prenms_{label}.json")
         fp = fingerprint(job, splits, args.manifest_csv, args.split_csv, args.annotation_jsonl)
@@ -112,11 +121,11 @@ def main():
     # aggregate by (epochs, photometric, condition, split, class)
     groups = {}
     for label, res in per_job.items():
-        key = (str(res.get("epochs")), str(res.get("photometric", "none")), res["condition"])
+        key = (str(res.get("epochs")), str(res.get("photometric", "none")), res["condition"], int(res.get("R", 160)))
         groups.setdefault(key, []).append(res)
     agg = {}
-    for (epochs, photo, cond), res_list in groups.items():
-        gk = f"{cond}|ep{epochs}|photo={photo}"
+    for (epochs, photo, cond, Rv), res_list in groups.items():
+        gk = f"{cond}|R{Rv}|ep{epochs}|photo={photo}"
         agg[gk] = {"n_models": len(res_list), "seeds": sorted([r.get("seed") for r in res_list if r.get("seed") is not None]), "by_split": {}}
         for sp in splits:
             agg[gk]["by_split"][sp] = {}

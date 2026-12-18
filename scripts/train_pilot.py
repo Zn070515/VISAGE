@@ -103,9 +103,9 @@ class TirodAnnotationLoader:
         return out
 
 
-def build_model(nc=5):
+def build_model(nc=5, yaml_path="yolo11n.yaml"):
     from ultralytics.nn.tasks import DetectionModel
-    model = DetectionModel("yolo11n.yaml", ch=3, nc=nc, verbose=False)
+    model = DetectionModel(yaml_path, ch=3, nc=nc, verbose=False)
     model.args = types.SimpleNamespace(box=7.5, cls=0.5, dfl=1.5, nbs=64)
     model.names = {i: c for i, c in enumerate(CLASSES)}
     model.nc = nc
@@ -186,6 +186,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--condition", required=True, choices=S.CONDITION_IDS)
     ap.add_argument("--dataset", default="antmoving", choices=["antmoving", "tirod"])
+    ap.add_argument("--model_yaml", default="yolo11n.yaml", help="Ultralytics detection model yaml (e.g. yolo11n.yaml, yolov8n.yaml)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--epochs", type=int, default=20)
     ap.add_argument("--imgsz", type=int, default=160)
@@ -329,7 +330,7 @@ def main():
             raise SystemExit(f"cache file not found: {cand}")
     ds_tr, loader_tr = make_loader(rows_train, args.dataset_root, args.condition, args.batch, args.workers, True, args.hflip, args.seed, R=args.imgsz, photometric=args.photometric, epoch_shm_name=epoch_shm_name, cache_npy_path=cache_path, classes=CLASSES, annotation_loader=annotation_loader)
 
-    model = build_model(len(CLASSES))
+    model = build_model(len(CLASSES), args.model_yaml)
     init_weights_info = None
     if args.init_weights:
         wp = args.init_weights if os.path.isabs(args.init_weights) else os.path.join(ROOT_DIR, args.init_weights)
@@ -424,7 +425,7 @@ def main():
     cfg = {k: v for k, v in vars(args).items()}
     git_sha, git_dirty = _git_info()
     cfg.update({"params": int(n_params), "classes": CLASSES, "torch": torch.__version__, "cuda": torch.version.cuda,
-                "amp": bool(amp_enabled), "amp_mode": args.amp_mode, "channels_last": bool(args.channels_last), "photometric": args.photometric,
+                "amp": bool(amp_enabled), "amp_mode": args.amp_mode, "channels_last": bool(args.channels_last), "photometric": args.photometric, "model_yaml": args.model_yaml,
                 "tf32_matmul_allow": bool(torch.backends.cuda.matmul.allow_tf32),
                 "tf32_cudnn_allow": bool(torch.backends.cudnn.allow_tf32),
                 "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),

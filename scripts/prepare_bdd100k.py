@@ -89,23 +89,60 @@ def _prefix_of(name: str) -> str:
     return stem.split("-")[0] if "-" in stem else stem
 
 
+def _iter_raw_records(source_path: str, src_split: str):
+    """Yield normalized raw records from either a det_20 JSON list, a directory of per-image JSONs,
+    or a zip archive containing `100k/{src_split}/*.json`."""
+    import zipfile
+    if os.path.isfile(source_path) and source_path.lower().endswith(".zip"):
+        prefix = f"100k/{src_split}/"
+        with zipfile.ZipFile(source_path) as zf:
+            names = sorted(n for n in zf.namelist() if n.startswith(prefix) and n.endswith(".json"))
+            for n in names:
+                j = json.loads(zf.read(n))
+                nm = str(j["name"])
+                if not nm.lower().endswith(".jpg"):
+                    nm = nm + ".jpg"
+                lbs = []
+                for fr in (j.get("frames") or []):
+                    lbs.extend(fr.get("objects") or [])
+                yield {"name": nm, "attributes": j.get("attributes") or {}, "labels": lbs}
+    elif os.path.isdir(source_path):
+        for fn in sorted(os.listdir(source_path)):
+            if not fn.endswith(".json"):
+                continue
+            j = json.load(open(os.path.join(source_path, fn), encoding="utf-8"))
+            nm = str(j["name"])
+            if not nm.lower().endswith(".jpg"):
+                nm = nm + ".jpg"
+            lbs = []
+            for fr in (j.get("frames") or []):
+                lbs.extend(fr.get("objects") or [])
+            yield {"name": nm, "attributes": j.get("attributes") or {}, "labels": lbs}
+    else:
+        raw = json.load(open(source_path, encoding="utf-8"))
+        if not isinstance(raw, list):
+            raise SystemExit(f"unexpected JSON format in {source_path}: expected list")
+        for rec in raw:
+            yield rec
+
+
 def _parse_records(json_path: str, img_dir: str, root: str, src_split: str,
                    verify_dims: bool = True, allow_legacy_names: bool = False):
-    """Parse det_20 JSON into normalized records + exclusion/distractor counters."""
+    """Parse det_20 JSON or per-image JSON archive into normalized records + exclusion/distractor counters."""
     from PIL import Image
-    raw = json.load(open(json_path, encoding="utf-8"))
-    if not isinstance(raw, list):
-        raise SystemExit(f"unexpected JSON format in {json_path}: expected list")
+    raw_iter = _iter_raw_records(json_path, src_split)
 
     records = []
     seen_names = set()
+    total_raw = 0
     dup_names = 0
     missing_imgs = 0
     distractor_counts = collections.Counter()
     invalid_box_count = 0
     timeofday_counts = collections.Counter()
 
-    for rec in raw:
+    for rec in raw_iter:
+        total_raw += 1
         name = str(rec["name"])
         if name in seen_names:
             dup_names += 1
@@ -186,7 +223,7 @@ def _parse_records(json_path: str, img_dir: str, root: str, src_split: str,
         })
 
     stats = {
-        "total_json_records": len(raw),
+        "total_json_records": total_raw,
         "parsed_records": len(records),
         "duplicate_names_skipped": dup_names,
         "missing_images_skipped": missing_imgs,
@@ -293,6 +330,7 @@ def main():
     ap.add_argument("--n_calib_day", type=int, default=1000)
     ap.add_argument("--n_calib_night", type=int, default=1000)
     ap.add_argument("--no_verify_dims", action="store_true")
+    ap.add_argument("--provenance_tag", default="bdd100k_det_20", help="provenance label stored in manifest/data_version")
     ap.add_argument("--allow_legacy_names", action="store_true")
     args = ap.parse_args()
 
@@ -323,11 +361,21 @@ def main():
         [("train", args.n_train), ("val", args.n_val), ("calib_day", args.n_calib_day)],
         seed=args.seed,
     )
+    used_train_day_prefixes = {r["prefix"] for r in tr_day if r["image_id"] in day_assign}
+    tr_night_disjoint = [r for r in tr_night if r["prefix"] not in used_train_day_prefixes]
+    train_day_night_prefix_excluded = len(tr_night) - len(tr_night_disjoint)
     night_assign, _ = _assign_grouped_buckets(
-        tr_night,
+        tr_night_disjoint,
         [("calib_night", args.n_calib_night)],
         seed=args.seed + 1,
     )
+    val_day_prefixes = {r["prefix"] for r in va_day}
+    val_night_prefixes = {r["prefix"] for r in va_night}
+    val_day_night_prefix_overlap = sorted(val_day_prefixes & val_night_prefixes)
+    for r in va_day:
+        r["group_id"] = f"val/daytime/{r['prefix']}"
+    for r in va_night:
+        r["group_id"] = f"val/night/{r['prefix']}"
 
     active_splits = collections.defaultdict(list)
     manifest_rows = []
@@ -347,7 +395,7 @@ def main():
             "class_set": "|".join(sorted({o["class_name"] for o in objs})),
             "n_valid": len(objs),
             "n_invalid": rec["n_invalid"],
-            "provenance_status": "bdd100k_det_20",
+            "provenance_status": args.provenance_tag,
             "group_id": rec["group_id"],
             "group_reason": "bdd100k_src_split_prefix",
             "quality_flags": "",
@@ -441,6 +489,7 @@ def main():
     dv = {
         "data_version": "bdd100k_v1_day2night_2026-12-23",
         "protocol": "bdd100k_v1_day2night",
+        "provenance_tag": args.provenance_tag,
         "license": "UC Berkeley / BAIR Open Research Commons License (non-commercial academic/research use)",
         "classes": list(BDD100K_CLASSES),
         "supported_classes_ge30_both_test": supported_both,
@@ -453,6 +502,8 @@ def main():
         "parse_stats": {"official_train": tr_parse, "official_val": va_parse},
         "cross_official_train_val_prefix_overlap_count": len(cross_prefixes),
         "cross_official_train_val_prefix_overlap_sample": cross_prefixes[:20],
+        "train_night_excluded_for_day_prefix_overlap": train_day_night_prefix_excluded,
+        "val_day_night_prefix_overlap_count": len(val_day_night_prefix_overlap),
         "split_counts": {sp: len(recs) for sp, recs in sorted(active_splits.items())},
         "split_sha256": split_sha256_from_rows(split_rows),
         "files_sha256": {
@@ -472,6 +523,8 @@ def main():
         "split_sha256": dv["split_sha256"],
         "parse_stats": dv["parse_stats"],
         "cross_official_train_val_prefix_overlap_count": len(cross_prefixes),
+        "train_night_excluded_for_day_prefix_overlap": train_day_night_prefix_excluded,
+        "val_day_night_prefix_overlap_count": len(val_day_night_prefix_overlap),
         "supported_classes_ge30_both_test": supported_both,
         "splits": split_audits,
     }

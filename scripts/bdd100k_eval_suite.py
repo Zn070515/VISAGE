@@ -16,7 +16,7 @@ For one frozen checkpoint (`best.pt`), executes the complete pre-registered Phas
   - Optionally saves per-image predictions JSON for offline local 9950X bootstrap / TIDE analysis.
 """
 from __future__ import annotations
-import os, sys, json, time, argparse, hashlib
+import os, sys, gc, gzip, json, time, argparse, hashlib
 import numpy as np
 import cv2
 import torch
@@ -60,20 +60,82 @@ class DegradedVisageDataset(Dataset):
         return {"img": img, "image_id": r["image_id"], "orig_hw": (int(float(r["height"])), int(float(r["width"])))}
 
 
+class CachedTensorViewDataset(Dataset):
+    """Pre-sampled uint8 (N,3,R,R) in-RAM view for exact bit-identical multi-intervention eval without re-decoding JPEGs."""
+    def __init__(self, rows, dataset_root, condition_id, R, brightness_scale: float = 1.0, workers: int = 8):
+        from concurrent.futures import ThreadPoolExecutor
+        self.rows = sorted(rows, key=lambda r: r["image_id"])
+        self.root = dataset_root
+        self.condition_id = condition_id
+        self.R = int(R)
+        self.brightness_scale = float(brightness_scale)
+        scale = self.brightness_scale
+
+        def _load_one(r):
+            p = os.path.join(self.root, r["relative_image_path"])
+            bgr = cv2.imread(p, cv2.IMREAD_COLOR)
+            if bgr is None:
+                raise FileNotFoundError(p)
+            if abs(scale - 1.0) > 1e-6:
+                bgr = np.clip(bgr.astype(np.float32) * scale, 0, 255).astype(np.uint8)
+            return np.ascontiguousarray(S.sample_condition(bgr, self.condition_id, self.R), dtype=np.uint8)
+
+        n = len(self.rows)
+        arr = np.empty((n, 3, self.R, self.R), dtype=np.uint8)
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            for i, t in enumerate(ex.map(_load_one, self.rows)):
+                arr[i] = t
+        self.arr = torch.from_numpy(arr)
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, idx):
+        r = self.rows[idx]
+        img = self.arr[idx].to(torch.float32) / 255.0
+        return {"img": img, "image_id": r["image_id"], "orig_hw": (int(float(r["height"])), int(float(r["width"])))}
+
+
+class ScaledContentViewDataset(Dataset):
+    """Zero-copy photometric view wrapping a cached uint8 Dataset (scales only unpadded content region, saves >12 GB RAM at R=640)."""
+    def __init__(self, base_ds: CachedTensorViewDataset, brightness_scale: float, y0: int, y1: int, x0: int, x1: int):
+        self.base_ds = base_ds
+        self.scale = float(brightness_scale)
+        self.y0, self.y1, self.x0, self.x1 = int(y0), int(y1), int(x0), int(x1)
+
+    def __len__(self):
+        return len(self.base_ds)
+
+    def __getitem__(self, idx):
+        r = self.base_ds.rows[idx]
+        arr = self.base_ds.arr[idx].to(torch.float32)
+        if abs(self.scale - 1.0) > 1e-6:
+            arr[:, self.y0:self.y1, self.x0:self.x1] = torch.clamp(
+                arr[:, self.y0:self.y1, self.x0:self.x1] * self.scale, 0.0, 255.0
+            ).to(torch.uint8).to(torch.float32)
+        img = arr / 255.0
+        return {"img": img, "image_id": r["image_id"], "orig_hw": (int(float(r["height"])), int(float(r["width"])))}
+
+
 def _build_view_pack(rows, condition_id, root, R, classes, annotation_loader,
-                     brightness_scale=1.0, batch_size=64, workers=4):
-    imgs, gts = ground_truth_for(rows, condition_id, root, R=R, classes=classes, annotation_loader=annotation_loader)
-    ds = DegradedVisageDataset(rows, root, condition_id, R, classes, annotation_loader, brightness_scale=brightness_scale)
-    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=workers,
-                        collate_fn=D.collate_eval, pin_memory=(workers > 0), persistent_workers=(workers > 0))
-    return {"loader": loader, "imgs": imgs, "gts": gts}
+                     brightness_scale=1.0, batch_size=64, workers=4,
+                     base_pack=None, content_box=None):
+    if base_pack is not None:
+        imgs, gts = base_pack["imgs"], base_pack["gts"]
+        y0, y1, x0, x1 = content_box
+        ds = ScaledContentViewDataset(base_pack["ds"], brightness_scale, y0, y1, x0, x1)
+    else:
+        imgs, gts = ground_truth_for(rows, condition_id, root, R=R, classes=classes, annotation_loader=annotation_loader)
+        ds = CachedTensorViewDataset(rows, root, condition_id, R, brightness_scale=brightness_scale, workers=max(4, workers))
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=0,
+                        collate_fn=D.collate_eval, pin_memory=True)
+    return {"loader": loader, "imgs": imgs, "gts": gts, "ds": ds}
 
 
 def _collect_calib_tensors(rows, root, condition_id, R, classes, annotation_loader,
                            brightness_scale=1.0, workers=4):
-    ds = DegradedVisageDataset(rows, root, condition_id, R, classes, annotation_loader, brightness_scale=brightness_scale)
-    loader = DataLoader(ds, batch_size=64, shuffle=False, num_workers=workers, collate_fn=D.collate_eval)
-    return torch.cat([b["img"] for b in loader], dim=0)
+    ds = CachedTensorViewDataset(rows, root, condition_id, R, brightness_scale=brightness_scale, workers=max(4, workers))
+    return ds.arr.to(torch.float32) / 255.0
 
 
 def _select_n(rows, n, seed):
@@ -142,11 +204,14 @@ def main():
     ap.add_argument("--synth_fixed_scale", type=float, default=0.55)
     ap.add_argument("--skip_prenms", action="store_true")
     ap.add_argument("--save_preds_dir", default=None)
+    ap.add_argument("--gzip_preds", action="store_true", help="compress saved prediction JSONs immediately to .json.gz (~6x smaller)")
     ap.add_argument("--limit_eval", type=int, default=0, help="debug smoke limit per eval split (0=full)")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     t0 = time.time()
+    torch.set_num_threads(max(1, int(os.environ.get("OMP_NUM_THREADS", "1"))))
+    cv2.setNumThreads(1)
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
     ck_path = os.path.join(run_dir, "best.pt")
     ck = torch.load(ck_path, map_location="cpu", weights_only=False)
@@ -177,19 +242,27 @@ def main():
         rows_id = rows_id[:args.limit_eval]
         rows_night = rows_night[:args.limit_eval]
 
-    # Measure unlabeled luminance ratio strictly on calibration pools (256 images each)
+    # Measure unlabeled content luminance ratio strictly on unpadded image region of calibration pools (256 images each)
     cal_day_probe = _select_n(rows_cal_day, min(256, len(rows_cal_day)), args.seed)
     cal_night_probe = _select_n(rows_cal_night, min(256, len(rows_cal_night)), args.seed)
     x_probe_day = _collect_calib_tensors(cal_day_probe, root, cond, R, classes, ann_loader, 1.0, args.workers)
     x_probe_night = _collect_calib_tensors(cal_night_probe, root, cond, R, classes, ann_loader, 1.0, args.workers)
-    gamma_unlabeled = float(np.clip(x_probe_night.mean().item() / max(x_probe_day.mean().item(), 1e-6), 0.15, 0.95))
+    w0 = int(float(cal_day_probe[0]["width"])); h0 = int(float(cal_day_probe[0]["height"]))
+    g0 = S.letterbox_geometry(w0, h0, R)
+    y0, y1 = g0["pad_top"], R - g0["pad_bottom"]
+    x0, x1 = g0["pad_left"], R - g0["pad_right"]
+    day_content_mean = x_probe_day[:, :, y0:y1, x0:x1].mean().item()
+    night_content_mean = x_probe_night[:, :, y0:y1, x0:x1].mean().item()
+    gamma_unlabeled = float(np.clip(night_content_mean / max(day_content_mean, 1e-6), 0.15, 0.95))
     del x_probe_day, x_probe_night
 
-    # Build reusable eval packs once per view
+    # Build reusable eval packs once per view (zero-copy scaled views reuse id_test uint8 buffer)
+    id_pack = _build_view_pack(rows_id, cond, root, R, classes, ann_loader, 1.0, args.batch_size, args.workers)
+    cbox = (y0, y1, x0, x1)
     views = {
-        "id_test": _build_view_pack(rows_id, cond, root, R, classes, ann_loader, 1.0, args.batch_size, args.workers),
-        "id_test_synth_dark_055": _build_view_pack(rows_id, cond, root, R, classes, ann_loader, args.synth_fixed_scale, args.batch_size, args.workers),
-        "id_test_synth_dark_unlab": _build_view_pack(rows_id, cond, root, R, classes, ann_loader, gamma_unlabeled, args.batch_size, args.workers),
+        "id_test": id_pack,
+        "id_test_synth_dark_055": _build_view_pack(rows_id, cond, root, R, classes, ann_loader, args.synth_fixed_scale, args.batch_size, args.workers, base_pack=id_pack, content_box=cbox),
+        "id_test_synth_dark_unlab": _build_view_pack(rows_id, cond, root, R, classes, ann_loader, gamma_unlabeled, args.batch_size, args.workers, base_pack=id_pack, content_box=cbox),
         "venue_night": _build_view_pack(rows_night, cond, root, R, classes, ann_loader, 1.0, args.batch_size, args.workers),
     }
 
@@ -271,6 +344,14 @@ def main():
                 R=R, seed=seed_train, split=vname, ckpt_path=ck_path,
                 save_preds=sp_path, eval_pack=pack, classes=classes,
             )
+            if sp_path and args.gzip_preds and os.path.exists(sp_path):
+                with open(sp_path, "rb") as fin, gzip.open(sp_path + ".gz", "wb", compresslevel=3) as fout:
+                    while True:
+                        buf = fin.read(4 << 20)
+                        if not buf:
+                            break
+                        fout.write(buf)
+                os.remove(sp_path)
             main_results[name][vname] = _summarize_metrics(m, supported_classes)
         print(f"[eval] {name:32s} id={main_results[name]['id_test']['AP50_95_macro_supported']*100:.2f} "
               f"s055={main_results[name]['id_test_synth_dark_055']['AP50_95_macro_supported']*100:.2f} "
@@ -278,7 +359,20 @@ def main():
 
     # Calibration size sensitivity N in {8, 32, 128} on night single-layer & interp a=0.50
     sens_results = {}
+    main_equiv = {
+        "model1_a100": "night_single_model1",
+        "model1_a050": "night_interp_model1_a050",
+        "model2_cv1_a100": "night_single_model2_cv1",
+        "model2_cv1_a050": "night_interp_model2_cv1_a050",
+    }
     for n_sz in [int(x) for x in args.sens_calib_sizes.split(",") if x.strip()]:
+        if n_sz == args.main_calib_size:
+            sens_results[str(n_sz)] = {
+                tag: {vname: main_results[mkey][vname] for vname in ("id_test", "venue_night")}
+                for tag, mkey in main_equiv.items()
+            }
+            print(f"[sens] N={n_sz} reused exact main_results", flush=True)
+            continue
         cal_sub = _select_n(rows_cal_night, n_sz, args.seed)
         x_sub = _collect_calib_tensors(cal_sub, root, cond, R, classes, ann_loader, 1.0, args.workers)
         model.load_state_dict(base_state)
@@ -300,6 +394,11 @@ def main():
                     eval_pack=views[vname], classes=classes,
                 )
                 sens_results[str(n_sz)][tag][vname] = _summarize_metrics(m, supported_classes)
+        print(f"[sens] N={n_sz} done", flush=True)
+
+    # Free cached eval view tensors before spawning Pre-NMS DataLoader workers
+    del views, id_pack
+    gc.collect()
 
     # Pre-NMS diagnostics before & after model.1.bn / model.2.cv1.bn
     prenms_out = {}

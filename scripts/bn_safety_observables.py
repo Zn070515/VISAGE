@@ -21,7 +21,7 @@ from torch.utils.data import DataLoader
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from visage import data as D, external as X
+from visage import data as D, sampling as S, external as X
 from train_pilot import build_model, build_eval_pack, predict_and_eval
 import bn_recalibration as BN
 
@@ -210,6 +210,7 @@ def compare_unlabeled_predictions(base_dets, cal_dets, iou_thr: float = 0.5):
 
 
 def _load_tensor_subset(rows, dataset_root, condition, R, classes, annotation_loader, max_n, seed):
+    rows = sorted(rows, key=lambda r: r["image_id"])
     if max_n > 0 and len(rows) > max_n:
         rng = np.random.default_rng(seed)
         idx = sorted(rng.choice(len(rows), size=max_n, replace=False).tolist())
@@ -306,6 +307,13 @@ def main():
                 "source_val_ap_delta": float(ap_cal - src_base_ap),
             }
 
+    w0 = int(float(src_rows[0]["width"])); h0 = int(float(src_rows[0]["height"]))
+    g0 = S.letterbox_geometry(w0, h0, R)
+    y0, y1 = g0["pad_top"], R - g0["pad_bottom"]
+    x0, x1 = g0["pad_left"], R - g0["pad_right"]
+    src_luma_content = float(x_src[:, :, y0:y1, x0:x1].mean().item())
+    tgt_luma_content = float(x_tgt[:, :, y0:y1, x0:x1].mean().item())
+
     out = {
         "run": args.run,
         "dataset": dataset,
@@ -317,9 +325,9 @@ def main():
         "n_target_imgs": len(tgt_rows),
         "source_image_ids_sha256": hashlib.sha256("\n".join(sorted(r["image_id"] for r in src_rows)).encode()).hexdigest(),
         "target_image_ids_sha256": hashlib.sha256("\n".join(sorted(r["image_id"] for r in tgt_rows)).encode()).hexdigest(),
-        "input_luma_mean_source": float(x_src.mean().item()),
-        "input_luma_mean_target": float(x_tgt.mean().item()),
-        "input_luma_ratio_target_over_source": float(x_tgt.mean().item() / max(x_src.mean().item(), 1e-6)),
+        "input_luma_mean_source": src_luma_content,
+        "input_luma_mean_target": tgt_luma_content,
+        "input_luma_ratio_target_over_source": float(tgt_luma_content / max(src_luma_content, 1e-6)),
         "source_drift": src_drift,
         "target_drift": tgt_drift,
         "subset_stability": stab,

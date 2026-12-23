@@ -7,6 +7,8 @@ Adds:
 - mean-only / variance-only / mean+variance interventions;
 - single top-level layer-group recalibration (model.0 ... model.4);
 - calibration sample-size sweep (group-disjoint from fixed evaluation subset).
+
+Dataset-agnostic (AntMoving default / TiROD via --dataset tirod).
 """
 import os, sys, json, argparse, hashlib
 import numpy as np
@@ -14,11 +16,15 @@ import torch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from visage import data as D
-from train_pilot import build_model, CLASSES
+from visage import data as D, external as X
+from train_pilot import build_model, CLASSES, TirodAnnotationLoader
 import bn_recalibration as BN
 
 ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
+
+
+def _hash_ids(rows):
+    return hashlib.sha256("\n".join(sorted(str(r["image_id"]) for r in rows)).encode()).hexdigest()
 
 
 def collect_tensors(rows, condition="rgb_full", R=160, dataset_root=None, classes=None, annotation_loader=None):
@@ -89,22 +95,44 @@ def main():
     ap.add_argument("--calib_frac", type=float, default=0.5)
     ap.add_argument("--methods", default="baseline,early_batch,early_exact_meanvar,early_exact_mean,early_exact_var,layer_model0,layer_model1,layer_model2,layer_model3,layer_model4,all_exact_meanvar")
     ap.add_argument("--calib_sizes", default="0", help="comma list of calibration image counts; 0 = all calib subset rows")
-    ap.add_argument("--out", default=None)
+    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--manifest_csv", default=None); ap.add_argument("--split_csv", default=None)
+    ap.add_argument("--dataset_root", default=None); ap.add_argument("--annotation_jsonl", default=None)
+    ap.add_argument("--model_yaml", default=None)
     ap.add_argument("--extra_eval_splits", default="", help="comma-separated full splits to evaluate each method on")
+    ap.add_argument("--out", default=None)
     args = ap.parse_args()
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
     ck = torch.load(os.path.join(run_dir, "best.pt"), map_location="cpu", weights_only=False)
     ck_args = ck.get("args", {}) or {}
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
+    dataset = args.dataset or ck_args.get("dataset", "antmoving")
+    if dataset == "tirod":
+        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
+        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
+        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
+        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables/tirod_annotations.jsonl")
+        ds_classes = list(X.TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
+    else:
+        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
+        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
+        dataset_root = args.dataset_root or ROOT_DATA
+        ds_classes = list(CLASSES); annotation_loader = None
+    model_yaml = args.model_yaml or ck_args.get("model_yaml") or "yolo11n.yaml"
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    split_csv = os.path.join(ROOT, "deliverables/split_candidate.csv")
-    rows = D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=args.split)
+    rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)
     cal_all, ev, cal_g, ev_g = BN.split_groups(rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]
-    extra_rows = {sp: D.load_split_manifest(os.path.join(ROOT, "deliverables/data_manifest.csv"), split_csv, split_value=sp) for sp in extra_splits}
+    extra_rows = {sp: D.load_split_manifest(manifest_csv, split_csv, split_value=sp) for sp in extra_splits}
     assert not ({str(r["image_id"]) for r in cal_all} & {str(r["image_id"]) for r in ev})
-    model = build_model(len(CLASSES), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
+    import train_pilot as _TP
+    _old = _TP.CLASSES
+    try:
+        _TP.CLASSES = list(ds_classes)
+        model = build_model(len(ds_classes), model_yaml).to(device)
+    finally:
+        _TP.CLASSES = _old
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
     bns = BN.bn_layers(model)
     early_names = [n for n, _ in bns if BN.is_early(n)]
@@ -118,25 +146,32 @@ def main():
     all_names = [n for n, _ in bns]
     sizes = [int(x) for x in args.calib_sizes.split(",") if x.strip()]
     methods = [m.strip() for m in args.methods.split(",") if m.strip()]
-    out = {"run": args.run, "condition": cond, "split": args.split, "R": R, "seed_group_split": args.seed,
+    out = {"run": args.run, "dataset": dataset, "condition": cond, "split": args.split, "R": R, "seed_group_split": args.seed,
            "n_calib_pool": len(cal_all), "n_eval": len(ev), "early_bn_layers": early_names,
+           "eval_image_ids_sha256": _hash_ids(ev),
            "layer_groups": layer_groups, "results": {}}
+
+    def eval_kwargs():
+        return dict(dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
+
     # baseline once
     if "baseline" in methods:
         model.load_state_dict(base_state)
-        mb = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed)
+        mb = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed, **eval_kwargs())
         be = {"AP50_95_macro": mb["AP50_95_macro"], "AP50_macro": mb["AP50_macro"],
-              "per_class_AP50_95": {c: mb["per_class"][c]["AP50_95"] for c in CLASSES}}
+              "per_class_AP50_95": {c: mb["per_class"][c]["AP50_95"] for c in ds_classes}}
         if extra_splits:
             be["extra_evaluations"] = {}
             for sp in extra_splits:
-                mx = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
-                be["extra_evaluations"][sp] = {"AP50_95_macro": mx["AP50_95_macro"], "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in CLASSES}}
+                mx = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed, **eval_kwargs())
+                be["extra_evaluations"][sp] = {"AP50_95_macro": mx["AP50_95_macro"], "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in ds_classes}}
         out["results"]["baseline"] = be
         print("baseline", round(mb["AP50_95_macro"], 4), flush=True)
     for sz in sizes:
         cal, _ = select_calib_rows(cal_all, sz, seed=args.seed)
-        x_cal = collect_tensors(cal, cond, R)
+        x_cal = collect_tensors(cal, cond, R, dataset_root=dataset_root, classes=ds_classes,
+                                annotation_loader=annotation_loader)
+        cal_hash = _hash_ids(cal)
         for m in methods:
             if m == "baseline":
                 continue
@@ -146,7 +181,7 @@ def main():
             model.load_state_dict(base_state)
             n_changed = 0
             if m == "early_batch":
-                n_changed = BN.recalibrate(model, cal, cond, R, device, variant="early")
+                n_changed = BN.recalibrate(model, cal, cond, R, device, variant="early", **eval_kwargs())
             elif m.startswith("early_exact_"):
                 mode = m[len("early_exact_"):].replace("meanvar", "mean_var")
                 n_changed = recalibrate_exact(model, x_cal, device, early_names, mode=mode)
@@ -155,21 +190,23 @@ def main():
             elif m in layer_groups:
                 n_changed = recalibrate_exact(model, x_cal, device, layer_groups[m], mode="mean_var")
             elif m.startswith("all_batch"):
-                n_changed = BN.recalibrate(model, cal, cond, R, device, variant="all")
+                n_changed = BN.recalibrate(model, cal, cond, R, device, variant="all", **eval_kwargs())
             else:
                 raise ValueError(f"unknown method {m}")
-            mx = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed)
+            mx = BN.eval_rows(model, ev, cond, R, device, args.split, args.seed, **eval_kwargs())
             entry = {"method": m, "n_calib": len(cal), "n_bn_recalibrated": n_changed,
+                     "calib_image_ids_sha256": cal_hash,
                      "AP50_95_macro": mx["AP50_95_macro"], "AP50_macro": mx["AP50_macro"],
-                     "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in CLASSES}}
+                     "per_class_AP50_95": {c: mx["per_class"][c]["AP50_95"] for c in ds_classes}}
             if extra_splits:
                 entry["extra_evaluations"] = {}
                 for sp in extra_splits:
-                    exm = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed)
-                    entry["extra_evaluations"][sp] = {"AP50_95_macro": exm["AP50_95_macro"], "per_class_AP50_95": {c: exm["per_class"][c]["AP50_95"] for c in CLASSES}}
+                    exm = BN.eval_rows(model, extra_rows[sp], cond, R, device, sp, args.seed, **eval_kwargs())
+                    entry["extra_evaluations"][sp] = {"AP50_95_macro": exm["AP50_95_macro"], "per_class_AP50_95": {c: exm["per_class"][c]["AP50_95"] for c in ds_classes}}
             out["results"][key] = entry
+            _white = mx["per_class"].get("bear_white", {}).get("AP50_95", 0.0)
             print(key, "n_bn", n_changed, "AP", round(mx["AP50_95_macro"], 4),
-                  "white", round(mx["per_class"]["bear_white"]["AP50_95"], 4), flush=True)
+                  "white", round(_white, 4), flush=True)
     outp = args.out or os.path.join(ROOT, "runs/p2_pilot/diagnostics", f"bn_ablation_{args.run.replace('/','_')}.json")
     os.makedirs(os.path.dirname(outp), exist_ok=True)
     json.dump(out, open(outp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

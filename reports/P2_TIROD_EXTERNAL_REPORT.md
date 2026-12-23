@@ -120,6 +120,21 @@ Paired lineage-controlled contrasts (mean±SD across 5 seeds): High_Fog−High *
 ### 3g. Independent synthetic calibration pilot (640 s42, calibration from TIROD val half, full venue_high n=515)
 Baseline: venue_high 14.38 (ball 25.41, bucket 17.73), id_test 32.25. Raw val exact-moment recalibration: model0 16.52 (+2.14), early 15.23, model1 14.35. Brightness×0.55 val calibration: early 12.32 (−2.06), model0 15.52 (+1.14), model1 14.05 (−0.33); id_test 31.3–31.7 across variants. Synthetic brightness calibration does not transfer to TiROD in this pilot; only a small, method-dependent raw-val gain, consistent with the negative OOF result in §3f. Single seed exploratory.
 
+### 3h. 40-epoch clean baseline control (640, 5 seeds, `runs/p2_tirod_clean40/pre640_ep40_s42..s46`)
+
+To rule out under-training as the explanation for the TiROD negative boundary, the 640 pretrained protocol was repeated with 40 epochs (otherwise identical recipe/data/split; seeds 42–46). Later train_pilot revisions only add the `model_yaml` argument default and do not change the training math.
+
+| split | pre640_ep20 (5 seeds) | pre640_ep40 (5 seeds) | paired Δ ep40−ep20 |
+|---|---:|---:|---:|
+| val | 21.33 ± 2.28 | 19.57 ± 0.92 | −1.75 ± 1.87 (1/5 +) |
+| id_test | 32.71 ± 2.13 | 30.61 ± 0.84 | −2.10 ± 1.66 (0/5 +) |
+| venue_high | 16.50 ± 3.14 | 14.61 ± 3.02 | −1.89 ± 5.48 (2/5 +) |
+| venue_low | 11.47 ± 3.10 | 9.41 ± 1.20 | −2.06 ± 3.58 (2/5 +) |
+| venue_fog (mixture) | 9.74 ± 2.19 | 8.17 ± 2.10 | −1.57 ± 3.42 (1/5 +) |
+| venue_rain (mixture) | 3.06 ± 0.37 | 2.50 ± 1.06 | −0.56 ± 0.97 (2/5 +) |
+
+- Extending fine-tuning to 40 epochs gives no gain on any split and slightly lowers ID/venue means (best epochs 26–39/40); it therefore does not rescue or materially change the negative TiROD BN boundary (§3f–§3g). As before, `venue_fog`/`venue_rain` are mixtures; lineage-controlled contrasts should be reported from per-frame analysis when comparing weather effects.
+
 ## 4. Caveats / next steps
 - **Unseen-class contaminates venue macro**: Do not report the 3-class venue macro without noting `gardening tool` is untrained; report shared-class/per-class metrics; eventually include training data for gardening tool or exclude it by protocol.
 - **Shared-class ID vs OOD is confounded** by class support (id_test bucket n=11), object scale (venue objects larger than val), and temporal block composition; TiROD cannot serve as clean evidence of severe ID–OOD decoupling at 640 without a class/scale-matched evaluation protocol.

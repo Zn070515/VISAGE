@@ -182,6 +182,8 @@ def main():
     imgs, gts = ground_truth_for(rows, cond, dataset_root, R=R, classes=ds_classes, annotation_loader=annotation_loader)
     m = EV.evaluate_coco(imgs, gts, all_dts, max_dets=300, difficult_ignore=False, classes=ds_classes)
     out = {"run": args.run, "condition": cond, "dataset": dataset, "split": args.split, "method": method, "R": R,
+           "evaluated_splits": [args.split],
+           "note": "OOF pooled evaluation covers args.split (venue target) only; ID/source-domain cost requires separate val/id_test evaluation.",
            "layer_names": interp_names if interp_names is not None else (layer_names.get(method) if method in layer_names else None),
            "interp_alpha": interp_alpha,
            "seed": args.seed, "folds": args.folds, "n_groups": len(gids), "n_images": len(rows), "n_dts": len(all_dts),

@@ -1,6 +1,6 @@
 # P2 Phase-3 mechanism diagnostics (pretrained pre-NMS, BN recalibration ID trade-off, BN ablations)
 
-Date: 2026-12-18 · Status: exploratory inference-only diagnostics on existing AntMoving checkpoints (no new training). All numbers are AP50:95 macro (%) unless noted; venue = group-disjoint evaluation subset of `venue_exploratory` (606 images, seed 20261218, calib 518 images) unless stated otherwise; ID = full `val` / `id_test` splits (849 images each).
+Date: 2026-12-18 (revised 2026-12-23) · Status: exploratory inference-only diagnostics on existing AntMoving checkpoints (no new training). All numbers are AP50:95 macro (%) unless noted; default venue = fixed group-disjoint evaluation subset of `venue_exploratory` (606 images, seed 20261218, calib pool 518 images / 121 groups) unless stated otherwise; **§3k full-venue analyses and independent calibration use all 1124 `venue_exploratory` images** (baseline venue 57.20±0.60, white 27.52±4.38; not directly comparable to the 606-subset baseline 58.01±0.30 / 28.23±4.60). ID = full `val` (849 images) / `id_test` (858 images) splits.
 
 ## 1. Pre-NMS diagnostics on pretrained checkpoints (25 checkpoints = 5 conditions × seeds 42–46; `runs/p2_pilot/diagnostics/prenms_v2_pretrained/`)
 
@@ -155,7 +155,7 @@ Exact sequential target moments for selected layers; `alpha` blends running_mean
 
 ### 3g. Independent (venue-image-free) calibration via synthetically degraded in-domain images (5 seeds, pretrained rgb_full)
 
-Calibration images are drawn from a group-disjoint half of `val` (no venue images), transformed with brightness ×0.55 (`brightness055_val`) or the venue-like combined degradation, or kept raw as a control; exact streaming moments for selected layers; venue eval subset fixed (606), ID eval full id_test (849).
+Calibration images are drawn from the group-disjoint half of `val` groups (no venue images; 159 groups / 294 images with seed 20261218), transformed with brightness ×0.55 (`brightness055_val`) or the venue-like combined degradation, or kept raw as a control; exact streaming moments for selected layers; venue eval subset fixed (606), ID eval full id_test (858). Note `val` was also used for checkpoint selection; this is source-domain val-derived unlabeled calibration, not a split independent of model selection.
 
 | calibration source / method | venue | white | id_test | venue Δ vs baseline |
 |---|---:|---:|---:|---:|
@@ -195,11 +195,11 @@ Each draw selects a fresh random subset from the same group-disjoint calibration
 | pretrained s42 / model0_exact | 64 | 59.68 ± 0.54 | 58.17 ± 0.28 | [57.84, 58.64] | 0.00 |
 
 - The 8-image result is not a lucky draw: across 10 independent random subsets, white AP at n=8 is 24.3±1.4% (scratch early), 29.6±1.0% (scratch model0), 54.9±0.4% (pretrained model1) with zero low-failure draws among 10. SD shrinks with budget as expected.
-- Caveat: draws sample images from the calibration pool without enforcing whole temporal groups per draw (all draws remain disjoint from eval groups); a group-stratified draw design is a stricter future check.
+- Caveat: draws sample images from the calibration pool without enforcing whole temporal groups per draw (all draws remain disjoint from eval groups). The stricter group-stratified draw check was completed on 2026-12-23 (see §3k): N=8–64 still show zero low-failure draws and near-zero variance.
 
 ### 3i. Uniform single-layer scan across all 81 BN layers and multi-seed validation of top layers
 
-All 81 BN layers were individually recalibrated (exact calibration moments from 128 calibration images; fixed group-disjoint venue eval subset) on s42 pretrained and scratch rgb_full (`scripts/bn_layer_scan.py`, `runs/p2_pilot/diagnostics/bn_layer_scan/`).
+All 81 BN layers were individually recalibrated (exact calibration moments from 128 calibration images; fixed group-disjoint venue eval subset) on s42 pretrained and scratch rgb_full (`scripts/bn_layer_scan.py`, `runs/p2_pilot/diagnostics/bn_layer_scan/`). Layer-scan protocol note: calibration rows are the deterministic group-sorted first-128 slice (`--calib_sampling prefix`, historical default), whereas the multi-seed layer validation uses a seeded random 128-row subset (`bn_ablation.py`); the scan is exploratory layer selection on s42 and top layers are validated across 5 seeds.
 
 | model | baseline | top layers by venue AP (venue / white) | global best single layer |
 |---|---:|---|---|
@@ -240,8 +240,98 @@ At α=0.75, model.2.cv1 gives venue +6.24 pp/white +22.64 pp with only val −0.
 | 128 | 0.5 / 0.75 / 1.0 | 63.46 / 64.72 / 65.06 | 47.67 / 52.79 / 55.35 | 59.89 / 59.14 / 57.76 | 61.32 / 60.72 / 59.54 |
 | 518 | 0.5 / 0.75 / 1.0 | 63.47 / 64.73 / 65.05 | 47.68 / 52.76 / 55.31 | 59.88 / 59.14 / 57.73 | 61.33 / 60.73 / 59.53 |
 
-- **Calibration budget saturates already at N=8 images**: from N=8 to N=518, venue/ID differences are <0.2 pp at every α. Under an ID-loss ≤1 pp constraint, α≈0.75 is the best fixed point (N=8: venue +6.62, white +24.35, val −1.12, id −0.95); α=0.5 gives venue +5.36/white +19.2 with ID −0.4/−0.4 (N=8: val −0.41, id −0.39). This makes the adaptation-cost frontier essentially independent of calibration image count beyond 8 in this setup (24 groups/518 pool).
+- **Calibration budget saturates already at N=8 images**: from N=8 to N=518, venue/ID differences are <0.2 pp at every α. Under an ID-loss ≤1 pp constraint, α≈0.75 is the best fixed point (N=8: venue +6.62, white +24.35, val −1.12, id −0.95); α=0.5 gives venue +5.36/white +19.2 with ID −0.4/−0.4 (N=8: val −0.41, id −0.39). This makes the adaptation-cost frontier essentially independent of calibration image count beyond 8 in this setup (121 groups / 518-image calibration pool).
 - Together with §3g, a practical deployment recipe uses **8–16 images**; with no target images, synthetic brightness-degraded ID images take ~1.1–1.5 pp more ID loss for similar venue/white gain; independent calibration and layer selection can be jointly chosen along the Pareto frontier (see paper outline).
+
+### 3k. 2026-12-23 follow-up diagnostics (full-venue OOF, post-BN pre-NMS, group-stratified stability, full-venue independent calibration)
+
+Protocol note: unless stated otherwise the venue numbers below use **full `venue_exploratory` (1124 images)** with baseline `57.20±0.60` venue / `27.52±4.38` white / `61.76±0.41` id_test (5 seeds, pretrained rgb_full 20ep), not the fixed 606-image subset of §3d–§3j. All reports are exploratory.
+
+**Group-stratified small-sample stability (pretrained s42, 2026-12-23; `bn_stability/pretrained_s42_group.json`)**
+Each draw selects distinct groups (one image per selected group) from the 121-group / 518-image calibration pool; 10 draws per budget; eval fixed 606-image subset.
+
+| method | N=8 venue | N=8 white | white range | fail (<5%) |
+|---|---:|---:|---:|---:|
+| model0_exact | 61±1 | 59±1 | [58, 60] | 0/10 |
+| model1_exact | 66±0 | 55±0 | [55, 56] | 0/10 |
+| model2_cv1_exact | 67±0 | 53±0 | [53, 54] | 0/10 |
+
+N=16/32/64 are essentially identical to N=8 (SD ≤1 pp), zero failures throughout. The stricter group-stratified protocol therefore confirms the small-sample saturation and removes the §3h caveat.
+
+**Full-venue 5-fold group-disjoint OOF (seeds 42–46, 30 runs; `bn_oof_pretrained/`)**
+Each fold scores its held-out groups with target moments calibrated on the other four folds; predictions pooled and scored on all 1124 venue images. Paired Δ is vs each seed's full-venue baseline (57.20±0.60).
+
+| method | OOF venue | paired Δ | white |
+|---|---:|---:|---:|
+| model1 α=0.5 | 62.73±1.25 | +5.53±1.47 (5/5 +) | 46.16±1.87 |
+| model1 α=0.75 | 64.09±1.44 | +6.89±1.66 (5/5 +) | 51.24±2.87 |
+| model1 α=1.0 | 64.51±1.03 | +7.31±1.24 (5/5 +) | 53.82±3.37 |
+| model2_cv1 α=0.5 | 62.32±0.91 | +5.12±1.17 (5/5 +) | 43.88±2.26 |
+| model2_cv1 α=0.75 | 63.74±1.40 | +6.55±1.71 (5/5 +) | 49.39±2.03 |
+| model2_cv1 α=1.0 | 64.54±1.77 | +7.34±2.09 (5/5 +) | 52.98±2.46 |
+
+Caveat: these OOF runs evaluate venue only (no val/id_test ID cost is recorded in this output; cite §3d/§3f for ID trade-offs) and their calibration still uses target-domain venue images from other folds (leakage-controlled but not venue-free).
+
+**Post-BN Pre-NMS diagnostics (seeds 42–46; 606 eval subset, random seeded calib-128; `bn_prenms_pretrained/`)**
+Before/after exact single-layer recalibration (before → model1 / model2_cv1 after):
+
+| metric | class | before | after model1 | after model2_cv1 |
+|---|---:|---:|---:|---:|
+| raw IoU≥0.5 | bear_white | 97.41±2.25% | 99.44±0.27% | 99.06±0.94% |
+| raw IoU≥0.75 | bear_white | 68.52±3.91% | 79.77±2.64% | 79.11±1.66% |
+| score median (IoU≥0.5) | bear_white | 0.0152±0.0162 | 0.6081±0.0830 | 0.6271±0.1250 |
+| joint τ0.5/conf0.25 (over all GT) | bear_white | 16.24±9.68% | 73.18±7.76% | 73.32±9.21% |
+| raw IoU≥0.5 | bear_brown | 100.0% | 100.0% | 100.0% |
+| score median (IoU≥0.5) | bear_brown | 0.7428±0.0530 | 0.8153±0.0532 | 0.8216±0.0390 |
+| joint τ0.5/conf0.25 (over all GT) | bear_brown | 85.55±4.83% | 94.31±3.08% | 94.60±2.87% |
+
+This directly supports the class-score-suppression mechanism: before calibration white candidates already localize well (raw IoU≥0.5 ≈97.4%) but class scores are ~0.015; recalibration raises the candidate score median ~40× and joint success 16%→73%, while brown starts high and improves modestly.
+
+**Full-venue independent (venue-image-free) synthetic calibration (seeds 42–46; `bn_independent/pretrained_s*_ind_full.json`)**
+Calibration from the source-domain `val` group-disjoint half (159 groups / **294 images**, not N=8; no venue images), evaluated on full venue (1124) and full id_test (858):
+
+| source / method | venue | paired Δ | white | id_test | id Δ |
+|---|---:|---:|---:|---:|---:|
+| baseline | 57.20±0.60 | — | 27.52±4.38 | 61.76±0.41 | — |
+| raw_val / early_exact | 57.73±1.01 | +0.53±1.34 (3/5) | 29.40±5.12 | 61.72±0.30 | −0.03±0.13 |
+| raw_val / model0_exact | 57.71±0.86 | +0.51±1.10 (4/5) | 29.09±3.50 | 61.88±0.30 | +0.13±0.11 |
+| brightness055 / early_exact | 64.12±0.69 | **+6.92±1.07 (5/5)** | 52.54±2.16 | 60.26±0.40 | −1.50±0.18 |
+| brightness055 / model0_exact | 64.17±1.46 | **+6.97±1.93 (5/5)** | 52.29±1.68 | 60.66±0.46 | −1.09±0.32 |
+| brightness055 / model1_exact | 62.74±1.23 | **+5.55±1.27 (5/5)** | 46.29±3.29 | 61.07±0.17 | −0.69±0.38 |
+| brightness055 / model2_cv1_exact | 62.39±0.96 | **+5.19±1.14 (5/5)** | 44.90±1.68 | 61.34±0.12 | −0.42±0.39 |
+| brightness055 / model2_cv2_exact | 62.13±1.09 | **+4.93±1.03 (5/5)** | 43.59±2.39 | 61.45±0.16 | −0.30±0.51 |
+
+Full-venue results confirm §3g: raw-val refresh is near null, while synthetic brightness-0.55 calibration recovers +4.9~+7.0 pp venue and +16~+25 pp white without any venue image, with a layer-dependent ID cost (early/model0 ≈1.1–1.5 pp; model2_cv2 ≈0.3 pp). Caveat: `val` was also used for checkpoint selection; call this source-domain val-derived synthetic calibration, not calibration independent of model selection. `--calib_size` now uses the same seeded random selector as `bn_ablation.py`; earlier results in §3g/§3k used no `--calib_size` limit (all 294 val-pool images).
+
+### 3l. Pretrained-40ep replication and non-RGB cross-condition BN ablation (2026-12-23 diag2)
+
+Full protocol tables are in `P2_CLEAN_BASELINE.md`; all numbers below use the fixed 606 venue eval subset (calib 128 seeded random; except interpolation calib 518), 5 seeds.
+
+**Pretrained 40ep, 5-seed BN ablation (baseline venue 56.98±2.45 / white 27.06±8.62 / val 59.64 / id 61.06)**:
+
+| method | venue | Δ venue | white | val Δ | id Δ |
+|---|---:|---:|---:|---:|---:|
+| early_exact (11 BN) | 60.52±2.91 | +3.54±1.68 (5/5 +) | 49.70±6.33 | −5.12 | −4.48 |
+| model.0 only | 55.62±5.11 | −1.36±3.37 (1/5 +) | 51.58±5.48 | −4.92 | −3.93 |
+| model.1 only | 62.91±1.88 | +5.93±1.23 (5/5 +) | 50.98±7.30 | −2.46 | −2.17 |
+| **model.2.cv1 only** | **63.96±1.32** | **+6.98±1.78 (5/5 +)** | **51.50±6.12** | **−1.79** | **−1.61** |
+| model.2.cv2 only | 62.24±1.53 | +5.26±2.42 (5/5 +) | 46.31±5.90 | −1.72 | −1.35 |
+
+- Interpolation model2.cv1 α=0.5/0.75/1.0: venue 61.59/63.12/63.96, white 42.16/47.72/51.44, val 59.33/58.81/57.86, id 60.71/60.43/59.44; model1 α=0.75 venue 62.87, white 48.38, val 58.50, id 59.92.
+- 81-layer scan (s42 baseline 58.28): top-3 `model.1.bn 65.32`, `model.2.cv1.bn 65.00`, `model.0.bn 63.77`; same earliest-backbone concentration as 20ep.
+- Full-venue independent calibration (1124; baseline 55.34±2.17/white24.75±8.86/id61.06±0.52): brightness055 early +7.95 (63.30), model0 +7.78 (63.12), model1 +5.35 (60.69), model2.cv1 +5.21 (60.56), model2.cv2 +4.60 (59.94), all 5/5 positive; ID Δ −1.42/−1.06/−0.78/−0.49/−0.48.
+- post-BN pre-NMS: white joint 17.84%→74.73%/72.42% (model1/model2.cv1), score median 0.0264→0.697/0.657, raw IoU≥0.5 97.65%→99.4/99.3%; brown joint 77.13→85.94/88.91%. Same class-score-suppression rescue replicates.
+
+**Non-RGB cross-condition (prethx; fixed 606 venue eval, 4 conditions × 5 seeds; baseline venue / white / val / id)**:
+
+| condition | baseline venue | baseline white | model2_cv1 venue Δ / white / id Δ | layer_model1 venue Δ / white / id Δ | early_exact venue Δ / white / id Δ |
+|---|---:|---:|---|---|---|
+| ycc_full | 45.08±3.73 | 13.30±8.12 | +14.80 / 48.19 / −1.98 | +15.47 / 50.28 / −2.83 | +15.89 / 50.98 / −6.52 |
+| luma75 | 42.47±2.75 | 7.39±6.31 | +17.36 / 45.78 / −1.81 | +17.72 / 47.59 / −4.04 | +18.21 / 50.55 / −6.38 |
+| balanced75 | 41.71±1.99 | 2.06±2.79 | +16.37 / 35.45 / −1.69 | +18.28 / 40.53 / −2.85 | +18.93 / 44.79 / −5.53 |
+| chroma75 | 42.20±2.44 | 1.20±1.14 | +13.61 / 30.82 / −2.14 | +17.64 / 42.45 / −3.97 | +18.55 / 45.94 / −6.86 |
+
+(White column in the last three columns is the post-recalibration white AP, not a delta.) All venue/white gains are 5/5 positive; ID deltas are 0/5 positive. The `model2.cv1 < model1 < early` ID-cost ordering replicates across channel conditions.
 
 ## 4. Pretrained vs scratch BN input-statistics drift (`scripts/domain_bn_feature_stats.py`, n=128/split)
 

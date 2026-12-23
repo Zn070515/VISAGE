@@ -133,6 +133,8 @@ def main():
     methods = [x.strip() for x in args.methods.split(",") if x.strip()]
     layer_map = {m: resolve_layers(bns, m) for m in methods}
     out = {"run": args.run, "dataset": dataset, "condition": cond, "R": R, "split": args.split, "n_eval": len(ev),
+           "metric_scale": "fraction_0_1",
+           "eval_image_ids_sha256": hashlib.sha256("\n".join(sorted(str(r["image_id"]) for r in ev)).encode()).hexdigest(),
            "calib_pool": len(cal_pool), "n_calib_groups": len(cal_g), "sampling": args.sampling,
            "sizes": sizes, "draws": args.draws, "draw_seed_base": args.draw_seed_base,
            "methods": methods, "results": {}}

@@ -5,7 +5,7 @@ Collects exact input activation mean/variance for every BatchNorm2d layer in one
 forward pass (base/source model), then for each layer independently sets that layer's running
 mean/var to the calibration moments and evaluates on the fixed group-disjoint venue subset.
 """
-import os, sys, json, argparse
+import os, sys, json, argparse, hashlib
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -49,7 +49,7 @@ def collect_bn_stats(model, x_cal, bn_names, device):
 
 
 @torch.no_grad()
-def eval_with_tensors(model, img_tensor, imgs, gts, device, classes, batch_size=64, conf=0.001, iou=0.7, max_det=300):
+def eval_with_tensors(model, img_tensor, imgs, gts, device, classes, batch_size=64, conf=0.001, iou=0.7, max_det=300, R=160):
     from ultralytics.utils.nms import non_max_suppression
     model.eval()
     dts = []
@@ -65,8 +65,8 @@ def eval_with_tensors(model, img_tensor, imgs, gts, device, classes, batch_size=
                 continue
             for row in det.detach().cpu().numpy():
                 x1, y1, x2, y2, score, cls = row[:6]
-                x1 = float(np.clip(x1, 0, 160)); x2 = float(np.clip(x2, 0, 160))
-                y1 = float(np.clip(y1, 0, 160)); y2 = float(np.clip(y2, 0, 160))
+                x1 = float(np.clip(x1, 0, R)); x2 = float(np.clip(x2, 0, R))
+                y1 = float(np.clip(y1, 0, R)); y2 = float(np.clip(y2, 0, R))
                 if x2 <= x1 or y2 <= y1:
                     continue
                 dts.append({"image_id": imid, "class_name": classes[int(cls)], "bbox_xyxy": [x1, y1, x2, y2], "score": float(score)})
@@ -82,8 +82,10 @@ def main():
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--calib_frac", type=float, default=0.5)
     ap.add_argument("--calib_size", type=int, default=128)
+    ap.add_argument("--calib_sampling", default="prefix", choices=["prefix", "random"], help="prefix = historical group-sorted first-N slice; random = seeded uniform sample (matches bn_ablation.py)")
     ap.add_argument("--manifest_csv", default=None); ap.add_argument("--split_csv", default=None)
     ap.add_argument("--dataset_root", default=None); ap.add_argument("--annotation_jsonl", default=None)
+    ap.add_argument("--model_yaml", default=None)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     run_dir = args.run if os.path.isabs(args.run) else os.path.join(ROOT, args.run)
@@ -91,8 +93,6 @@ def main():
     ck_args = ck.get("args", {}) or {}
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
-    if R != 160:
-        raise SystemExit("bn_layer_scan currently assumes R=160 eval pack (adjust eval_with_tensors clipping for other R)")
     dataset = args.dataset or ck_args.get("dataset", "antmoving")
     if dataset == "tirod":
         manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
@@ -109,7 +109,13 @@ def main():
     rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)
     cal_all, ev, _, _ = BN.split_groups(rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)
     ev = sorted(ev, key=lambda r: r["image_id"])  # align with VisageDataset internal sort and ground_truth_for order
-    cal = cal_all[:args.calib_size] if args.calib_size and args.calib_size < len(cal_all) else cal_all
+    if args.calib_size and args.calib_size < len(cal_all):
+        if args.calib_sampling == "random":
+            cal, _ = AB.select_calib_rows(cal_all, args.calib_size, seed=args.seed)
+        else:
+            cal = cal_all[:args.calib_size]
+    else:
+        cal = cal_all
     x_cal = AB.collect_tensors(cal, cond, R, dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
     # eval tensors
     eval_ds = D.VisageDataset(ev, dataset_root, cond, train=False, R=R, classes=ds_classes, annotation_loader=annotation_loader)
@@ -119,7 +125,7 @@ def main():
     _old = _TP.CLASSES
     try:
         _TP.CLASSES = list(ds_classes)
-        model = build_model(len(ds_classes), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
+        model = build_model(len(ds_classes), args.model_yaml or ck_args.get("model_yaml") or "yolo11n.yaml").to(device)
     finally:
         _TP.CLASSES = _old
     base_state = {k: v.detach().clone() for k, v in ck["model"].items()}
@@ -128,8 +134,10 @@ def main():
     bn_names = [n for n, _ in bns]
     stats = collect_bn_stats(model, x_cal, bn_names, device)
     # baseline
-    mb = eval_with_tensors(model, img_tensor, imgs, gts, device, ds_classes)
+    mb = eval_with_tensors(model, img_tensor, imgs, gts, device, ds_classes, R=R)
+    _hash = lambda rs: hashlib.sha256("\n".join(sorted(str(r["image_id"]) for r in rs)).encode()).hexdigest()
     out = {"run": args.run, "dataset": dataset, "condition": cond, "split": args.split, "R": R, "n_calib": len(cal),
+           "calib_sampling": args.calib_sampling, "calib_image_ids_sha256": _hash(cal), "eval_image_ids_sha256": _hash(ev),
            "n_eval": len(ev), "baseline": {"AP50_95_macro": mb["AP50_95_macro"],
              "per_class": {c: mb["per_class"][c]["AP50_95"] for c in ds_classes if mb["per_class"][c]["n_gt"] > 0}},
            "layers": {}}
@@ -141,7 +149,7 @@ def main():
         with torch.no_grad():
             mod.running_mean.copy_(mean.to(mod.running_mean.device))
             mod.running_var.copy_(var.to(mod.running_var.device))
-        m = eval_with_tensors(model, img_tensor, imgs, gts, device, ds_classes)
+        m = eval_with_tensors(model, img_tensor, imgs, gts, device, ds_classes, R=R)
         out["layers"][ln] = {"AP50_95_macro": m["AP50_95_macro"],
                              "per_class": {c: m["per_class"][c]["AP50_95"] for c in ds_classes if m["per_class"][c]["n_gt"] > 0}}
         pk = "bear_white" if "bear_white" in m["per_class"] else (list(m["per_class"].keys())[0] if m["per_class"] else None)

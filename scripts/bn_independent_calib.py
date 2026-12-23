@@ -5,8 +5,13 @@ Calibration images are drawn from a group-disjoint half of the `val` split (neve
 transformed with controlled photometric degradations approximating the venue appearance change.
 Exact running mean/variance are estimated for selected BN layers and evaluated on a fixed
 group-disjoint venue evaluation subset plus held-out val groups / id_test.
+
+Note: the synthetic calibration images come from the model-selection split `val` (labels are
+never used); describe this as source-domain val-derived synthetic calibration, not as a split
+fully independent of checkpoint selection. When --calib_size > 0, rows are drawn uniformly
+with the same seeded selector as bn_ablation.py (not a group-sorted prefix).
 """
-import os, sys, json, argparse
+import os, sys, json, argparse, hashlib
 import numpy as np
 import cv2
 import torch
@@ -124,10 +129,17 @@ def main():
                                                    "per_class_AP50_95": {c: me["per_class"][c]["AP50_95"] for c in ds_classes}}
     out["baseline"] = base_entry
     print("baseline venue", round(mb["AP50_95_macro"], 4), flush=True)
+    def _hash_ids(rows):
+        return hashlib.sha256("\n".join(sorted(str(r["image_id"]) for r in rows)).encode()).hexdigest()
+    out["venue_eval_image_ids_sha256"] = _hash_ids(ev)
+    out["extra_eval_image_ids_sha256"] = {sp: _hash_ids(rs) for sp, rs in extra_rows.items()}
     for src in [x.strip() for x in args.sources.split(",") if x.strip()]:
-        cal_rows = val_cal_pool[:args.calib_size] if args.calib_size and args.calib_size < len(val_cal_pool) else val_cal_pool
+        if args.calib_size and args.calib_size < len(val_cal_pool):
+            cal_rows, _ = AB.select_calib_rows(val_cal_pool, args.calib_size, seed=args.seed)
+        else:
+            cal_rows = val_cal_pool
         x_cal = build_calib_tensors(cal_rows, src, R, dataset_root=dataset_root)
-        out["sources"][src] = {"n_calib": len(cal_rows), "methods": {}}
+        out["sources"][src] = {"n_calib": len(cal_rows), "calib_image_ids_sha256": _hash_ids(cal_rows), "methods": {}}
         for meth in [x.strip() for x in args.methods.split(",") if x.strip()]:
             if meth == "baseline":
                 out["sources"][src]["methods"][meth] = base_entry

@@ -1,7 +1,7 @@
 # P2 TiROD external validation report (13-class, tirod_v1; exploratory)
 
-Date: 2026-12-18 · Status: exploratory external validation on a second real robot-vision dataset (TiROD, `pastifra/TiROD`, HF revision e2c32d1d…44f0).
-Data: `data/TiROD` (16,870 files, 5.62 GB); converted with `scripts/prepare_tirod.py` to `deliverables/tirod_{manifest,split,annotations}` (data_version `tirod_v1_2026-12-18_r2` (superseded by `tirod_v1_2026-12-18_r3` for future runs: split-aligned 30-frame blocks and lineage-aware IDs), SHA-256 recorded and verified).
+Date: 2026-12-18 (revised 2026-12-19) · Status: exploratory external validation on a second real robot-vision dataset (TiROD, `pastifra/TiROD`, HF revision e2c32d1d…44f0).
+Data: `data/TiROD` (16,870 files, 5.62 GB); converted with `scripts/prepare_tirod.py` to `deliverables/tirod_{manifest,split,annotations}`. **Protocol note:** §1–§2 use the initial r2 protocol/160-input runs (`tirod_v1_2026-12-18_r2`); all corrected analyses from §3b onward use `tirod_v1_2026-12-18_r3` (30-frame block-aligned splits with one-block embargo, split-free group IDs, capture/frame/lineage/temporal-group IDs; train 2070 / val 360 / id_test 398 / venue_high 515 / venue_low 414 / venue_fog 929 / venue_rain 929; split SHA-256 `3af75ef2f61c404591f983b47c5625b710fd6d8532005f2583bc3133894a1fed`). r2 is superseded for ID/OOD interpretation by §3b–§3f.
 Protocol `tirod_v1`: 16 annotated folders (Hugging Face release contains annotations only for these; 14 other folders are image-only and ignored):
 - `train` / `val` / `id_test`: Domains 1–4 `High`, split by **contiguous frame time blocks** 70/15/15 with >=10-frame embargo (not random frames) → 2,108 / 380 / 420 images (6,603 / 1,130 / 1,211 boxes).
 - OOD venue (Domain5, never seen in training): `venue_high` 515 imgs, `venue_low` 414, `venue_fog` 929 (Domain5 High_Fog+Low_Fog), `venue_rain` 929 (High_Rain+Low_Rain).

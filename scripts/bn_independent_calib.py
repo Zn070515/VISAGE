@@ -97,6 +97,9 @@ def main():
         "early_exact": [n for n, _ in bns if BN.is_early(n)],
         "model0_exact": [n for n, _ in bns if n.startswith("model.0.")],
         "model1_exact": [n for n, _ in bns if n.startswith("model.1.")],
+        "model2_cv1_exact": ["model.2.cv1.bn"],
+        "model2_cv2_exact": ["model.2.cv2.bn"],
+        "model3_exact": ["model.3.bn"],
         "all_exact": [n for n, _ in bns],
     }
     extra_splits = [x.strip() for x in args.extra_eval_splits.split(",") if x.strip()]

@@ -19,13 +19,42 @@ import bn_recalibration as BN
 import bn_ablation as AB
 
 
+def resolve_layer_names(bns, spec):
+    if spec == "early":
+        names = [n for n, _ in bns if BN.is_early(n)]
+    elif spec in ("all_exact", "all"):
+        names = [n for n, _ in bns]
+    elif spec == "model0":
+        names = [n for n, _ in bns if n.startswith("model.0.")]
+    elif spec == "model1":
+        names = [n for n, _ in bns if n.startswith("model.1.")]
+    elif spec == "model2_cv1":
+        names = ["model.2.cv1.bn"]
+    elif spec == "model2_cv2":
+        names = ["model.2.cv2.bn"]
+    elif spec == "model3":
+        names = ["model.3.bn"]
+    elif spec.startswith("bn:"):
+        names = [spec[3:]]
+    else:
+        raise ValueError(f"unknown layer spec {spec}")
+    all_names = {n for n, _ in bns}
+    missing = [n for n in names if n not in all_names]
+    if missing:
+        raise ValueError(f"layers {missing} not present for spec {spec}")
+    return names
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
     ap.add_argument("--condition", default=None)
     ap.add_argument("--split", default="venue_exploratory")
     ap.add_argument("--variant", default=None, help="legacy alias for --method (early/all/late)")
-    ap.add_argument("--method", default="early", help="baseline | early_batch | all_batch | late_batch | early_exact | model0_exact | model1_exact | all_exact")
+    ap.add_argument("--method", default="early",
+                    help="baseline | early_batch | all_batch | late_batch | early_exact | model0_exact | model1_exact | "
+                         "model2_cv1_exact | model2_cv2_exact | model3_exact | all_exact | "
+                         "interp:<layer_spec>:<alpha> (layer_spec: early|model0|model1|model2_cv1|model2_cv2|model3|all_exact|bn:<name>)")
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
@@ -78,8 +107,27 @@ def main():
         "early_exact": [n for n, _ in bns if BN.is_early(n)],
         "model0_exact": [n for n, _ in bns if n.startswith("model.0.")],
         "model1_exact": [n for n, _ in bns if n.startswith("model.1.")],
+        "model2_cv1_exact": ["model.2.cv1.bn"],
+        "model2_cv2_exact": ["model.2.cv2.bn"],
+        "model3_exact": ["model.3.bn"],
         "all_exact": [n for n, _ in bns],
     }
+    interp_alpha = None
+    interp_names = None
+    if method.startswith("interp:"):
+        try:
+            head, alpha_s = method.rsplit(":", 1)
+            _, spec = head.split(":", 1)
+            interp_alpha = float(alpha_s)
+        except Exception:
+            raise SystemExit("interp method must be interp:<layer_spec>:<alpha>")
+        interp_names = resolve_layer_names(bns, spec)
+    elif method in ("early_batch", "all_batch", "late_batch", "baseline"):
+        pass
+    elif method in layer_names:
+        pass
+    else:
+        raise ValueError(method)
     all_dts = []
     fold_info = []
     for k in range(args.folds):
@@ -93,6 +141,28 @@ def main():
             var = method.split("_")[0]
             n_bn = BN.recalibrate(model, cal, cond, R, device, variant=var, dataset_root=dataset_root,
                                   classes=ds_classes, annotation_loader=annotation_loader)
+        elif interp_names is not None:
+            x_cal = AB.collect_tensors(cal, cond, R, dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
+            src_stats = {ln: (base_state[ln + ".running_mean"].detach().clone(),
+                              base_state[ln + ".running_var"].detach().clone()) for ln in interp_names}
+            target_stats = {}
+            for ln in interp_names:
+                mean, var = AB.exact_stats_for_layer(model, x_cal, device, ln, batch_size=64)
+                mod = model.get_submodule(ln)
+                target_stats[ln] = (mean.cpu(), var.cpu())
+                with torch.no_grad():
+                    mod.running_mean.copy_(mean.to(mod.running_mean.device))
+                    mod.running_var.copy_(var.to(mod.running_var.device))
+                n_bn += 1
+            model.load_state_dict(base_state)
+            a = interp_alpha
+            with torch.no_grad():
+                for ln in interp_names:
+                    mod = model.get_submodule(ln)
+                    sm, sv = src_stats[ln]
+                    tm, tv = target_stats[ln]
+                    mod.running_mean.copy_(((1 - a) * sm + a * tm).to(mod.running_mean.device))
+                    mod.running_var.copy_(((1 - a) * sv + a * tv).to(mod.running_var.device))
         elif method in layer_names:
             x_cal = AB.collect_tensors(cal, cond, R, dataset_root=dataset_root, classes=ds_classes, annotation_loader=annotation_loader)
             n_bn = AB.recalibrate_exact(model, x_cal, device, layer_names[method], mode="mean_var")
@@ -112,11 +182,13 @@ def main():
     imgs, gts = ground_truth_for(rows, cond, dataset_root, R=R, classes=ds_classes, annotation_loader=annotation_loader)
     m = EV.evaluate_coco(imgs, gts, all_dts, max_dets=300, difficult_ignore=False, classes=ds_classes)
     out = {"run": args.run, "condition": cond, "dataset": dataset, "split": args.split, "method": method, "R": R,
+           "layer_names": interp_names if interp_names is not None else (layer_names.get(method) if method in layer_names else None),
+           "interp_alpha": interp_alpha,
            "seed": args.seed, "folds": args.folds, "n_groups": len(gids), "n_images": len(rows), "n_dts": len(all_dts),
            "folds_info": fold_info,
            "oof_metrics": {"AP50_95_macro": m["AP50_95_macro"], "AP50_macro": m["AP50_macro"], "AP75_macro": m["AP75_macro"],
                            "per_class_AP50_95": {c: m["per_class"][c]["AP50_95"] for c in ds_classes}}}
-    outp = args.out or os.path.join(ROOT, "runs/p2_pilot/diagnostics", f"bn_recalib_oof_{method}_{args.run.replace('/','_')}.json")
+    outp = args.out or os.path.join(ROOT, "runs/p2_pilot/diagnostics", f"bn_recalib_oof_{method.replace(':','_')}_{args.run.replace('/','_')}.json")
     os.makedirs(os.path.dirname(outp), exist_ok=True)
     json.dump(out, open(outp, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     pc = m["per_class"]

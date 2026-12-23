@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT_DIR, "src"))
 from visage import sampling as S
 from visage import data as D
 from visage import evaluator as EV
-from visage.external import TIROD_CLASSES
+from visage.external import TIROD_CLASSES, BDD100K_CLASSES, JsonlAnnotationLoader, resolve_dataset, SUPPORTED_DATASETS
 
 CLASSES = D.CLASSES
 
@@ -62,45 +62,7 @@ def _git_info():
         return None, None
 
 
-class TirodAnnotationLoader:
-    """Picklable annotation loader for DataLoader workers (loads JSONL lazily per process)."""
-    def __init__(self, annotation_jsonl):
-        self.annotation_jsonl = annotation_jsonl
-        self._ann_map = None
-
-    def __getstate__(self):
-        return {"annotation_jsonl": self.annotation_jsonl}
-
-    def __setstate__(self, state):
-        self.annotation_jsonl = state["annotation_jsonl"]
-        self._ann_map = None
-
-    def _load(self):
-        if self._ann_map is None:
-            m = {}
-            with open(self.annotation_jsonl, encoding="utf-8") as f:
-                for line in f:
-                    if line.strip():
-                        o = json.loads(line)
-                        m[o["image_id"]] = o
-            self._ann_map = m
-
-    def __call__(self, r, class_to_id):
-        self._load()
-        rec = self._ann_map.get(r["image_id"])
-        if rec is None:
-            raise KeyError(f"TiROD annotation missing for image_id {r['image_id']}")
-        W, H = int(float(r["width"])), int(float(r["height"]))
-        out = []
-        for ob in rec["objects"]:
-            nm = ob["class_name"]
-            if nm not in class_to_id:
-                raise ValueError(f"unknown TiROD class {nm!r}")
-            x1, y1, x2, y2 = [float(v) for v in ob["bbox_xyxy"]]
-            if not (x2 > x1 and y2 > y1 and 0 <= x1 < x2 <= W and 0 <= y1 < y2 <= H):
-                continue
-            out.append((class_to_id[nm], x1, y1, x2, y2, int(ob.get("difficult", 0))))
-        return out
+TirodAnnotationLoader = JsonlAnnotationLoader
 
 
 def build_model(nc=5, yaml_path="yolo11n.yaml"):
@@ -185,7 +147,7 @@ def predict_and_eval(model, rows, condition_id, root, device, batch_size=64, wor
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--condition", required=True, choices=S.CONDITION_IDS)
-    ap.add_argument("--dataset", default="antmoving", choices=["antmoving", "tirod"])
+    ap.add_argument("--dataset", default="antmoving", choices=list(SUPPORTED_DATASETS))
     ap.add_argument("--model_yaml", default="yolo11n.yaml", help="Ultralytics detection model yaml (e.g. yolo11n.yaml, yolov8n.yaml)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--epochs", type=int, default=20)
@@ -224,21 +186,19 @@ def main():
     ap.add_argument("--tf32_matmul", action=argparse.BooleanOptionalAction, default=False, help="allow TF32 matmul (default: off for FP32 reference)")
     ap.add_argument("--tf32_cudnn", action=argparse.BooleanOptionalAction, default=True, help="allow cuDNN TF32 (default: on, matching historical reference runs; use --no-tf32_cudnn for strict FP32)")
     args = ap.parse_args()
-    if args.dataset == "tirod":
-        args.manifest_csv = args.manifest_csv or os.path.join(ROOT_DIR, "deliverables", "tirod_manifest.csv")
-        args.split_csv = args.split_csv or os.path.join(ROOT_DIR, "deliverables", "tirod_split.csv")
-        args.dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", "data/TiROD")
-        args.annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT_DIR, "deliverables", "tirod_annotations.jsonl")
-        dataset_classes = list(TIROD_CLASSES)
-    else:
-        args.manifest_csv = args.manifest_csv or os.path.join(ROOT_DIR, "deliverables", "data_manifest.csv")
-        args.split_csv = args.split_csv or os.path.join(ROOT_DIR, "deliverables", "split_candidate.csv")
-        args.dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", "data/AntMoving_Dataset_Clean")
-        dataset_classes = list(D.CLASSES)
+    ds_cfg = resolve_dataset(
+        args.dataset, ROOT_DIR,
+        manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+        dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl,
+    )
+    args.manifest_csv = ds_cfg["manifest_csv"]
+    args.split_csv = ds_cfg["split_csv"]
+    args.dataset_root = ds_cfg["dataset_root"]
+    args.annotation_jsonl = ds_cfg["annotation_jsonl"]
+    dataset_classes = list(ds_cfg["classes"])
     globals()["CLASSES"] = dataset_classes
     if args.eval_splits is None:
-        args.eval_splits = ("val,id_test,venue_high,venue_low,venue_fog,venue_rain" if args.dataset == "tirod"
-                            else "val,id_test,venue_exploratory")
+        args.eval_splits = ds_cfg["default_eval_splits"]
     torch.backends.cuda.matmul.allow_tf32 = bool(args.tf32_matmul)
     torch.backends.cudnn.allow_tf32 = bool(args.tf32_cudnn)
     torch.set_float32_matmul_precision("high" if args.tf32_matmul else "highest")
@@ -252,14 +212,15 @@ def main():
         if got != args.split_sha256:
             raise SystemExit(f"split sha256 mismatch: got {got} expected {args.split_sha256}")
     if args.data_version:
-        dvname = "tirod_data_version.json" if args.dataset == "tirod" else "data_version.json"
-        dvp = os.path.join(ROOT_DIR, "deliverables", dvname)
+        dvp = ds_cfg["data_version_json"]
+        if not os.path.exists(dvp):
+            dvp = os.path.join(os.path.dirname(os.path.abspath(args.manifest_csv)), os.path.basename(dvp))
         dv = json.load(open(dvp, encoding="utf-8"))
         if dv.get("data_version") != args.data_version:
             raise SystemExit(f"data version mismatch: {args.data_version} vs {dv.get('data_version')}")
         recorded = dv.get("files_sha256") or {}
         check_paths = {"manifest": args.manifest_csv, "split": args.split_csv}
-        if args.dataset == "tirod":
+        if args.annotation_jsonl:
             check_paths["annotations"] = args.annotation_jsonl
         for _k, _p in check_paths.items():
             if _k in recorded and os.path.exists(_p):
@@ -308,10 +269,10 @@ def main():
     rows_train = D.load_split_manifest(args.manifest_csv, args.split_csv, split_value="train")
     rows_val = D.load_split_manifest(args.manifest_csv, args.split_csv, split_value="val")
     annotation_loader = None
-    if args.dataset == "tirod":
+    if args.annotation_jsonl:
         if not os.path.exists(args.annotation_jsonl):
-            raise SystemExit(f"TiROD annotations not found: {args.annotation_jsonl}")
-        annotation_loader = TirodAnnotationLoader(args.annotation_jsonl)
+            raise SystemExit(f"{args.dataset} annotations not found: {args.annotation_jsonl}")
+        annotation_loader = JsonlAnnotationLoader(args.annotation_jsonl)
     if args.limit_train: rows_train = rows_train[:args.limit_train]
     if args.limit_val: rows_val = rows_val[:args.limit_val]
     epoch_shm = None; epoch_shm_name = None

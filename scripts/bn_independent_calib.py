@@ -62,7 +62,7 @@ def main():
     ap.add_argument("--sources", default="raw_val,brightness055_val,combined_venuelike_val")
     ap.add_argument("--methods", default="baseline,early_exact,model0_exact,model1_exact")
     ap.add_argument("--extra_eval_splits", default="id_test")
-    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--dataset", default=None, choices=list(X.SUPPORTED_DATASETS))
     ap.add_argument("--manifest_csv", default=None); ap.add_argument("--split_csv", default=None)
     ap.add_argument("--dataset_root", default=None); ap.add_argument("--annotation_jsonl", default=None)
     ap.add_argument("--eval_full_split", action="store_true", help="evaluate the full requested split (valid when calibration comes from a disjoint split such as val)")
@@ -74,17 +74,14 @@ def main():
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
     dataset = args.dataset or ck_args.get("dataset", "antmoving")
-    if dataset == "tirod":
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
-        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
-        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables/tirod_annotations.jsonl")
-        ds_classes = list(X.TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
-    else:
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
-        dataset_root = args.dataset_root or ROOT_DATA
-        ds_classes = list(CLASSES); annotation_loader = None
+    ds_cfg = X.resolve_dataset(
+        dataset, ROOT,
+        manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+        dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl,
+    )
+    manifest_csv = ds_cfg["manifest_csv"]; split_csv = ds_cfg["split_csv"]
+    dataset_root = ds_cfg["dataset_root"]; ds_classes = ds_cfg["classes"]
+    annotation_loader = ds_cfg["annotation_loader"]
     assert cond == "rgb_full", "independent calibration script currently uses rgb_full sampling"
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     venue_rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)

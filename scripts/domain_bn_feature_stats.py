@@ -76,7 +76,7 @@ def main():
     ap.add_argument("--run", default="runs/p2_pilot/rgb_full_s42")
     ap.add_argument("--n", type=int, default=128)
     ap.add_argument("--out", default="runs/p2_pilot/diagnostics/domain_feature_bn_val_vs_venue.json")
-    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--dataset", default=None, choices=list(X.SUPPORTED_DATASETS))
     ap.add_argument("--condition", default=None)
     ap.add_argument("--splits", default=None, help="comma-separated exactly two split names; default antmoving: val,venue_exploratory; tirod: val,venue_high")
     ap.add_argument("--manifest_csv", default=None)
@@ -91,19 +91,15 @@ def main():
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
     dataset = args.dataset or ck_args.get("dataset", "antmoving")
-    if dataset == "tirod":
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
-        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
-        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables/tirod_annotations.jsonl")
-        ds_classes = list(X.TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
-        default_splits = ["val", "venue_high"]
-    else:
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
-        dataset_root = args.dataset_root or ROOT_DATA
-        ds_classes = list(CLASSES); annotation_loader = None
-        default_splits = ["val", "venue_exploratory"]
+    ds_cfg = X.resolve_dataset(
+        dataset, ROOT,
+        manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+        dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl,
+    )
+    manifest_csv = ds_cfg["manifest_csv"]; split_csv = ds_cfg["split_csv"]
+    dataset_root = ds_cfg["dataset_root"]; ds_classes = ds_cfg["classes"]
+    annotation_loader = ds_cfg["annotation_loader"]
+    default_splits = ds_cfg["default_domain_splits"]
     splits = [x.strip() for x in args.splits.split(",") if x.strip()] if args.splits else default_splits
     if len(splits) != 2:
         raise SystemExit("--splits must list exactly two split names (reference,target)")

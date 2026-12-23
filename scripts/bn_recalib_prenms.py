@@ -64,7 +64,7 @@ def main():
     ap.add_argument("--calib_size", type=int, default=128, help="calibration image count for --layers exact path (0=all)")
     ap.add_argument("--seed", type=int, default=20261218)
     ap.add_argument("--calib_frac", type=float, default=0.5)
-    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--dataset", default=None, choices=list(X.SUPPORTED_DATASETS))
     ap.add_argument("--manifest_csv", default=None); ap.add_argument("--split_csv", default=None)
     ap.add_argument("--dataset_root", default=None); ap.add_argument("--annotation_jsonl", default=None)
     ap.add_argument("--model_yaml", default=None)
@@ -77,17 +77,14 @@ def main():
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
     dataset = args.dataset or ck_args.get("dataset", "antmoving")
-    if dataset == "tirod":
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/tirod_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/tirod_split.csv")
-        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
-        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables/tirod_annotations.jsonl")
-        ds_classes = list(X.TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
-    else:
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
-        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
-        ds_classes = list(CLASSES); annotation_loader = None
+    ds_cfg = X.resolve_dataset(
+        dataset, ROOT,
+        manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+        dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl,
+    )
+    manifest_csv = ds_cfg["manifest_csv"]; split_csv = ds_cfg["split_csv"]
+    dataset_root = ds_cfg["dataset_root"]; ds_classes = ds_cfg["classes"]
+    annotation_loader = ds_cfg["annotation_loader"]
     model_yaml = args.model_yaml or ck_args.get("model_yaml") or "yolo11n.yaml"
     rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)
     cal_all, ev, cal_g, ev_g = BN.split_groups(rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)

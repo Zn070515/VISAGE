@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from visage import data as D, sampling as S, evaluator as EV
 from train_pilot import build_model, ground_truth_for, CLASSES, TirodAnnotationLoader
-from visage.external import TIROD_CLASSES
+from visage.external import TIROD_CLASSES, resolve_dataset, SUPPORTED_DATASETS
 
 ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
 
@@ -290,19 +290,15 @@ def load_run(run_dir, condition, splits, R_override=0, device=None, workers=4, m
     ck = torch.load(ck_path, map_location="cpu", weights_only=False)
     ck_args = ck.get("args", {}) or {}
     dataset = dataset or ck_args.get("dataset", "antmoving")
-    if dataset == "tirod":
-        manifest_csv = manifest_csv or os.path.join(ROOT, "deliverables", "tirod_manifest.csv")
-        split_csv = split_csv or os.path.join(ROOT, "deliverables", "tirod_split.csv")
-        dataset_root = dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
-        annotation_jsonl = annotation_jsonl or os.path.join(ROOT, "deliverables", "tirod_annotations.jsonl")
-        classes = list(classes) if classes is not None else list(TIROD_CLASSES)
-        annotation_loader = TirodAnnotationLoader(annotation_jsonl)
-    else:
-        manifest_csv = manifest_csv or os.path.join(ROOT, "deliverables", "data_manifest.csv")
-        split_csv = split_csv or os.path.join(ROOT, "deliverables", "split_candidate.csv")
-        dataset_root = dataset_root or ROOT_DATA
-        classes = list(classes) if classes is not None else list(CLASSES)
-        annotation_loader = None
+    ds_cfg = resolve_dataset(
+        dataset, ROOT,
+        manifest_csv=manifest_csv, split_csv=split_csv,
+        dataset_root=dataset_root, annotation_jsonl=annotation_jsonl,
+    )
+    manifest_csv = ds_cfg["manifest_csv"]; split_csv = ds_cfg["split_csv"]
+    dataset_root = ds_cfg["dataset_root"]
+    classes = list(classes) if classes is not None else list(ds_cfg["classes"])
+    annotation_loader = ds_cfg["annotation_loader"]
     cond = condition or ck_args.get("condition", "rgb_full")
     import train_pilot as _TP
     _old_classes = _TP.CLASSES
@@ -335,7 +331,7 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--no_records", action="store_true", help="do not embed per-GT records in output JSON")
-    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--dataset", default=None, choices=list(SUPPORTED_DATASETS))
     ap.add_argument("--manifest_csv", default=None)
     ap.add_argument("--split_csv", default=None)
     ap.add_argument("--dataset_root", default=None)

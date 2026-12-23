@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src")); sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from visage import data as D, evaluator as EV
 from train_pilot import build_model, ground_truth_for, predict_and_eval, build_eval_pack, CLASSES, TirodAnnotationLoader
-from visage.external import TIROD_CLASSES
+from visage.external import TIROD_CLASSES, resolve_dataset, SUPPORTED_DATASETS
 
 ROOT_DATA = os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "AntMoving_Dataset_Clean"))
 
@@ -106,7 +106,7 @@ def main():
     ap.add_argument("--variants", default="baseline,all,early,late")
     ap.add_argument("--extra_eval_splits", default="", help="comma-separated full splits to evaluate each variant on (e.g. val,id_test)")
     ap.add_argument("--save_preds_dir", default=None, help="optional directory to save per-image primary predictions for each variant (main eval split)")
-    ap.add_argument("--dataset", default=None, choices=["antmoving", "tirod"])
+    ap.add_argument("--dataset", default=None, choices=list(SUPPORTED_DATASETS))
     ap.add_argument("--manifest_csv", default=None)
     ap.add_argument("--split_csv", default=None)
     ap.add_argument("--dataset_root", default=None)
@@ -118,17 +118,14 @@ def main():
     R = int(ck_args.get("imgsz", 160))
     cond = args.condition or ck_args.get("condition", "rgb_full")
     dataset = args.dataset or ck_args.get("dataset", "antmoving")
-    if dataset == "tirod":
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables", "tirod_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables", "tirod_split.csv")
-        dataset_root = args.dataset_root or os.environ.get("VISAGE_DATA_ROOT", os.path.join(ROOT, "data", "TiROD"))
-        annotation_jsonl = args.annotation_jsonl or os.path.join(ROOT, "deliverables", "tirod_annotations.jsonl")
-        ds_classes = list(TIROD_CLASSES); annotation_loader = TirodAnnotationLoader(annotation_jsonl)
-    else:
-        manifest_csv = args.manifest_csv or os.path.join(ROOT, "deliverables/data_manifest.csv")
-        split_csv = args.split_csv or os.path.join(ROOT, "deliverables/split_candidate.csv")
-        dataset_root = args.dataset_root or ROOT_DATA
-        ds_classes = list(CLASSES); annotation_loader = None
+    ds_cfg = resolve_dataset(
+        dataset, ROOT,
+        manifest_csv=args.manifest_csv, split_csv=args.split_csv,
+        dataset_root=args.dataset_root, annotation_jsonl=args.annotation_jsonl,
+    )
+    manifest_csv = ds_cfg["manifest_csv"]; split_csv = ds_cfg["split_csv"]
+    dataset_root = ds_cfg["dataset_root"]; ds_classes = ds_cfg["classes"]
+    annotation_loader = ds_cfg["annotation_loader"]
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     rows = D.load_split_manifest(manifest_csv, split_csv, split_value=args.split)
     cal, ev, cal_g, ev_g = split_groups(rows, split_csv, seed=args.seed, calib_frac=args.calib_frac)

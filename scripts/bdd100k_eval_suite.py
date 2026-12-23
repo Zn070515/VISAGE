@@ -96,24 +96,36 @@ class CachedTensorViewDataset(Dataset):
         return {"img": img, "image_id": r["image_id"], "orig_hw": (int(float(r["height"])), int(float(r["width"])))}
 
 
+SYNTH_TRANSFORM_ORDER = "letterbox_then_content_scale_uint8_round"
+
+
+def apply_content_brightness_scale(arr_u8: torch.Tensor, scale: float, content_box: tuple[int, int, int, int]) -> torch.Tensor:
+    """Canonical synthetic brightness transform on letterboxed uint8 tensor (..., 3, R, R).
+
+    Scales only the unpadded image content region [y0:y1, x0:x1] with uint8 rounding while leaving
+    letterbox padding unchanged. Used identically for calibration, evaluation, and Pre-NMS.
+    """
+    out = arr_u8.to(torch.float32)
+    if abs(float(scale) - 1.0) > 1e-6:
+        y0, y1, x0, x1 = content_box
+        sub = out[..., :, y0:y1, x0:x1]
+        out[..., :, y0:y1, x0:x1] = torch.clamp(torch.round(sub * float(scale)), 0.0, 255.0).to(torch.uint8).to(torch.float32)
+    return out / 255.0
+
+
 class ScaledContentViewDataset(Dataset):
     """Zero-copy photometric view wrapping a cached uint8 Dataset (scales only unpadded content region, saves >12 GB RAM at R=640)."""
     def __init__(self, base_ds: CachedTensorViewDataset, brightness_scale: float, y0: int, y1: int, x0: int, x1: int):
         self.base_ds = base_ds
         self.scale = float(brightness_scale)
-        self.y0, self.y1, self.x0, self.x1 = int(y0), int(y1), int(x0), int(x1)
+        self.content_box = (int(y0), int(y1), int(x0), int(x1))
 
     def __len__(self):
         return len(self.base_ds)
 
     def __getitem__(self, idx):
         r = self.base_ds.rows[idx]
-        arr = self.base_ds.arr[idx].to(torch.float32)
-        if abs(self.scale - 1.0) > 1e-6:
-            arr[:, self.y0:self.y1, self.x0:self.x1] = torch.clamp(
-                arr[:, self.y0:self.y1, self.x0:self.x1] * self.scale, 0.0, 255.0
-            ).to(torch.uint8).to(torch.float32)
-        img = arr / 255.0
+        img = apply_content_brightness_scale(self.base_ds.arr[idx], self.scale, self.content_box)
         return {"img": img, "image_id": r["image_id"], "orig_hw": (int(float(r["height"])), int(float(r["width"])))}
 
 
@@ -133,9 +145,27 @@ def _build_view_pack(rows, condition_id, root, R, classes, annotation_loader,
 
 
 def _collect_calib_tensors(rows, root, condition_id, R, classes, annotation_loader,
-                           brightness_scale=1.0, workers=4):
+                           brightness_scale=1.0, workers=4, content_box=None):
+    if abs(float(brightness_scale) - 1.0) > 1e-6 and content_box is not None:
+        ds = CachedTensorViewDataset(rows, root, condition_id, R, brightness_scale=1.0, workers=max(4, workers))
+        return apply_content_brightness_scale(ds.arr, brightness_scale, content_box)
     ds = CachedTensorViewDataset(rows, root, condition_id, R, brightness_scale=brightness_scale, workers=max(4, workers))
     return ds.arr.to(torch.float32) / 255.0
+
+
+def _atomic_json_dump(obj: dict, path: str):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2)
+    os.replace(tmp, path)
+
+
+def _split_sha256(split_csv: str) -> str:
+    import csv
+    with open(split_csv, encoding="utf-8", newline="") as f:
+        pairs = sorted((r["image_id"], r["split"]) for r in csv.DictReader(f))
+    return hashlib.sha256("\n".join(f"{a}\t{b}" for a, b in pairs).encode()).hexdigest()
 
 
 def _select_n(rows, n, seed):
@@ -196,6 +226,8 @@ def main():
     ap.add_argument("--split_csv", default=None)
     ap.add_argument("--dataset_root", default=None)
     ap.add_argument("--annotation_jsonl", default=None)
+    ap.add_argument("--data-version", dest="data_version", default=None, help="expected data_version lock string")
+    ap.add_argument("--split-sha256", dest="split_sha256", default=None, help="expected split_csv SHA-256 lock")
     ap.add_argument("--main_calib_size", type=int, default=32)
     ap.add_argument("--sens_calib_sizes", default="8,32,128")
     ap.add_argument("--seed", type=int, default=20261218)
@@ -227,6 +259,19 @@ def main():
     classes = ds_cfg["classes"]
     ann_loader = ds_cfg["annotation_loader"]
     root = ds_cfg["dataset_root"]
+
+    # Enforce data version & split SHA-256 lock consistency between CLI, split_csv, and training checkpoint
+    split_sha_actual = _split_sha256(ds_cfg["split_csv"])
+    ck_split_sha = ck_args.get("split_sha256")
+    ck_data_ver = ck_args.get("data_version")
+    if args.split_sha256 and split_sha_actual != args.split_sha256:
+        raise ValueError(f"split_csv SHA-256 mismatch: got {split_sha_actual}, expected {args.split_sha256}")
+    if ck_split_sha and split_sha_actual != ck_split_sha:
+        raise ValueError(f"split_csv SHA-256 mismatch vs checkpoint: got {split_sha_actual}, ckpt={ck_split_sha}")
+    if args.data_version and ck_data_ver and args.data_version != ck_data_ver:
+        raise ValueError(f"data_version mismatch vs checkpoint: cli={args.data_version}, ckpt={ck_data_ver}")
+    if args.limit_eval > 0:
+        print(f"[WARNING] Running DEBUG subset mode: limit_eval={args.limit_eval} (will be flagged is_debug_subset=True)", flush=True)
 
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
     model = build_model(len(classes), ck_args.get("model_yaml", "yolo11n.yaml")).to(device)
@@ -280,12 +325,12 @@ def main():
     early_bn_names = [n for n, _ in bns if BN.is_early(n)]
     single_layers = ["model.0.bn", "model.1.bn", "model.2.cv1.bn"]
 
-    # Main calibration pool (N = main_calib_size)
+    # Main calibration pool (N = main_calib_size), using identical canonical transform order as eval views
     cal_night_main = _select_n(rows_cal_night, args.main_calib_size, args.seed)
     cal_day_main = _select_n(rows_cal_day, args.main_calib_size, args.seed)
     x_night_main = _collect_calib_tensors(cal_night_main, root, cond, R, classes, ann_loader, 1.0, args.workers)
-    x_synth055_main = _collect_calib_tensors(cal_day_main, root, cond, R, classes, ann_loader, args.synth_fixed_scale, args.workers)
-    x_synthunlab_main = _collect_calib_tensors(cal_day_main, root, cond, R, classes, ann_loader, gamma_unlabeled, args.workers)
+    x_synth055_main = _collect_calib_tensors(cal_day_main, root, cond, R, classes, ann_loader, args.synth_fixed_scale, args.workers, content_box=cbox)
+    x_synthunlab_main = _collect_calib_tensors(cal_day_main, root, cond, R, classes, ann_loader, gamma_unlabeled, args.workers, content_box=cbox)
 
     # Single-pass multi-hook stats for independent single layers
     model.load_state_dict(base_state)
@@ -330,11 +375,51 @@ def main():
         "night_all_exact_adabn", "synth055_single_model1", "synthunlab_single_model1",
     }
 
+    # Atomic incremental checkpoint sidecar for fine-grained resume after OOM/interruption
+    partial_path = args.out + ".partial.json"
+    run_sig = {
+        "run": os.path.abspath(run_dir),
+        "split_sha256": split_sha_actual,
+        "R": R,
+        "seed_calib": args.seed,
+        "main_calib_size": args.main_calib_size,
+        "synth_fixed_scale": args.synth_fixed_scale,
+        "synth_transform_order": SYNTH_TRANSFORM_ORDER,
+        "limit_eval": int(args.limit_eval),
+    }
     main_results = {}
+    sens_results = {}
+    prenms_out = {}
+    if os.path.exists(partial_path):
+        try:
+            prev = json.load(open(partial_path, encoding="utf-8"))
+            if prev.get("signature") == run_sig:
+                main_results = prev.get("main_results", {}) or {}
+                sens_results = prev.get("calib_size_sensitivity", {}) or {}
+                prenms_out = prev.get("prenms_summary", {}) or {}
+                print(f"[resume] Loaded partial checkpoint: main={len(main_results)}/{len(interventions)} sens={len(sens_results)} prenms={len(prenms_out)}", flush=True)
+        except Exception as exc:
+            print(f"[resume] Ignoring unreadable partial checkpoint ({exc})", flush=True)
+
+    def _save_partial():
+        _atomic_json_dump({
+            "signature": run_sig,
+            "main_results": main_results,
+            "calib_size_sensitivity": sens_results,
+            "prenms_summary": prenms_out,
+        }, partial_path)
+
     for name, lstats, alpha in interventions:
+        if name in main_results and all(v in main_results[name] for v in views):
+            print(f"[eval] {name:32s} id={main_results[name]['id_test']['AP50_95_macro_supported']*100:.2f} "
+                  f"s055={main_results[name]['id_test_synth_dark_055']['AP50_95_macro_supported']*100:.2f} "
+                  f"night={main_results[name]['venue_night']['AP50_95_macro_supported']*100:.2f} [cached]", flush=True)
+            continue
         _apply_single_or_interp(model, base_state, lstats, alpha)
-        main_results[name] = {}
+        main_results.setdefault(name, {})
         for vname, pack in views.items():
+            if vname in main_results[name]:
+                continue
             sp_path = None
             if args.save_preds_dir and name in save_preds_names and vname in ("id_test", "venue_night", "id_test_synth_dark_055"):
                 sp_path = os.path.join(args.save_preds_dir, f"{name}__{vname}.json")
@@ -353,12 +438,12 @@ def main():
                         fout.write(buf)
                 os.remove(sp_path)
             main_results[name][vname] = _summarize_metrics(m, supported_classes)
+            _save_partial()
         print(f"[eval] {name:32s} id={main_results[name]['id_test']['AP50_95_macro_supported']*100:.2f} "
               f"s055={main_results[name]['id_test_synth_dark_055']['AP50_95_macro_supported']*100:.2f} "
               f"night={main_results[name]['venue_night']['AP50_95_macro_supported']*100:.2f}", flush=True)
 
     # Calibration size sensitivity N in {8, 32, 128} on night single-layer & interp a=0.50
-    sens_results = {}
     main_equiv = {
         "model1_a100": "night_single_model1",
         "model1_a050": "night_interp_model1_a050",
@@ -366,59 +451,88 @@ def main():
         "model2_cv1_a050": "night_interp_model2_cv1_a050",
     }
     for n_sz in [int(x) for x in args.sens_calib_sizes.split(",") if x.strip()]:
+        n_key = str(n_sz)
         if n_sz == args.main_calib_size:
-            sens_results[str(n_sz)] = {
+            sens_results[n_key] = {
                 tag: {vname: main_results[mkey][vname] for vname in ("id_test", "venue_night")}
                 for tag, mkey in main_equiv.items()
             }
+            _save_partial()
             print(f"[sens] N={n_sz} reused exact main_results", flush=True)
+            continue
+        if n_key in sens_results and all(t in sens_results[n_key] and all(v in sens_results[n_key][t] for v in ("id_test", "venue_night")) for t in main_equiv):
+            print(f"[sens] N={n_sz} [cached]", flush=True)
             continue
         cal_sub = _select_n(rows_cal_night, n_sz, args.seed)
         x_sub = _collect_calib_tensors(cal_sub, root, cond, R, classes, ann_loader, 1.0, args.workers)
         model.load_state_dict(base_state)
         st_sub = exact_stats_multi_layer_single_pass(model, x_sub, device, single_layers, args.batch_size)
-        sens_results[str(n_sz)] = {}
+        sens_results.setdefault(n_key, {})
         for tag, ln, alpha in [
             ("model1_a100", "model.1.bn", 1.0),
             ("model1_a050", "model.1.bn", 0.5),
             ("model2_cv1_a100", "model.2.cv1.bn", 1.0),
             ("model2_cv1_a050", "model.2.cv1.bn", 0.5),
         ]:
+            sens_results[n_key].setdefault(tag, {})
+            if all(v in sens_results[n_key][tag] for v in ("id_test", "venue_night")):
+                continue
             _apply_single_or_interp(model, base_state, {ln: st_sub[ln]}, alpha)
-            sens_results[str(n_sz)][tag] = {}
             for vname in ("id_test", "venue_night"):
+                if vname in sens_results[n_key][tag]:
+                    continue
                 m = predict_and_eval(
                     model, rows_id if vname == "id_test" else rows_night,
                     cond, root, device, batch_size=args.batch_size, workers=args.workers,
                     R=R, seed=seed_train, split=vname, ckpt_path=ck_path,
                     eval_pack=views[vname], classes=classes,
                 )
-                sens_results[str(n_sz)][tag][vname] = _summarize_metrics(m, supported_classes)
+                sens_results[n_key][tag][vname] = _summarize_metrics(m, supported_classes)
+                _save_partial()
         print(f"[sens] N={n_sz} done", flush=True)
 
-    # Free cached eval view tensors before spawning Pre-NMS DataLoader workers
-    del views, id_pack
-    gc.collect()
-
-    # Pre-NMS diagnostics before & after model.1.bn / model.2.cv1.bn
-    prenms_out = {}
+    # Pre-NMS diagnostics before & after model.1.bn / model.2.cv1.bn across id_test, id_test_synth_dark_055, and venue_night
+    # Reuses existing in-RAM zero-copy view datasets directly (no JPEG re-decode, no Windows DataLoader worker crash, exact transform match)
     if not args.skip_prenms:
+        prenms_views = [
+            ("id_test", rows_id, views["id_test"]["ds"]),
+            ("id_test_synth_dark_055", rows_id, views["id_test_synth_dark_055"]["ds"]),
+            ("venue_night", rows_night, views["venue_night"]["ds"]),
+        ]
         for tag, lstats, alpha in [
             ("baseline", {}, 0.0),
             ("night_single_model1", {"model.1.bn": st_night_single["model.1.bn"]}, 1.0),
             ("night_single_model2_cv1", {"model.2.cv1.bn": st_night_single["model.2.cv1.bn"]}, 1.0),
         ]:
+            prenms_out.setdefault(tag, {})
+            if all(sp in prenms_out[tag] for sp, _, _ in prenms_views):
+                print(f"[prenms] {tag} [cached]", flush=True)
+                continue
             _apply_single_or_interp(model, base_state, lstats, alpha)
-            prenms_out[tag] = {}
-            for sp_name, sp_rows in [("id_test", rows_id), ("venue_night", rows_night)]:
+            for sp_name, sp_rows, sp_ds in prenms_views:
+                if sp_name in prenms_out[tag]:
+                    continue
                 recs_pn = PN.run(model, sp_rows, sp_name, cond, R, device,
-                                 batch_size=args.batch_size, workers=args.workers,
-                                 model_name=tag, classes=classes, dataset_root=root, annotation_loader=ann_loader)
+                                 batch_size=args.batch_size, workers=0,
+                                 model_name=tag, classes=classes, dataset_root=root,
+                                 annotation_loader=ann_loader, dataset_override=sp_ds)
                 prenms_out[tag][sp_name] = PN.summarize(recs_pn, classes=classes).get(sp_name, {})
+                _save_partial()
+            print(f"[prenms] {tag} done", flush=True)
+
+    del views, id_pack
+    gc.collect()
 
     payload = {
         "run": args.run,
         "dataset": args.dataset,
+        "data_version_cli": args.data_version,
+        "data_version_ckpt": ck_data_ver,
+        "split_sha256_actual": split_sha_actual,
+        "split_sha256_ckpt": ck_split_sha,
+        "is_debug_subset": bool(args.limit_eval > 0),
+        "limit_eval": int(args.limit_eval),
+        "synth_transform_order": SYNTH_TRANSFORM_ORDER,
         "R": R,
         "condition": cond,
         "seed_train": seed_train,
@@ -436,9 +550,9 @@ def main():
         "prenms_summary": prenms_out,
         "elapsed_sec": round(time.time() - t0, 2),
     }
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
+    _atomic_json_dump(payload, args.out)
+    if os.path.exists(partial_path):
+        os.remove(partial_path)
     print(f"DONE bdd100k_eval_suite in {payload['elapsed_sec']}s -> {args.out}", flush=True)
 
 

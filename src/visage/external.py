@@ -129,7 +129,7 @@ def resolve_dataset(
             "annotation_jsonl": ann,
             "annotation_loader": JsonlAnnotationLoader(ann),
             "data_version_json": os.path.join(root_dir, "deliverables", "bdd100k_data_version.json"),
-            "default_eval_splits": "val,id_test,venue_night",
+            "default_eval_splits": "val",
             "default_domain_splits": ["val", "calib_night"],
         }
     raise ValueError(f"unsupported dataset {dataset!r}; expected one of {SUPPORTED_DATASETS}")

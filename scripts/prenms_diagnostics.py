@@ -96,13 +96,14 @@ def _local_photo_stats(arr, box, condition):
 
 
 @torch.no_grad()
-def run(model, rows, split, condition, R, device, batch_size=64, workers=4, model_name="model", classes=None, dataset_root=None, annotation_loader=None):
+def run(model, rows, split, condition, R, device, batch_size=64, workers=4, model_name="model", classes=None, dataset_root=None, annotation_loader=None, dataset_override=None):
     from visage import data as DD
     classes = list(classes) if classes is not None else list(CLASSES)
     class_to_id = {c: i for i, c in enumerate(classes)}
     dataset_root = dataset_root or ROOT_DATA
-    ds = DD.VisageDataset(rows, dataset_root, condition, train=False, R=R, classes=classes, annotation_loader=annotation_loader)
-    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=workers, collate_fn=DD.collate_eval, pin_memory=False)
+    ds = dataset_override if dataset_override is not None else DD.VisageDataset(rows, dataset_root, condition, train=False, R=R, classes=classes, annotation_loader=annotation_loader)
+    nw = 0 if dataset_override is not None else workers
+    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=nw, collate_fn=DD.collate_eval, pin_memory=False)
     imgs_gt, gts = ground_truth_for(rows, condition, dataset_root, R=R, classes=classes, annotation_loader=annotation_loader)
     gt_by_id = {}
     for g in gts:

@@ -151,3 +151,30 @@ def test_single_pass_multi_hook_matches_per_layer():
         m_got, v_got = multi[ln]
         assert torch.allclose(m_ref, m_got, atol=1e-5, rtol=1e-5)
         assert torch.allclose(v_ref, v_got, atol=1e-5, rtol=1e-5)
+
+
+def test_bdd100k_blind_default_and_canonical_synth_scale():
+    from bdd100k_eval_suite import apply_content_brightness_scale, ScaledContentViewDataset
+
+    cfg = X.resolve_dataset("bdd100k", ROOT)
+    assert cfg["default_eval_splits"] == "val", "BDD100K training must default to val-only to prevent accidental unblinding"
+
+    # Verify canonical content brightness scaling preserves letterbox padding (114/255) and matches ScaledContentViewDataset bit-for-bit
+    arr = torch.full((2, 3, 320, 320), 114, dtype=torch.uint8)
+    arr[:, :, 70:250, 0:320] = 200
+    cbox = (70, 250, 0, 320)
+    scaled_batch = apply_content_brightness_scale(arr, 0.55, cbox)
+    assert torch.allclose(scaled_batch[:, :, :70, :], torch.tensor(114.0 / 255.0))
+    assert torch.allclose(scaled_batch[:, :, 250:, :], torch.tensor(114.0 / 255.0))
+    assert torch.allclose(scaled_batch[:, :, 70:250, :], torch.tensor(110.0 / 255.0))
+
+    class _DummyBase:
+        def __init__(self, t):
+            self.arr = t
+            self.rows = [{"image_id": f"im{i}", "height": 720, "width": 1280} for i in range(t.shape[0])]
+        def __len__(self):
+            return self.arr.shape[0]
+
+    ds = ScaledContentViewDataset(_DummyBase(arr), 0.55, *cbox)
+    assert torch.equal(ds[0]["img"], scaled_batch[0])
+    assert torch.equal(ds[1]["img"], scaled_batch[1])

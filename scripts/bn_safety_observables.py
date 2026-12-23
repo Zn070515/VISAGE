@@ -272,12 +272,18 @@ def main():
     stab = subset_stability(model, x_tgt, device, probe_layers,
                             subset_size=args.subset_size, n_draws=args.n_draws, seed=args.seed)
 
-    # Prediction consistency under single-layer calibration (using subset_size draw)
+    # Prediction consistency under single-layer calibration (strictly disjoint held-out eval subset)
     rng = np.random.default_rng(args.seed)
     k_cal = min(args.subset_size, x_tgt.shape[0])
     cal_idx = sorted(rng.choice(x_tgt.shape[0], size=k_cal, replace=False).tolist())
+    cal_set = set(cal_idx)
+    eval_idx = [i for i in range(x_tgt.shape[0]) if i not in cal_set]
+    disjoint_eval = len(eval_idx) > 0
+    if not disjoint_eval:
+        eval_idx = list(range(x_tgt.shape[0]))
+    x_tgt_eval = x_tgt[eval_idx]
     single_stats = exact_stats_multi_layer_single_pass(model, x_tgt[cal_idx], device, probe_layers)
-    base_dets = _raw_nms_dets(model, x_tgt, device, nc=len(ds_cfg["classes"]))
+    base_dets = _raw_nms_dets(model, x_tgt_eval, device, nc=len(ds_cfg["classes"]))
 
     val_pack = None
     src_base_ap = None
@@ -296,7 +302,7 @@ def main():
         with torch.no_grad():
             mod.running_mean.copy_(m_cal.to(mod.running_mean.device))
             mod.running_var.copy_(v_cal.to(mod.running_var.device))
-        cal_dets = _raw_nms_dets(model, x_tgt, device, nc=len(ds_cfg["classes"]))
+        cal_dets = _raw_nms_dets(model, x_tgt_eval, device, nc=len(ds_cfg["classes"]))
         pred_consistency[ln] = compare_unlabeled_predictions(base_dets, cal_dets)
         if args.eval_source_retention and val_pack is not None:
             ap_cal = predict_and_eval(model, src_rows_all, cond, ds_cfg["dataset_root"], device,
@@ -323,6 +329,9 @@ def main():
         "target_split": args.target_split,
         "n_source_imgs": len(src_rows),
         "n_target_imgs": len(tgt_rows),
+        "n_calib_imgs": len(cal_idx),
+        "n_pred_consistency_eval_imgs": len(eval_idx),
+        "pred_consistency_disjoint_from_calib": disjoint_eval,
         "source_image_ids_sha256": hashlib.sha256("\n".join(sorted(r["image_id"] for r in src_rows)).encode()).hexdigest(),
         "target_image_ids_sha256": hashlib.sha256("\n".join(sorted(r["image_id"] for r in tgt_rows)).encode()).hexdigest(),
         "input_luma_mean_source": src_luma_content,

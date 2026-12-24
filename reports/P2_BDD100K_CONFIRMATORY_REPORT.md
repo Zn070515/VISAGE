@@ -49,7 +49,7 @@ Full provenance and SHA-256 verification are archived in `reports/P2_BDD100K_PHA
   - Isolated official `val` test splits: `id_test` (day, 5,258 imgs, 3,451 groups, 105,388 boxes) and `venue_night` (night, 3,929 imgs, 2,349 groups, 64,951 boxes). Official `train` vs official `val` shares 1 prefix (`fe189115`), disclosed transparently.
 - **Metric denominator audit (10-class vs 9-class supported)**:
   - The 10th class `train` has only 30 boxes in `train`, 7 in `val`, 8 in `id_test`, and 6 in `venue_night` (`AP = 0.00%` across all models). Hence `10-class macro AP50:95 = 0.9 × 9-class supported (n_gt ≥ 30) macro AP50:95`. Both metrics are reported throughout.
-- **Canonical synthetic dark transform**: `letterbox_then_content_scale_uint8_round` (exact symmetric letterbox `1280×720 → 640×360` with `140 px` top/bottom gray-114 padding, content-only multiplicative scaling with `uint8` rounding; bit-identical across calibration, evaluation, and Pre-NMS, verified by unit test). Unlabeled night/day luminance ratio on `calib_night` / `calib_day` content pixels is `gamma_unlabeled = 0.3022`.
+- **Canonical synthetic dark transform**: `letterbox_then_content_scale_uint8_round` (exact symmetric letterbox `1280×720 → 640×360` with `140 px` top/bottom gray-128 padding, content-only multiplicative scaling with `uint8` rounding; bit-identical across calibration, evaluation, and Pre-NMS, verified by unit test). Unlabeled night/day luminance ratio on `calib_night` / `calib_day` content pixels is `gamma_unlabeled = 0.3022`.
 
 ---
 

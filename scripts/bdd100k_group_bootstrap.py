@@ -144,9 +144,6 @@ def _extract_per_image_matches(args_tuple):
     return key, per_cat, ref_sup9, err
 
 
-_BITS10 = (1 << np.arange(10, dtype=np.uint16))[:, None]
-
-
 def _compute_sup9_ap_from_weights(per_cat: dict, img_counts: np.ndarray, sup_cat_ids: list[int]) -> float:
     """Exact COCOeval.accumulate() over 9 supported classes using pre-sorted detection arrays (zero per-rep sorting)."""
     aps = []

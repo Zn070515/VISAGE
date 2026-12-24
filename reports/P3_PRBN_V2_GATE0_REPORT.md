@@ -19,7 +19,7 @@
 Gate 0 was designed with explicit falsification controls (`ctrl_matched_norm_scalar`, `ctrl_random_subspace_3draw`, `ctrl_orth_complement`) so reality could prune unsubstantiated claims before scaling to multi-seed sweeps. The empirical outcome is crisp and scientifically valuable:
 
 1. **Photometric linear response ($A$) is remarkably low-rank, stable, and physically accurate across all 3 benchmarks (H1 strongly confirmed)**: Split-half principal angles are `0.71°–4.92°` on BDD100K and `2.76°–13.97°` on TiROD/AntMoving; out-of-sample large darkening (`×0.55`, `gamma=1.4`) lies `90.5%–98.5%` inside $\mathrm{col}(A)$. Removing collinear `contrast/gamma` axes to form the **3-axis physical basis `[log_exposure, wb_rb, wb_gm]`** cuts condition numbers **8–17×** (`21.4 → 2.08` on AntMoving, `28.0 → 3.55` on BDD100K, `70.9 → 4.22` on TiROD).
-2. **Intrinsic Partial Non-Identifiability Discovered Even After Strict Luminance Matching (H2/H3 confirmed + core theoretical insight)**: Even when $B$ is strictly luminance-matched (`max_|Δluma| ≤ 1.05%`), `A` and `B` still share small principal angles (`14.1°–25.5°` for 5-axis; `18.8°–43.8°` for 3-axis), and on **pure synthetic darkening (`id_test_synth_dark_055`, zero semantic shift)**, $B_{\text{luma-matched}}$ still explains **`R² = 0.807–0.852`** of the BN drift! Early BN moments `(μ, log v)` are intrinsically partially non-identifiable between global exposure attenuation and constant-luminance scene-contrast/texture shifts — explaining why unregularized oblique inversion explodes (`H4`, RMSE `2.1–3.1×` worse than regularized oblique) and why aggressive deconfounding sacrifices genuine photometric signal.
+2. **Intrinsic Partial Non-Identifiability Discovered Even After Strict Luminance Matching (H2/H3 confirmed + core theoretical insight)**: Even when $B$ is strictly luminance-matched (`max_|Δluma| ≤ 1.05%`), `A` and `B` still share small principal angles (`14.1°–25.5°` for 5-axis; `18.8°–43.8°` for 3-axis), and on **pure synthetic darkening (`id_test_synth_dark_055`, zero semantic shift)**, $B_{\text{luma-matched}}$ still explains **`R² = 0.807–0.852`** of the BN drift! Early BN moments `(μ, log v)` are intrinsically partially non-identifiable between global exposure attenuation and constant-luminance scene-contrast/texture shifts — explaining why unregularized oblique inversion explodes (`H4`, mean L2 parameter error `2.1–3.1×` worse than regularized oblique) and why aggressive deconfounding sacrifices genuine photometric signal.
 3. **Leave-One-Layer-Out (LOLO) Cross-Layer Consistency Emerges as a Sharp, Label-Free Photometric-Fidelity Diagnostic (H5 breakthrough)**:
    - Pure synthetic darkening (`BDD100K synth_055`): `LOLO cos = +0.960 to +0.990`.
    - Clean photometric real venue (`AntMoving venue`): `LOLO cos = +0.867 to +0.889`.
@@ -31,7 +31,7 @@ Gate 0 was designed with explicit falsification controls (`ctrl_matched_norm_sca
 5. **Honest Single-Layer Falsification Boundary (H6 & H7)**:
    - PR-BN v2 **decisively defeats random rank-5 subspaces (`13/14` cells)** and **orthogonal complements `(I - P_A) d`** (which are strongly destructive on photometric-gain regimes: `-5.04 pp` AntMoving `m1`, `-4.20 pp` TiROD `v_low m1`, `-0.21 pp` BDD100K `synth_055 m1`).
    - Against the hardest control (**exact matched-norm scalar interpolation**), PR-BN v2 wins clearly on **`AntMoving m1`** (`+7.31` vs `+5.55 / +5.72 pp`, **`+1.59 to +1.76 pp`**), **`TiROD v_low m1`** (`+2.69` vs `+2.08 pp`, **`+0.61 pp`**), and **`BDD100K none venue_night m2`** (`-0.02` vs `-0.18 / -0.19 pp` with half the source loss), while **tying or trailing** on `AntMoving m2` (`+4.93` vs `+6.16 pp`, where `(I-P_A)d` itself is `+2.63 pp`), `TiROD v_high` (where safety comes primarily from automatic norm shrinkage `α_eq ≈ 0.20–0.28`), and `BDD100K venue_night m1` (`+0.09` vs `+0.06 pp`).
-   - Under fair scale-invariant regularization (`lam_rel = 0.05`), **Fisher–Rao vs Euclidean vs z-score (H7)** perform nearly identically in controlled parameter recovery (`±0.01–0.02` RMSE), though Fisher–Rao remains cleaner dimensionlessly and outperforms Euclidean at `λ = 0` on AntMoving (`0.227` vs `0.316`).
+   - Under fair scale-invariant regularization (`lam_rel = 0.05`), **Fisher–Rao vs Euclidean vs z-score (H7)** perform nearly identically in controlled parameter recovery (`±0.01–0.02` mean L2 error), though Fisher–Rao remains cleaner dimensionlessly and outperforms Euclidean at `λ = 0` on AntMoving (`0.227` vs `0.316`).
 
 ---
 
@@ -48,7 +48,9 @@ Gate 0 was designed with explicit falsification controls (`ctrl_matched_norm_sca
 
 ---
 
-## 3. H4, H5 & H7: Scale-Invariant Controlled Confounded Recovery RMSE (`N = 32` Held-Out Source Subsets)
+## 3. H4, H5 & H7: Scale-Invariant Controlled Confounded Recovery — Mean L2 Parameter Error (`N = 32` Held-Out Source Subsets)
+
+*(Metric definition: each replicate's parameter error is the Euclidean norm $\lVert\hat u - u_{\text{true}}\rVert_2$; the table reports the mean ± SD of this norm across replicates — i.e. **mean L2 parameter error**, not root-mean-square error. In the archived `gate0_results.json` this quantity is stored under the legacy keys `rmse_mean` / `rmse_sd`; the script now emits `mean_l2_error` / `l2_error_sd`.)*
 
 All methods evaluated on identical confounded held-out source subsets (`dense`, `sparse`, `random 32`) perturbed with known ground-truth $u_{\text{true}}$ under scale-invariant relative regularization $\lambda_{\text{eff}} = \lambda_{\text{rel}} \cdot \mathrm{tr}(G)/p$.
 
@@ -65,9 +67,9 @@ All methods evaluated on identical confounded held-out source subsets (`dense`, 
 | `single_model.2.cv1.bn_fisher_obl_lrel05` (H5 single) | `0.223 ± 0.110` | `0.300 ± 0.073` | `0.289 ± 0.106` | `0.362 ± 0.065` |
 
 **Key empirical takeaways**:
-- **H4 strongly confirmed**: Relative Tikhonov regularization cuts oblique RMSE by **2.1–3.1×** on TiROD and BDD100K (where unregularized oblique is worse than OLS!).
+- **H4 strongly confirmed**: Relative Tikhonov regularization cuts oblique mean L2 parameter error by **2.1–3.1×** on TiROD and BDD100K (where unregularized oblique is worse than OLS!).
 - **H5 nuanced**: Joint 3-layer beats `model.1.bn` and `model.2.cv1.bn` on all 4 models and beats `model.0.bn` on AntMoving, while pixel-adjacent `model.0.bn` is already highly informative for controlled pure-photometric recovery on `R=640`.
-- **H7 honestly calibrated**: After fixing scale-invariant $\lambda_{\text{rel}}$, Fisher–Rao, z-score, and Euclidean achieve nearly identical RMSE (`±0.01–0.02`); Fisher–Rao's advantage is dimensionless elegance and stronger $\lambda=0$ conditioning on AntMoving (`0.227` vs `0.316`), not a large universal RMSE jump.
+- **H7 honestly calibrated**: After fixing scale-invariant $\lambda_{\text{rel}}$, Fisher–Rao, z-score, and Euclidean achieve nearly identical mean L2 error (`±0.01–0.02`); Fisher–Rao's advantage is dimensionless elegance and stronger $\lambda=0$ conditioning on AntMoving (`0.227` vs `0.316`), not a large universal error jump.
 
 ---
 

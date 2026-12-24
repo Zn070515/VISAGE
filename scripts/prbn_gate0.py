@@ -452,6 +452,12 @@ def _eval_compact_worker(args_tuple):
     out = {
         "AP50_95_macro": round(float(np.mean(ap_valid)) * 100.0, 4) if ap_valid else 0.0,
         "AP50_macro": round(float(np.mean(ap50_valid)) * 100.0, 4) if ap50_valid else 0.0,
+        "per_class_ap50_95_pct": {
+            c: (None if math.isnan(ap_per_cls[c]) else round(float(ap_per_cls[c]) * 100.0, 4)) for c in classes
+        },
+        "per_class_ap50_pct": {
+            c: (None if math.isnan(ap50_per_cls[c]) else round(float(ap50_per_cls[c]) * 100.0, 4)) for c in classes
+        },
     }
     if dataset_name == "bdd100k":
         sup = float(np.mean([ap_per_cls[c] for c in BDD_SUP9])) * 100.0
@@ -710,7 +716,9 @@ def run_domain_gate0(domain_tag: str, run_dir: str, dataset_name: str, target_sp
                         uh_l = _solve_inversion(Al, layer_QB[ln], dl, use_oblique=True, lam_rel=0.05)
                         rec_errors[f"single_{ln}_fisher_obl_lrel05"].append(float(np.linalg.norm(uh_l - u_tr)))
 
-    recovery_summary = {k: {"rmse_mean": round(float(np.mean(v)), 4), "rmse_sd": round(float(np.std(v, ddof=1)), 4)}
+    # NOTE: each `v` entry is the Euclidean (L2) norm ||u_hat - u_true|| of a single replicate,
+    # so this is the MEAN L2 PARAMETER ERROR (and its SD), not root-mean-square error (RMSE).
+    recovery_summary = {k: {"mean_l2_error": round(float(np.mean(v)), 4), "l2_error_sd": round(float(np.std(v, ddof=1)), 4)}
                         for k, v in rec_errors.items()}
 
     # --- Pre-cache source & ALL target evaluation views so COCO GT indexes are built ONCE per worker ---

@@ -46,7 +46,8 @@ K.~Jhawar, L.~Wang, When is test-time adaptation identifiable from unlabeled
 \bibitem{lee2024aetta}
 T.~Lee, S.~Chottananurak, T.~Gong, S.-J. Lee, {AETTA}: Label-free accuracy
   estimation for test-time adaptation, in: Proceedings of the IEEE/CVF
-  Conference on Computer Vision and Pattern Recognition (CVPR), 2024.
+  Conference on Computer Vision and Pattern Recognition (CVPR), 2024, pp.
+  28643--28652.
 \newblock \href {https://doi.org/10.1109/CVPR52733.2024.02706}
   {\path{doi:10.1109/CVPR52733.2024.02706}}.
 
@@ -67,6 +68,12 @@ S.~Cao, J.~Zheng, Y.~Liu, B.~Zhao, Z.~Yuan, W.~Li, R.~Dong, H.~Fu, Continual
   randomized restoration, Expert Systems with Applications (2026).
 \newblock \href {https://doi.org/10.1016/j.eswa.2026.133055}
   {\path{doi:10.1016/j.eswa.2026.133055}}.
+
+\bibitem{zhang2025dynamic}
+S.~Zhang, L.~Zhang, Z.~Liu, Test-time adaptation for object detection via
+  dynamic dual teaching, Image and Vision Computing 163 (2025) 105740.
+\newblock \href {https://doi.org/10.1016/j.imavis.2025.105740}
+  {\path{doi:10.1016/j.imavis.2025.105740}}.
 
 \bibitem{pasti2026tirod}
 F.~Pasti, R.~De~Monte, D.~Dalle~Pezze, G.~A. Susto, N.~Bellotto, {TiROD}: Tiny
@@ -171,19 +178,15 @@ S.~Sinha, P.~Gehler, F.~Locatello, B.~Schiele, {TeST}: Test-time self-training
 \bibitem{ruan2024fully}
 X.~Ruan, W.~Tang, Fully test-time adaptation for object detection, in:
   Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
-  Recognition (CVPR) Workshops, 2024.
+  Recognition (CVPR) Workshops, 2024, pp. 1038--1047.
 
 \bibitem{wang2025sensitivity}
 K.~Wang, X.~Fu, X.~Lu, C.~Ge, C.~Cao, W.~Zhai, Z.-J. Zha, Efficient test-time
   adaptive object detection via sensitivity-guided pruning, in: Proceedings of
   the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR),
-  2025.
-
-\bibitem{zhang2025dynamic}
-S.~Zhang, L.~Zhang, Z.~Liu, Test-time adaptation for object detection via
-  dynamic dual teaching, Image and Vision Computing 163 (2025) 105740.
-\newblock \href {https://doi.org/10.1016/j.imavis.2025.105740}
-  {\path{doi:10.1016/j.imavis.2025.105740}}.
+  2025, pp. 10577--10586.
+\newblock \href {https://doi.org/10.1109/CVPR52734.2025.00989}
+  {\path{doi:10.1109/CVPR52734.2025.00989}}.
 
 \bibitem{liu2026stfar}
 N.~Liu, Y.~Chen, Y.~Su, H.~Zhang, L.~Cai, H.-C. Li, K.~Jia, T.~Li, X.~Xu, C.-S.
@@ -226,7 +229,8 @@ J.~Lee, D.~Jung, S.~Lee, J.~Park, J.~Shin, U.~Hwang, S.~Yoon, Entropy is not
 \bibitem{schirmer2025monitoring}
 M.~Schirmer, M.~Jazbec, C.~A. Naesseth, E.~Nalisnick, Monitoring risks in
   test-time adaptation, in: Advances in Neural Information Processing Systems
-  (NeurIPS), 2025.
+  (NeurIPS), Vol.~38, 2025.
+\newblock \href {http://arxiv.org/abs/2507.08721} {\path{arXiv:2507.08721}}.
 
 \bibitem{costa2015fisher}
 S.~I.~R. Costa, S.~A. Santos, J.~E. Strapasson, Fisher information distance: A

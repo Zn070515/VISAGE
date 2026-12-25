@@ -85,66 +85,45 @@ def draw_box(ax, x, y, w, h, title, body, fc, ec, title_color=C_DARK, fontsize=7
 
 
 def fig1_overview(manifest: dict):
-    fig, ax = plt.subplots(figsize=(10.5, 4.1))
+    fig, ax = plt.subplots(figsize=(10.5, 3.65))
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    ax.text(0.5, 0.96, "VISAGE Scientific Progression: When Should a Frozen Object Detector Adapt?",
-            ha="center", va="top", fontsize=11, fontweight="bold", color=C_DARK)
-    ax.text(0.5, 0.895, "Environmental change  ≠  Identifiability of internal drift  ≠  Effective task intervention  ≠  Obligation to adapt",
+    ax.text(0.5, 0.96, "Three-Question Scientific Architecture: When Should a Frozen Object Detector Adapt?",
+            ha="center", va="top", fontsize=10.8, fontweight="bold", color=C_DARK)
+    ax.text(0.5, 0.885, "Core thesis:  Shift identifiability   ≠   Normalization repairability   ≠   Downstream detection utility",
             ha="center", va="top", fontsize=8.3, style="italic", color=C_GRAY)
 
-    # Top motivation strip (sampling null result — explicitly framed as motivation, not primary contribution)
-    mot = FancyBboxPatch((0.03, 0.72), 0.94, 0.12, boxstyle="round,pad=0.01,rounding_size=0.02",
-                         facecolor="#F4F6F8", edgecolor="#B0B8C1", linewidth=1.0, linestyle="--")
-    ax.add_patch(mot)
-    ax.text(0.5, 0.78, "Introductory Motivation (Sec. 4.1): Input luma/chroma sampling allocation does not reliably rescue OOD collapse\n"
-            "(Reversal 1: Information dependence in-domain ≠ cross-domain generalization utility)",
-            ha="center", va="center", fontsize=7.8, color="#334155")
+    draw_box(ax, 0.025, 0.14, 0.29, 0.65,
+             "Q1: Representation (Sec. 4)\nWhy category-specific OOD collapse?",
+             "• Chroma-budget reallocation:\n  no reliable gain (10 seeds)\n"
+             "• Local chromatic shortcuts\n  (bg_gray: −92% bear_white AP)\n"
+             "• Pre-NMS dual failure regimes:\n  localization vs. score suppression\n"
+             "• Early BN lifts raw scores yet\n  triggers source & external harm",
+             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=7.2)
 
-    # Three main pillars
-    draw_box(ax, 0.03, 0.13, 0.28, 0.51,
-             "Layer 1: Failure Anatomy\n(Section 4)",
-             "• Local chromatic context reliance\n"
-             "• Pre-NMS dual failure:\n  localization collapse vs.\n  class-score suppression\n"
-             "• Early BN modulates raw head\n  but causes source loss &\n  external negative transfer",
-             "#EBF5FB", C_BLUE, title_color="#004C7A")
+    draw_box(ax, 0.355, 0.14, 0.29, 0.65,
+             "Q2: Intervention (Sec. 5)\nWhy drift ID ≠ effective control?",
+             "• Fisher-weighted early BN geometry\n"
+             "• Photometric A & luminance-\n  matched nuisance B overlap\n  (θ_min = 14.1°–25.5°)\n"
+             "• Counterexample: oblique beats\n  orthogonal in 6/7 AP regimes\n  despite higher 5-ax L2 error\n"
+             "• 4 structured operators fail to\n  beat uniform scalar shrinkage",
+             "#FEF5E7", C_ORANGE, title_color="#8C5B00", fontsize=7.2)
 
-    draw_box(ax, 0.36, 0.13, 0.28, 0.51,
-             "Layer 2: Identifiability vs.\nControl Limits (Section 5)",
-             "• Fisher-weighted early BN drift\n"
-             "• Photometric A & luminance-\n  matched nuisance B overlap\n"
-             "• Oblique vs. orthogonal:\n  lower L2 error ≠ better AP\n"
-             "• 4 structured operators fail\n  to dominate scalar shrinkage",
-             "#FEF5E7", C_ORANGE, title_color="#8C5B00")
+    draw_box(ax, 0.685, 0.14, 0.29, 0.65,
+             "Q3: Decision (Secs. 6–7)\nWhen to adapt vs. abstain?",
+             "• Pivot from complex actuators\n  to risk-sensitive selection\n"
+             "• POFA-v1: physical gating +\n  output feedback + explicit keep\n"
+             "• Multi-objective trade-off across\n  62 correlated instances:\n  0/62 target regressions, −74.9%\n  BDD source loss vs. phys-only,\n  quantified coverage & cost",
+             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=7.2)
 
-    draw_box(ax, 0.69, 0.13, 0.28, 0.51,
-             "Layer 3: Selective Decision\nPOFA-v1 (Sections 6–7)",
-             "• Source-assisted, gradient-free,\n  one-shot action selection\n"
-             "• Compact pool A5 + explicit keep\n"
-             "• Input physics gate (LOLO,\n  signed lvr, |u_exp|)\n"
-             "• Output constraints (ret, det)\n  & unconditional score rank",
-             "#E8F8F5", C_GREEN, title_color="#00664B")
-
-    # Connecting arrows
-    for x0, x1 in [(0.315, 0.355), (0.645, 0.685)]:
-        arr = FancyArrowPatch((x0, 0.39), (x1, 0.39), arrowstyle="-|>,head_width=5,head_length=6",
-                              color=C_DARK, linewidth=1.4)
+    for x0, x1 in [(0.320, 0.350), (0.650, 0.680)]:
+        arr = FancyArrowPatch((x0, 0.46), (x1, 0.46), arrowstyle="-|>,head_width=5,head_length=6",
+                              color=C_DARK, linewidth=1.5)
         ax.add_patch(arr)
-    arr_top = FancyArrowPatch((0.17, 0.715), (0.17, 0.65), arrowstyle="-|>,head_width=4.5,head_length=5",
-                              color=C_GRAY, linewidth=1.2)
-    ax.add_patch(arr_top)
 
-    # Bottom reversals bar
-    revs = [
-        (0.17, "Reversal 2:\nLocal rescue ≠ global gain"),
-        (0.50, "Reversal 3:\nIdentification ≠ control"),
-        (0.83, "Reversal 4:\nAbility ≠ obligation to adapt"),
-    ]
-    for rx, rtxt in revs:
-        b = FancyBboxPatch((rx - 0.135, 0.015), 0.27, 0.085, boxstyle="round,pad=0.008,rounding_size=0.02",
-                           facecolor="#FFF8F0", edgecolor=C_VERM, linewidth=0.9)
-        ax.add_patch(b)
-        ax.text(rx, 0.058, rtxt, ha="center", va="center", fontsize=7.4, fontweight="bold", color="#9A3B00")
+    ax.text(0.170, 0.055, "Evidence: Figs. 2–4 & Table 3", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#004C7A")
+    ax.text(0.500, 0.055, "Evidence: Figs. 5–6 & Supplement S3", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#8C5B00")
+    ax.text(0.830, 0.055, "Evidence: Figs. 7–8 & Table 4", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#00664B")
 
     save_fig(fig, "fig1_overview", manifest)
 
@@ -485,73 +464,66 @@ def fig6_falsification(data: dict, manifest: dict):
 
 
 def fig7_pofa_pipeline(manifest: dict):
-    fig, ax = plt.subplots(figsize=(10.6, 4.3))
+    fig, ax = plt.subplots(figsize=(10.6, 4.35))
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    ax.text(0.5, 0.97, "Frozen POFA-v1: Source-Assisted, Gradient-Free, One-Shot Selective BN Adaptation",
+    ax.text(0.5, 0.97, "Executable POFA-v1 Decision Flowchart (Short-Circuiting Deployment View)",
             ha="center", va="top", fontsize=10.5, fontweight="bold", color=C_DARK)
-    ax.text(0.5, 0.905, "Predefined sites: model.1.bn + model.2.cv1.bn  |  Log-variance state s = [μ; log(v+ε)]  |  Single-shot buffer restore (no continuous closed loop)",
-            ha="center", va="top", fontsize=7.6, color=C_GRAY)
+    ax.text(0.5, 0.905, "Sites: model.1.bn + model.2.cv1.bn  |  Log-var state s = [μ; log(v+ε)]  |  Two distinct keep pathways (Stage-1 early exit vs. Stage-2 fallback)",
+            ha="center", va="top", fontsize=7.5, color=C_GRAY)
 
-    # Offline box (top-left)
     draw_box(ax, 0.02, 0.56, 0.24, 0.28,
              "Offline Source Setup\n(N_ref = 192, Labeled for B)",
              "• Frozen ckpt BN state s_ckpt\n• Empirical source (s_src, W_F)\n• 5-ax & 3-ax Jacobians A, A3\n• Luma-matched nuisance Q_B",
-             "#F4F6F8", C_GRAY, fontsize=7.1)
+             "#F4F6F8", C_GRAY, fontsize=7.0)
 
-    # Online inputs (bottom-left)
     draw_box(ax, 0.02, 0.14, 0.24, 0.34,
              "Online Unlabeled Inputs\n(Zero Target Labels)",
              "• x_tcal (N_cal = 32 target)\n• x_tfb  (N_fb = 32 disjoint tgt)\n• x_sfb  (N_sfb = 32 unlab. src)\n\n(Restores s_ckpt before\nevery candidate & target)",
-             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=7.1)
+             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=7.0)
 
-    # Stage 1 Physics gate (center-left)
     draw_box(ax, 0.295, 0.33, 0.225, 0.45,
              "Stage 1: Input Physics Gate\n(on x_tcal, rounded 4 dec.)",
              "1. min(5-ax LOLO cos) ≥ 0.45\n"
              "2. signed lvr_m1 ≤ +0.10\n"
              "3. |u_exp| (3-ax obl) ≥ 0.05\n\n"
              "Pass → evaluate pool A5\n"
-             "Fail → ABSTAIN (keep)",
+             "Fail → Stage-1 early exit",
              "#FEF5E7", C_ORANGE, title_color="#8C5B00", fontsize=7.0)
 
-    # Abstain box (bottom-center)
-    draw_box(ax, 0.325, 0.06, 0.165, 0.16,
-             "ABSTAIN: keep",
-             "Restore s_ckpt\n(Δs = 0, exact baseline)",
-             "#FDEDEC", C_VERM, title_color="#8E2800", fontsize=6.9)
+    draw_box(ax, 0.295, 0.06, 0.225, 0.17,
+             "ABSTAIN: keep (Early Exit)",
+             "Restore s_ckpt (Δs = 0)\nTheoretical cost: 32 fwd passes",
+             "#FDEDEC", C_VERM, title_color="#8E2800", fontsize=6.8)
 
-    # Stage 2 Output feedback (right)
     draw_box(ax, 0.59, 0.46, 0.39, 0.38,
-             "Stage 2: Compact Pool A5 & Output Proxy Constraints",
+             "Stage 2: Pool A5 & Output Proxy Constraints",
              "Pool A5 = {keep, a025, a050, std_seq, prbn_3ax} (dual uncapped)\n"
-             "Standard forward passes on x_tfb (32) + x_sfb (32) per action:\n"
+             "Cost if Stage 1 passes: up to 384 fwd passes (0 backprop)\n"
              "• tgt_ret_eff ≥ 0.80  (ret@0.25 if n≥5 else ret@0.10; IoU≥0.5)\n"
              "• src_ret_025 ≥ 0.92  (executable config, not stale 0.90 header)\n"
              "• det_ratio_005 ≤ 1.35  ((N_act+1)/(N_base+1); count ratio)",
-             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=6.8)
+             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=6.7)
 
-    # Final selector (bottom-right)
-    draw_box(ax, 0.59, 0.08, 0.39, 0.28,
-             "Feasible Ranking & One-Shot Deployment",
-             "Feasible set F always contains keep.\n"
+    draw_box(ax, 0.59, 0.06, 0.39, 0.30,
+             "Feasible Ranking & Deployment (incl. Stage-2 keep)",
+             "Feasible set F always contains keep (Stage-2 fallback if no action\n"
+             "passes constraints or beats keep's 0.0 score delta).\n"
              "a* = argmax_{a ∈ F} (uncond_score_delta(a),  −||Δs(a)||_F)\n"
-             "• Eliminates survivorship bias (killed ≥0.10 boxes scored as 0.0)\n"
-             "• Tie-break favors smallest Fisher norm (prefers keep on 0-gain ties)",
-             "#F5EEF8", C_PURPLE, title_color="#5B2C6F", fontsize=6.8)
+             "• Avoids matched-only box selection bias (unmatched ≥0.10 → 0.0)",
+             "#F5EEF8", C_PURPLE, title_color="#5B2C6F", fontsize=6.7)
 
-    # Arrows
     arrows = [
         ((0.265, 0.68), (0.290, 0.62)),
         ((0.265, 0.36), (0.290, 0.44)),
-        ((0.408, 0.325), (0.408, 0.225)),
+        ((0.408, 0.325), (0.408, 0.235)),
         ((0.525, 0.62), (0.585, 0.62)),
         ((0.785, 0.455), (0.785, 0.365)),
     ]
     for p0, p1 in arrows:
         ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>,head_width=4.5,head_length=5.5",
                                      color=C_DARK, linewidth=1.3))
-    ax.text(0.418, 0.275, "Fail", fontsize=6.9, fontweight="bold", color=C_VERM)
+    ax.text(0.418, 0.278, "Fail", fontsize=6.9, fontweight="bold", color=C_VERM)
     ax.text(0.555, 0.652, "Pass", ha="center", fontsize=6.9, fontweight="bold", color=C_GREEN)
 
     save_fig(fig, "fig7_pofa_pipeline", manifest)

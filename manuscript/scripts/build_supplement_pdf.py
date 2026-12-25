@@ -72,10 +72,10 @@ def md_to_latex_with_tables(md_text: str) -> str:
         if line.startswith("```"):
             close_lists()
             if not in_code:
-                out.append(r"\begin{verbatim}")
+                out.append(r"\begingroup\footnotesize\begin{verbatim}")
                 in_code = True
             else:
-                out.append(r"\end{verbatim}")
+                out.append(r"\end{verbatim}\endgroup")
                 in_code = False
             i += 1
             continue
@@ -118,7 +118,7 @@ def md_to_latex_with_tables(md_text: str) -> str:
                 rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
                 i += 1
             col_spec = "l" + "l" * (ncols - 1)
-            out.append(r"\begin{table}[h]")
+            out.append(r"\begin{table}[ht]")
             out.append(r"\centering\scriptsize")
             out.append(r"\resizebox{\textwidth}{!}{%")
             out.append(rf"\begin{{tabular}}{{@{{}}{col_spec}@{{}}}}")
@@ -198,6 +198,7 @@ def main():
 \date{{\small Companion to \textit{{Image and Vision Computing}} Submission --- Commit Lock \texttt{{1c0690b}} (2026-12-26)}}
 
 \begin{{document}}
+\sloppy
 \maketitle
 {body}
 \end{{document}}

@@ -2,7 +2,7 @@
 % Source data SHA-256: 7ad8e31a32f68ad28d415920c7bb3c230ada0828797898ac86cab1817deb5b9d
 \begin{table*}[t]
 \centering
-\caption{Evaluation of selective adaptation (POFA-v1) versus ablations and equal-target-budget ($N=64$) fixed baselines on the 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). All AP deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} denotes the mean per-instance worst supported-class $\Delta$AP. Safety violation is a labeled outcome defined as $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}
+\caption{Multi-objective evaluation of POFA-v1 versus ablations and equal-target-budget ($N=64$) fixed baselines on 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). Deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}
 \label{tab:pofa_main}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -31,6 +31,6 @@ Keep (unadapted baseline) & 0 & +0.000 / +0.000 / +0.000 & +0.00 / +0.00 & 0/21 
 \end{tabular}}
 \vspace{2pt}
 \begin{minipage}{\textwidth}\scriptsize
-The 21 development and 41 extension instances (62 total) share base checkpoints, source evaluation splits, and underlying frame lineages (TiROD synthetic weather; BDD100K stratified subsets) and are not independent random trials. Both POFA-v1 and \texttt{phys\_only\_a050} (and trivially \texttt{keep}) observe 0/62 negative target AP regressions; however, POFA-v1 incurs 1 development and 2 extension safety violations (both on Suite~A YOLOv8n), whereas \texttt{phys\_only\_a050} incurs 0/1 violations but suffers $1.8\times$--$4.0\times$ larger source-domain loss ($-0.405$ vs.\ $-0.222$\,pp overall; $-0.487$ vs.\ $-0.122$\,pp on BDD100K Suite~C, a 74.9\% reduction in source-loss magnitude). From reported suite/regime action logs, POFA-v1 activates on 14/41 extension instances (34.1\% coverage: 5/5 YOLOv8n, 0/12 TiROD weather, 9/24 BDD100K; 27/41 abstentions), implying a conditional active mean of $+1.821$\,pp target / $-0.649$\,pp source on active instances (per-instance JSON check automated in \texttt{audit\_desktop\_raw.py}).
+The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Both POFA-v1 and \texttt{phys\_only\_a050} (and trivially \texttt{keep}) observe 0/62 negative target regressions; POFA-v1 incurs 1 dev and 2 extension violations (YOLOv8n), whereas \texttt{phys\_only\_a050} incurs 0/1 violations but larger source loss ($-0.405$ vs.\ $-0.222$\,pp overall; $-0.487$ vs.\ $-0.122$\,pp on BDD100K Suite~C, i.e., $74.9\%$ relative / $0.365$\,pp absolute reduction). POFA-v1 activates on 14/41 extension instances (34.1\% coverage: 5/5 YOLOv8n contributing $\sim 74\%$ of total AP gain, 0/12 TiROD weather, 9/24 BDD100K synthetic stress; 27/41 total abstentions combining Stage-1 and Stage-2 \texttt{keep} pathways, verified per instance by \texttt{audit\_desktop\_raw.py}).
 \end{minipage}
 \end{table*}

@@ -215,21 +215,21 @@ def main():
     kw_tex = " \\sep ".join(kw_parts)
 
     fig1 = figure_block("fig1_overview", "fig:overview",
-                        "Conceptual progression of VISAGE from input-sampling motivation and white-box failure anatomy (Section~4) through photometric identifiability and structured-operator falsification (Section~5) to source-assisted, gradient-free selective BN adaptation (POFA-v1, Sections~6--7). Diagram only; no numerical claims.")
+                        "Three-question scientific architecture of VISAGE linking representation failure anatomy (Q1, Section~4), photometric identifiability and operator falsification (Q2, Section~5), and risk-sensitive selective adaptation (Q3, Sections~6--7). Conceptual diagram only.")
     fig2 = figure_block("fig2_color_counterfactuals", "fig:color_cf",
-                        "Local chromatic context dependence on AntMoving \\texttt{val} (849 images, scratch \\texttt{rgb\\_full} seed~42). (a) Counterfactual mask protocol using GT bounding boxes (not segmentation masks); running \\texttt{render\\_fig2a\\_desktop.py} on the desktop workstation embeds a deterministically selected median-area real sample with GT vs.\\ predicted boxes. (b) Dataset-level \\texttt{bear\\_white} and overall $\\mathrm{AP}_{50:95}$ across eight deterministic color interventions.")
+                        "Local chromatic context dependence on AntMoving \\texttt{val} (849 images, scratch \\texttt{rgb\\_full} seed~42). (a) Counterfactual mask protocol using GT bounding boxes (not segmentation masks); running \\texttt{render\\_fig2a\\_desktop.py} on the desktop workstation embeds a deterministically selected median-area real sample via \\texttt{intervene\\_ctrl} with GT vs.\\ predicted boxes (display threshold 0.25 vs.\\ COCOeval 0.001). (b) Dataset-level \\texttt{bear\\_white} and overall $\\mathrm{AP}_{50:95}$ across eight deterministic color interventions.")
     fig3 = figure_block("fig3_prenms", "fig:prenms",
                         "Pre-NMS raw detection-head diagnostics before confidence thresholding and NMS. (a) AntMoving \\texttt{bear\\_white} raw coverage (\\texttt{raw IoU$\\ge$0.5}) vs.\\ unconditional joint coverage (\\texttt{IoU$\\ge$0.5} and $s\\ge 0.25$) across 5 seeds, keeping full-1{,}124 and fixed-606 subsets explicitly separated. (b) Conditional target-class score median $\\mathrm{score}_{\\mathrm{med}}$ on a log scale, illustrating $\\sim 40\\times$ recovery after single-layer \\texttt{model.1.bn} recalibration ($N=128$, $\\alpha=1.0$). (c) BDD100K $R=640$ (3 seeds, all classes) replicating class-score suppression and raw-head BN lift.")
     fig4 = figure_block("fig4_bn_cross_domain", "fig:bn_cost",
                         "Cross-domain costs and label-free signatures of unconditional early-BN adaptation. (a) Target vs.\\ source $\\Delta\\mathrm{AP}_{50:95}$ across AntMoving, TiROD~640 OOF, and BDD100K~640 (off-scale extreme points noted explicitly). (b) Disjoint unlabeled safety observables ($N_{\\mathrm{cal}}=32$, $N_{\\mathrm{obs}}=224$, 3 seeds) separating positive, mixed/neutral, and variance-exploding negative regimes. (c) Separate $N=32/224$ BDD100K night unlabeled detection-count expansion ratios (not ground-truth FP counts).")
     fig5 = figure_block("fig5_geometry_oblique", "fig:geometry",
-                        "Photometric response geometry and identification-vs.-control divergence. (a) 5-axis vs.\\ 3-axis condition numbers $\\mathrm{cond}(A)$ and minimum principal angles $\\theta_{\\min}(A_w, B)$ across the four seed-42 benchmark checkpoints; even on pure synthetic darkening (BDD \\texttt{synth\\_055}), luminance-matched $B$ captures $R^2_B=0.807$--$0.852$ orthogonal projection energy. (b) 3-seed paired $\\min(\\mathrm{LOLO\\,cos})$ across 7 regimes; structurally shifted TiROD still yields high LOLO. (c) 2{,}000-rep paired group-bootstrap 95\\% CIs of 3-axis dual-layer Oblique minus Orthogonal $\\Delta\\mathrm{AP}$ (6/7 significant double wins), contrasting with the separate Gate~0 5-axis recovery benchmark where orthogonal achieves slightly lower $L_2$ error.")
+                        "Photometric response geometry and identification-vs.-control divergence. (a) 5-axis vs.\\ 3-axis condition numbers $\\mathrm{cond}(A)$ and minimum principal angles $\\theta_{\\min}(A_w, B)$ across the four seed-42 benchmark checkpoints; even on pure synthetic darkening (BDD \\texttt{synth\\_055}), luminance-matched $B$ captures $R^2_B=0.807$--$0.852$ orthogonal projection energy. (b) 3-seed paired $\\min(\\mathrm{LOLO\\,cos})$ across 7 regimes; structurally shifted TiROD still yields high LOLO. (c) 2{,}000-rep paired group-bootstrap 95\\% CIs of 3-axis dual-layer Oblique minus Orthogonal $\\Delta\\mathrm{AP}$ (6/7 CIs exclude zero on both axes), furnishing a counterexample to the separate Gate~0 5-axis recovery benchmark where orthogonal achieves slightly lower $L_2$ error.")
     fig6 = figure_block("fig6_falsification", "fig:falsification",
-                        "Falsification of four structured BN/logit adaptation operators against scalar controls. (a) Dual-layer PR-BN~v2 win counts over 21 P0 instances (3 seeds): beats raw \\texttt{std\\_m1\\_m2} in 17/21 but beats exact Fisher-norm-matched scalar in only 5/21 and fixed $\\alpha=0.25$ in 2/21. (b--d) Seed-42 stop-gate probes across 7 regimes falsifying Exp~1 logit/2D-CFAR debiasing (7/7 worse than \\texttt{m1\\_std\\_bn}), Exp~2 foreground BN including supervised diagnostic \\texttt{gt\\_fg\\_oracle} (6/7 fail), and Exp~3 channel-wise purity weighting against matched-norm and inverted ($1-w_c$) controls (6/7 fail).")
+                        "Falsification of four structured BN/logit adaptation operators against scalar controls. (a) Dual-layer PR-BN~v2 win counts over 21 P0 instances (3 seeds): beats raw \\texttt{std\\_m1\\_m2} in 17/21 but beats exact Fisher-norm-matched scalar in only 5/21 and fixed $\\alpha=0.25$ in 2/21. (b--d) Seed-42 stop-gate probes across 7 regimes falsifying Exp~1 logit/2D-CFAR debiasing (7/7 worse than \\texttt{m1\\_std\\_bn}), Exp~2 foreground BN including privileged-GT control \\texttt{gt\\_fg\\_oracle} (6/7 fail), and Exp~3 channel-wise purity weighting against matched-norm and inverted ($1-w_c$) controls (6/7 fail).")
     fig7 = figure_block("fig7_pofa_pipeline", "fig:pofa_pipeline",
-                        "Architecture of frozen POFA-v1: source-assisted, gradient-free, one-shot selective BN adaptation over predefined sites \\texttt{model.1.bn} and \\texttt{model.2.cv1.bn}. All thresholds match the executable \\texttt{POFA\\_V1\\_CFG} (including \\texttt{src\\_ret\\_025} $\\ge 0.92$). Original frozen BN buffers are restored prior to every candidate evaluation and target domain.")
+                        "Executable two-stage decision flowchart of frozen POFA-v1 over predefined sites \\texttt{model.1.bn} and \\texttt{model.2.cv1.bn}, explicitly illustrating both abstention pathways (Stage-1 early exit vs.\\ Stage-2 constraint/tie-break fallback) and theoretical forward-pass costs under a short-circuiting deployment implementation.")
     fig8 = figure_block("fig8_pofa_evaluation", "fig:pofa_eval",
-                        "Risk--gain--coverage evaluation of POFA-v1 against ablations and equal-target-budget ($N=64$) fixed baselines. (a) Development set ($n=21$, 3 datasets): 3-fold LODO and frozen POFA-v1 vs.\\ fixed baselines. (b) Frozen extension ($n=41$ correlated instances across Suites~A--C): both POFA-v1 (14/41 active, 2 violations) and \\texttt{phys\\_only\\_a050} (1 violation) observe 0/41 target regressions, whereas unconditional \\texttt{n64\\_a025}/\\texttt{a050} gain higher mean target AP at the cost of 5/41 and 7/41 negative regressions. (c) Per-suite extension breakdown highlighting BDD100K source protection (74.9\\% smaller source loss than \\texttt{phys\\_only\\_a050}) and TiROD weather opportunity cost.")
+                        "Multi-objective risk--gain--coverage evaluation of POFA-v1 against ablations and equal-target-budget ($N=64$) fixed baselines. (a) Development set ($n=21$, 3 datasets): 3-fold LODO and frozen POFA-v1 vs.\\ fixed baselines. (b) Frozen extension ($n=41$ correlated instances across Suites~A--C): both POFA-v1 (14/41 active, 2 violations) and \\texttt{phys\\_only\\_a050} (1 violation) observe 0/41 target regressions, whereas unconditional \\texttt{n64\\_a025}/\\texttt{a050} gain higher mean target AP at the cost of 5/41 and 7/41 negative regressions. (c) Per-suite extension breakdown highlighting AntMoving gain concentration ($\\sim 74\\%$), BDD100K source protection (74.9\\% relative / 0.365\\,pp absolute reduction vs.\\ \\texttt{phys\\_only\\_a050}), and TiROD weather opportunity cost.")
 
     tex = rf"""% Official Elsevier elsarticle layout targeting Image and Vision Computing (IVC)
 % For single-column double-spaced peer review submission, swap to:
@@ -276,13 +276,14 @@ def main():
 {md_section_to_latex(raw["sec2_related.md"])}
 
 {md_section_to_latex(raw["sec3_protocol.md"])}
-\input{{tables/table1_protocol.tex}}
+\input{{tables/table1_datasets.tex}}
+\input{{tables/table2_protocol.tex}}
 
 {md_section_to_latex(raw["sec4_diagnosis.md"])}
 {fig2}
 {fig3}
 {fig4}
-\input{{tables/table2_diagnostics.tex}}
+\input{{tables/table3_diagnostics.tex}}
 
 {md_section_to_latex(raw["sec5_identifiability.md"])}
 {fig5}
@@ -292,7 +293,7 @@ def main():
 {fig7}
 
 {md_section_to_latex(raw["sec7_eval.md"])}
-\input{{tables/table3_pofa.tex}}
+\input{{tables/table4_pofa.tex}}
 {fig8}
 
 {md_section_to_latex(raw["sec8_discussion.md"])}

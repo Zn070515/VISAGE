@@ -144,7 +144,7 @@ Key safety asymmetry: PR-BN strongly protects the worst class on `TiROD High` (`
 1. **Method verdict**: PR-BN v2 is a conservative candidate actuator, not a Pareto-dominant adaptation method. Its statistically credible niche is (a) automatic shrinkage on `TiROD High` (least negative target change + strong worst-class protection), and (b) the LOLO-gated abstention layer (exact baseline preservation on confounded nights). Against `matched-norm scalar`, `fixed-α interpolation`, and `sequential AdaBN`, PR-BN does not win on AntMoving, TiROD Low, or BDD100K synth regimes.
 2. **Deconfounding matters**: oblique 3-axis projection strongly outperforms 3-axis orthogonal projection end-to-end despite orthogonal's slight edge in Gate 0 parameter recovery — the B-projection removes harmful photometric-mimicking components during intervention.
 3. **Gate threshold**: 21/21 decisions are consistent over the 7 known regimes × 3 seeds, but the clean-data margin is thin (`night max 0.396` vs `photometric min 0.651` around threshold `0.5`); threshold calibration on independent/synthetic environments and multi-signal gating (cos, rel_residual, amplitude, calibration uncertainty) are required before general risk claims.
-4. **Statistics**: 3 model seeds per regime; single protocol sampling seed; `tirod_s43` has an anomalously low `venue_low` baseline (`8.07%` vs `17.78% / 17.47%`), so per-seed values and median should accompany mean±SD. Paired group-level bootstrap CIs are not yet computed (per-image detections are saved for this purpose).
+4. **Statistics**: 3 model seeds per regime; single protocol sampling seed; `tirod_s43` has an anomalously low `venue_low` baseline (`8.07%` vs `17.78% / 17.47%`), so per-seed values and median should accompany mean±SD. Exact 2,000-replicate paired group-level COCO AP bootstrap CIs are now completed in Section 8 below (`runs/prbn_v2_confirm/p0_pofa_group_bootstrap_2000.json`).
 
 ---
 
@@ -152,6 +152,27 @@ Key safety asymmetry: PR-BN strongly protects the worst class on `TiROD High` (`
 
 - Script: `scripts/prbn_v2_confirm.py` (`prbn_v2_confirm_v2_p0_baselines`)
 - Raw results: `runs/prbn_v2_confirm/confirm_p0_results.json`; 3-seed aggregation: `runs/prbn_v2_confirm/confirm_p0_summary.json`; log: `runs/prbn_v2_confirm/confirm_p0_v2_full.log`
+- Paired group bootstrap: `scripts/prbn_p0_group_bootstrap.py`, `tests/test_prbn_p0_group_bootstrap.py`, artifact `runs/prbn_v2_confirm/p0_pofa_group_bootstrap_2000.json`
 - Per-image predictions: `runs/prbn_v2_confirm/preds/<domain>_s<seed>/<target>/*.npz`
 - Pre-fix archive: `runs/prbn_v2_confirm/archive_pre_bnstate_fix/`
 - Corrected Gate 0 rerun: `runs/prbn_v2_gate0/gate0_results.json` (pre-fix snapshot `gate0_results_v2_pre_bnstate_fix.json`)
+
+---
+
+## 8. Exact 2,000-Replicate Paired Group-Level Bootstrap CIs (`PR-BN v2` vs Baselines, 3-Seed Mean, pp)
+
+Exactness vs `pycocotools.COCOeval`: max error `2.22e-16` across all 7 regimes × 2 views × 27 models; max parity error vs `confirm_p0_results.json`: `5.0e-5 pp`. (`*` = 95% percentile CI excludes 0.)
+
+| Regime (`n_grp_tgt / n_grp_src`) | `prbn_3ax − std_bn` (`TGT` / `SRC`) | `prbn_3ax − match_global` (`TGT` / `SRC`) | `prbn_3ax − ortho` (`TGT` / `SRC`) | `prbn_3ax − a025` (`TGT` / `SRC`) |
+|---|---|---|---|---|
+| **AntMoving** `venue` (`121 / 302`) | `-0.10 [-1.14,+0.65]` / **`+6.46 [+5.53,+7.02]*`** | `-0.93 [-1.31,-0.65]*` / `-0.29 [-0.47,+0.04]` | **`+4.43 [+2.60,+5.72]*`** / **`+2.06 [+1.59,+2.44]*`** | **`+1.64 [+1.31,+2.14]*`** / `-1.38 [-1.67,-0.87]*` |
+| **TiROD** `venue_high` (`9 / 15`) | **`+3.38 [+0.93,+6.09]*`** / **`+9.15 [+7.34,+11.73]*`** | **`+1.05 [+0.24,+1.60]*`** / `-0.17 [-0.59,+0.37]` | **`+2.57 [+1.52,+3.50]*`** / **`+1.16 [+0.36,+1.89]*`** | **`+1.16 [+0.41,+1.76]*`** / `-0.04 [-0.50,+0.46]` |
+| **TiROD** `venue_low` (`7 / 15`) | `-0.04 [-5.90,+3.00]` / **`+17.98 [+14.48,+22.21]*`** | `-3.95 [-6.94,-1.06]*` / `+0.92 [-0.08,+1.81]` | `-0.36 [-4.16,+2.91]` / `+0.46 [-0.55,+1.54]` | `-3.49 [-6.29,-0.88]*` / `+0.60 [-0.45,+1.41]` |
+| **BDD none** `synth_055` (`3451 / 3451`) | **`+0.50 [+0.37,+0.63]*`** / **`+1.46 [+1.33,+1.62]*`** | `-0.02 [-0.06,+0.04]` / `-0.04 [-0.08,+0.01]` | **`+0.19 [+0.10,+0.27]*`** / **`+0.83 [+0.74,+0.93]*`** | **`+0.07 [+0.01,+0.13]*`** / `-0.33 [-0.40,-0.26]*` |
+| **BDD none** `venue_night` (`2349 / 3451`) | **`+1.86 [+1.56,+2.21]*`** / **`+2.34 [+2.15,+2.55]*`** | `+0.13 [-0.04,+0.34]` / `-0.08 [-0.19,+0.04]` | **`+0.26 [+0.15,+0.37]*`** / **`+0.43 [+0.37,+0.49]*`** | `-0.14 [-0.28,+0.03]` / `-0.61 [-0.72,-0.49]*` |
+| **BDD bright** `synth_055` (`3451 / 3451`) | **`+0.49 [+0.39,+0.59]*`** / **`+0.98 [+0.87,+1.09]*`** | `+0.04 [-0.01,+0.08]` / `+0.03 [-0.00,+0.07]` | **`+0.23 [+0.16,+0.29]*`** / **`+0.53 [+0.47,+0.61]*`** | `+0.03 [-0.02,+0.08]` / `-0.12 [-0.17,-0.07]*` |
+| **BDD bright** `venue_night` (`2349 / 3451`) | **`+1.35 [+1.06,+1.68]*`** / **`+1.78 [+1.60,+1.98]*`** | `-0.01 [-0.16,+0.19]` / `+0.07 [-0.03,+0.17]` | **`+0.38 [+0.26,+0.51]*`** / **`+0.29 [+0.23,+0.35]*`** | `-0.28 [-0.38,-0.11]*` / `-0.24 [-0.33,-0.16]*` |
+
+- **Statistical Confirmation of Core Findings**:
+  1. **Oblique vs Orthogonal (`Identification != Control`)**: Oblique PR-BN significantly outperforms Orthogonal on **both target and source in 6/7 regimes** (`p ≤ 0.002`; neutral on TiROD Low, `p = 0.911`).
+  2. **Falsification vs Matched-Norm Scalar**: PR-BN significantly beats `match_global` **only on TiROD High** (`+1.05 [+0.24,+1.60], p=0.009`), significantly loses on AntMoving (`-0.93`) and TiROD Low (`-3.95`), and is statistically indistinguishable on all 4 BDD100K regimes (`p ≥ 0.118`).

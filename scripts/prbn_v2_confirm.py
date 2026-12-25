@@ -9,12 +9,19 @@ Zero retraining. Reuses the exact Gate 0 v2 protocol (`scripts/prbn_gate0.py`) f
 Confirms across 3 model seeds (42/43/44) x 4 domains (AntMoving, TiROD, BDD100K none/bright):
   - single-layer `prbn_v2_3axis_obl` (model.1.bn and model.2.cv1.bn),
   - decoupled multi-layer `prbn_v2_3axis_m1_m2`,
-  - LOLO-gated abstention (`min_lolo_cos < 0.5` -> skip adaptation; preserves baseline),
-  compared against `std_bn_a100`, `std_bn_m1_m2`, and exact Fisher-norm matched scalar control
-  `ctrl_matched_scalar_3ax`.
+  - LOLO-gated abstention (`min_lolo_cos < 0.5` -> exact restore of original BN buffers),
+  compared against `std_bn_a100`, `std_bn_m1_m2`, exact Fisher-norm matched scalar controls,
+  and P0 stronger baselines: sequential two-layer AdaBN (`std_bn_m1_m2_seq`), fixed-alpha
+  two-layer interpolation (a025/a050/a075), per-layer & global matched-norm scalar controls,
+  and 3-axis orthogonal projection (`prbn_v2_3axis_ortho*`).
+
+Also emits per-class AP50:95 / AP50 for every evaluation and saves compact per-image
+detection arrays (`runs/prbn_v2_confirm/preds/.../*.npz`) for downstream group bootstrap.
+Resume skips a finished run only when its full fingerprint (protocol/script/checkpoint/split/
+parameters) matches.
 """
 from __future__ import annotations
-import os, sys, gc, json, time, math, argparse
+import os, sys, gc, json, time, math, argparse, hashlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import torch
@@ -38,6 +45,17 @@ OBS_LAYERS = P.OBS_LAYERS  # ["model.0.bn", "model.1.bn", "model.2.cv1.bn"]
 AX3 = P.AX3
 PHOTO_NAMES = P.PHOTO_NAMES
 LOLO_GATE_THRESHOLD = 0.5
+PROTOCOL_VERSION = "prbn_v2_confirm_v2_p0_baselines"
+MULTI_INTERP_ALPHAS = (0.25, 0.50, 0.75)
+PREDS_ROOT = os.path.join(ROOT, "runs", "prbn_v2_confirm", "preds")
+
+
+def _file_sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 DOMAINS = {
     "antmoving": dict(
@@ -152,6 +170,10 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
     src_eval_rows = sorted(D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=source_eval_split),
                            key=lambda r: r["image_id"])
     print(f"  Caching source eval split `{source_eval_split}` ({len(src_eval_rows)} imgs)...", flush=True)
+    ckpt_sha256 = _file_sha256(ck_path)
+    split_sha256 = _file_sha256(ds_cfg["split_csv"])
+    pred_root = os.path.join(PREDS_ROOT, tag)
+    os.makedirs(pred_root, exist_ok=True)
     src_eval_imgs, src_eval_gts = ground_truth_for(src_eval_rows, condition, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
     src_eval_ds = CachedTensorViewDataset(src_eval_rows, ds_root, condition, R, brightness_scale=1.0, workers=8)
     src_eval_pack = {
@@ -209,12 +231,17 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
     ) as coco_pool:
         P._restore_bn(model, ckpt_bn)
         dt_src_base = P._predict_dets_compact(model, src_eval_pack, src_id_map, R, nc, device)
+        np.savez_compressed(os.path.join(pred_root, "_src_base.npz"), dets=dt_src_base.astype(np.float64))
         _, src_base_ap = coco_pool.submit(P._eval_compact_worker, ("src_base", "src", dt_src_base)).result()
         print(f"  Source `{source_eval_split}` baseline primary AP = {src_base_ap['primary_ap']:.2f}%", flush=True)
 
         for tspec, x_tpool, tgt_eval_rows, tgt_eval_pack, vkey, t_id_map in prepared_targets:
             tname = tspec["name"]
             print(f"\n  --- Target Domain: `{tname}` ---", flush=True)
+            # IMPORTANT: restore frozen checkpoint BN buffers before estimating target calibration
+            # statistics. Otherwise a multi-target model leaks the previous target's last applied
+            # intervention state into this target's tgt_stats (downstream BN input distributions).
+            P._restore_bn(model, ckpt_bn)
             n_pool = x_tpool.shape[0]
             k_cal = min(n_tgt_calib, n_pool)
             main_idx = sorted(np.random.default_rng(seed + 13).choice(n_pool, size=k_cal, replace=False).tolist())
@@ -251,19 +278,36 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
             gate_active = bool(min_lolo_cos >= LOLO_GATE_THRESHOLD)
 
             u_3ax_obl = P._solve_inversion(A3_joint_w, QB_joint, d_joint_w, use_oblique=True, lam_rel=0.05)
+            u_3ax_ortho = P._solve_inversion(A3_joint_w, QB_joint, d_joint_w, use_oblique=False, lam_rel=0.05)
+
+            # P0 sequential two-layer AdaBN: update m1 stats first, then recompute m2 input stats
+            # under the updated m1 running statistics (order-dependent coupling baseline).
+            P._restore_bn(model, ckpt_bn)
+            d1_std = d_ckpt_phys["model.1.bn"]
+            P._apply_state_delta(model, ckpt_bn, {"model.1.bn": d1_std})
+            seq_stats = exact_stats_multi_layer_single_pass(model, x_tcal, device, OBS_LAYERS, batch_size=batch_size)
+            seq_state = P._stats_to_state(seq_stats, OBS_LAYERS)
+            d2_seq = seq_state["model.2.cv1.bn"] - ckpt_bn["model.2.cv1.bn"][2]
+            P._restore_bn(model, ckpt_bn)
+
             print(f"    R^2(d): A={r2_A:.3f} | B={r2_B:.3f} | [A,B]={r2_AB:.3f} | res={1.0-r2_AB:.3f}", flush=True)
             print(f"    LOLO cos: " + " | ".join(f"{ln}={lolo[ln]['cos_pred_vs_obs']:+.3f}" for ln in OBS_LAYERS)
                   + f" | min={min_lolo_cos:+.3f} -> gate={'APPLY' if gate_active else 'ABSTAIN'}", flush=True)
             print(f"    u_3ax_obl: exp={u_3ax_obl[0]:+.3f}, wb_rb={u_3ax_obl[1]:+.3f}, wb_gm={u_3ax_obl[2]:+.3f}", flush=True)
+            print(f"    u_3ax_ortho: exp={u_3ax_ortho[0]:+.3f}, wb_rb={u_3ax_ortho[1]:+.3f}, wb_gm={u_3ax_ortho[2]:+.3f}", flush=True)
 
             t_dispatch = time.time()
             futs = {}
-            def _submit(ek, pack, vk, imap):
+            cur_pred_dir = os.path.join(pred_root, tname)
+            os.makedirs(cur_pred_dir, exist_ok=True)
+            def _submit(ek, pack, vk, imap, pred_dir=None):
                 arr = P._predict_dets_compact(model, pack, imap, R, nc, device)
+                if pred_dir is not None:
+                    np.savez_compressed(os.path.join(pred_dir, f"{ek}.npz"), dets=arr.astype(np.float64))
                 futs[ek] = coco_pool.submit(P._eval_compact_worker, (ek, vk, arr))
 
             P._restore_bn(model, ckpt_bn)
-            _submit("base__tgt", tgt_eval_pack, vkey, t_id_map)
+            _submit("base__tgt", tgt_eval_pack, vkey, t_id_map, cur_pred_dir)
 
             meta_by_layer = {}
             for act_ln in ["model.1.bn", "model.2.cv1.bn"]:
@@ -277,39 +321,75 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
                 alpha_eq_3ax = float(norm_3ax_cap / max(norm_std, 1e-12))
                 delta_matched_scalar_3ax = alpha_eq_3ax * d_std_l
 
+                delta_3ax_ortho = A3_phys[act_ln] @ u_3ax_ortho
+                cap3o = min(1.0, norm_std / max(float(np.linalg.norm(W_l * delta_3ax_ortho)), 1e-12))
+                delta_3ax_ortho_capped = cap3o * delta_3ax_ortho
+
                 iv_deltas = [
                     ("std_bn_a100", d_std_l),
                     ("prbn_v2_3axis_obl", delta_3ax_capped),
-                    ("prbn_v2_3axis_obl_lolo_gated", delta_3ax_capped if gate_active else np.zeros_like(delta_3ax_capped)),
+                    # None => true abstain: restore original checkpoint BN buffers, no update.
+                    ("prbn_v2_3axis_obl_lolo_gated", delta_3ax_capped if gate_active else None),
+                    ("prbn_v2_3axis_ortho", delta_3ax_ortho_capped),
                     ("ctrl_matched_scalar_3ax", delta_matched_scalar_3ax),
                 ]
                 fnorms = {}
                 for iv_name, d_vec in iv_deltas:
-                    fnorms[iv_name] = round(float(np.linalg.norm(W_l * d_vec)), 4)
-                    P._apply_state_delta(model, ckpt_bn, {act_ln: d_vec})
-                    _submit(f"{act_ln}__{iv_name}__tgt", tgt_eval_pack, vkey, t_id_map)
-                    _submit(f"{act_ln}__{iv_name}__src", src_eval_pack, "src", src_id_map)
+                    if d_vec is None:
+                        P._restore_bn(model, ckpt_bn)
+                        fnorms[iv_name] = 0.0
+                    else:
+                        fnorms[iv_name] = round(float(np.linalg.norm(W_l * d_vec)), 4)
+                        P._apply_state_delta(model, ckpt_bn, {act_ln: d_vec})
+                    _submit(f"{act_ln}__{iv_name}__tgt", tgt_eval_pack, vkey, t_id_map, cur_pred_dir)
+                    _submit(f"{act_ln}__{iv_name}__src", src_eval_pack, "src", src_id_map, cur_pred_dir)
                 meta_by_layer[act_ln] = {
                     "cap3": round(cap3, 4),
+                    "cap3_ortho": round(cap3o, 4),
                     "alpha_eq_3ax": round(alpha_eq_3ax, 4),
                     "fnorms": fnorms,
                     "iv_names": [x[0] for x in iv_deltas],
                 }
 
-            zero_m1 = np.zeros_like(d_ckpt_phys["model.1.bn"])
-            zero_m2 = np.zeros_like(d_ckpt_phys["model.2.cv1.bn"])
+            def _w_norm_multi(dd: dict) -> float:
+                return float(np.sqrt(sum(float(np.linalg.norm(W_fisher[ln] * dd[ln])) ** 2 for ln in dd)))
+
+            d_std_m1 = d_ckpt_phys["model.1.bn"]
+            d_std_m2 = d_ckpt_phys["model.2.cv1.bn"]
+            d_std_multi = {"model.1.bn": d_std_m1, "model.2.cv1.bn": d_std_m2}
             ml_prbn = {"model.1.bn": A3_phys["model.1.bn"] @ u_3ax_obl,
                        "model.2.cv1.bn": A3_phys["model.2.cv1.bn"] @ u_3ax_obl}
-            ml_gated = ml_prbn if gate_active else {"model.1.bn": zero_m1, "model.2.cv1.bn": zero_m2}
+            ml_ortho = {"model.1.bn": A3_phys["model.1.bn"] @ u_3ax_ortho,
+                        "model.2.cv1.bn": A3_phys["model.2.cv1.bn"] @ u_3ax_ortho}
+            ml_gated = ml_prbn if gate_active else None
+            delta_seq = {"model.1.bn": d1_std, "model.2.cv1.bn": d2_seq}
+            norm_std_multi = _w_norm_multi(d_std_multi)
+            norm_prbn_multi = _w_norm_multi(ml_prbn)
+            alpha_global_matched = float(norm_prbn_multi / max(norm_std_multi, 1e-12))
+            delta_global = {ln: alpha_global_matched * d_std_multi[ln] for ln in d_std_multi}
+            delta_layerwise = {ln: meta_by_layer[ln]["alpha_eq_3ax"] * d_std_multi[ln] for ln in d_std_multi}
             multi_deltas = [
-                ("std_bn_m1_m2", {"model.1.bn": d_ckpt_phys["model.1.bn"], "model.2.cv1.bn": d_ckpt_phys["model.2.cv1.bn"]}),
+                ("std_bn_m1_m2", d_std_multi),
+                ("std_bn_m1_m2_seq", delta_seq),
+                ("std_interp_m1_m2_a025", {ln: 0.25 * d_std_multi[ln] for ln in d_std_multi}),
+                ("std_interp_m1_m2_a050", {ln: 0.50 * d_std_multi[ln] for ln in d_std_multi}),
+                ("std_interp_m1_m2_a075", {ln: 0.75 * d_std_multi[ln] for ln in d_std_multi}),
                 ("prbn_v2_3axis_m1_m2", ml_prbn),
                 ("prbn_v2_3axis_m1_m2_lolo_gated", ml_gated),
+                ("prbn_v2_3axis_ortho_m1_m2", ml_ortho),
+                ("ctrl_matched_scalar_m1_m2_layerwise", delta_layerwise),
+                ("ctrl_matched_scalar_m1_m2_global", delta_global),
             ]
+            multi_fnorms = {}
             for mname, d_dict in multi_deltas:
-                P._apply_state_delta(model, ckpt_bn, d_dict)
-                _submit(f"multi__{mname}__tgt", tgt_eval_pack, vkey, t_id_map)
-                _submit(f"multi__{mname}__src", src_eval_pack, "src", src_id_map)
+                if d_dict is None:
+                    P._restore_bn(model, ckpt_bn)
+                    multi_fnorms[mname] = 0.0
+                else:
+                    multi_fnorms[mname] = round(_w_norm_multi(d_dict), 4)
+                    P._apply_state_delta(model, ckpt_bn, d_dict)
+                _submit(f"multi__{mname}__tgt", tgt_eval_pack, vkey, t_id_map, cur_pred_dir)
+                _submit(f"multi__{mname}__src", src_eval_pack, "src", src_id_map, cur_pred_dir)
 
             t_gpu_done = time.time() - t_dispatch
             ev_map = {}
@@ -343,6 +423,7 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
                     "target": t_ap, "source": s_ap,
                     "d_tgt_pp": round(t_ap["primary_ap"] - tgt_base_ap["primary_ap"], 3),
                     "d_src_pp": round(s_ap["primary_ap"] - src_base_ap["primary_ap"], 3),
+                    "fisher_norm": multi_fnorms[mname],
                 }
             print(f"    [m1] std={layer_evals['model.1.bn']['std_bn_a100']['d_tgt_pp']:+.2f}/{layer_evals['model.1.bn']['std_bn_a100']['d_src_pp']:+.2f}"
                   f" | prbn3ax={layer_evals['model.1.bn']['prbn_v2_3axis_obl']['d_tgt_pp']:+.2f}/{layer_evals['model.1.bn']['prbn_v2_3axis_obl']['d_src_pp']:+.2f}"
@@ -353,6 +434,10 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
             print(f"    [m1+m2] std={multi_evals['std_bn_m1_m2']['d_tgt_pp']:+.2f}/{multi_evals['std_bn_m1_m2']['d_src_pp']:+.2f}"
                   f" | prbn3ax={multi_evals['prbn_v2_3axis_m1_m2']['d_tgt_pp']:+.2f}/{multi_evals['prbn_v2_3axis_m1_m2']['d_src_pp']:+.2f}"
                   f" | gate={multi_evals['prbn_v2_3axis_m1_m2_lolo_gated']['d_tgt_pp']:+.2f}/{multi_evals['prbn_v2_3axis_m1_m2_lolo_gated']['d_src_pp']:+.2f}", flush=True)
+            print(f"    [P0-baselines] seq={multi_evals['std_bn_m1_m2_seq']['d_tgt_pp']:+.2f}/{multi_evals['std_bn_m1_m2_seq']['d_src_pp']:+.2f}"
+                  f" | interp_a050={multi_evals['std_interp_m1_m2_a050']['d_tgt_pp']:+.2f}/{multi_evals['std_interp_m1_m2_a050']['d_src_pp']:+.2f}"
+                  f" | 3ax_ortho={multi_evals['prbn_v2_3axis_ortho_m1_m2']['d_tgt_pp']:+.2f}/{multi_evals['prbn_v2_3axis_ortho_m1_m2']['d_src_pp']:+.2f}"
+                  f" | match(glob)={multi_evals['ctrl_matched_scalar_m1_m2_global']['d_tgt_pp']:+.2f}/{multi_evals['ctrl_matched_scalar_m1_m2_global']['d_src_pp']:+.2f}", flush=True)
 
             target_results[tname] = {
                 "n_calib": int(k_cal),
@@ -369,6 +454,20 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
                 },
                 "h5_lolo_consistency": lolo,
                 "u_hat_3ax_obl_lrel05": {PHOTO_NAMES[AX3[k]]: round(float(u_3ax_obl[k]), 4) for k in range(3)},
+                "u_hat_3ax_ortho_lrel05": {PHOTO_NAMES[AX3[k]]: round(float(u_3ax_ortho[k]), 4) for k in range(3)},
+                "multi_layer_meta": {
+                    "norm_std_multi_fisher": round(norm_std_multi, 4),
+                    "norm_prbn_multi_fisher": round(norm_prbn_multi, 4),
+                    "alpha_global_matched": round(alpha_global_matched, 4),
+                    "d2_seq_fisher_norm": round(float(np.linalg.norm(W_fisher["model.2.cv1.bn"] * d2_seq)), 4),
+                    "d2_std_fisher_norm": round(float(np.linalg.norm(W_fisher["model.2.cv1.bn"] * d_std_m2)), 4),
+                    "cos_d2_seq_vs_std": round(float(
+                        np.dot(W_fisher["model.2.cv1.bn"] * d2_seq, W_fisher["model.2.cv1.bn"] * d_std_m2) /
+                        max(float(np.linalg.norm(W_fisher["model.2.cv1.bn"] * d2_seq) *
+                                  np.linalg.norm(W_fisher["model.2.cv1.bn"] * d_std_m2)), 1e-12)
+                    ), 4),
+                    "multi_fnorms": multi_fnorms,
+                },
                 "layer_meta": meta_by_layer,
                 "actuator_evals": layer_evals,
                 "multilayer_evals": multi_evals,
@@ -387,6 +486,9 @@ def run_one_model(domain_tag: str, model_seed: int, run_dir: str, dataset_name: 
         "R": R,
         "n_src_ref": len(src_ref_rows),
         "n_tgt_calib": n_tgt_calib,
+        "ckpt_sha256": ckpt_sha256,
+        "split_sha256": split_sha256,
+        "protocol_version": PROTOCOL_VERSION,
         "b_luminance_balance_audit": b_luma_audit,
         "confounder_columns": b_col_names,
         "source_eval_split": source_eval_split,
@@ -404,21 +506,35 @@ def main():
     ap.add_argument("--n_tgt_calib", type=int, default=32)
     ap.add_argument("--seed", type=int, default=20261218, help="protocol sampling seed (source/target subset selection)")
     ap.add_argument("--coco_workers", type=int, default=10)
-    ap.add_argument("--out", default="runs/prbn_v2_confirm/confirm_results.json")
+    ap.add_argument("--out", default="runs/prbn_v2_confirm/confirm_p0_results.json")
     args = ap.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     selected_domains = [d.strip() for d in args.domains.split(",") if d.strip()]
     selected_seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
-    print(f"PR-BN v2 3-seed confirmation on {device} | domains={selected_domains} seeds={selected_seeds}", flush=True)
+    print(f"PR-BN v2 3-seed P0-baseline confirmation on {device} | domains={selected_domains} seeds={selected_seeds}", flush=True)
+
+    script_sha = _file_sha256(os.path.abspath(__file__))
+
+    def _fingerprint(dtag: str, s: int, run_dir: str) -> str:
+        dcfg = DOMAINS[dtag]
+        ds_cfg = X.resolve_dataset(dcfg["dataset_name"], ROOT)
+        ck_path = os.path.join(ROOT, run_dir, "best.pt") if not os.path.isabs(run_dir) else os.path.join(run_dir, "best.pt")
+        raw = "|".join([
+            PROTOCOL_VERSION, script_sha, run_dir,
+            _file_sha256(ck_path), _file_sha256(ds_cfg["split_csv"]),
+            str(args.seed), str(args.n_src_ref), str(args.n_tgt_calib), str(LOLO_GATE_THRESHOLD),
+        ])
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     payload = {
-        "version": "prbn_v2_confirm_v1_3seed",
+        "version": PROTOCOL_VERSION,
         "protocol_seed": args.seed,
         "n_src_ref": args.n_src_ref,
         "n_tgt_calib": args.n_tgt_calib,
         "lolo_gate_threshold": LOLO_GATE_THRESHOLD,
+        "script_sha256": script_sha,
         "results": {},
     }
     if os.path.exists(args.out):
@@ -440,19 +556,24 @@ def main():
         dcfg = DOMAINS[dtag]
         for s in selected_seeds:
             key = f"{dtag}_s{s}"
-            if key in payload["results"] and payload["results"][key].get("targets"):
-                print(f"  [SKIP] {key} already done", flush=True)
-                continue
             run_dir = dcfg["run_dirs"][s]
+            fp = _fingerprint(dtag, s, run_dir)
+            existing = payload["results"].get(key)
+            if existing and existing.get("targets") and existing.get("fingerprint") == fp:
+                print(f"  [SKIP] {key} already done (fingerprint={fp})", flush=True)
+                continue
+            if existing and existing.get("targets"):
+                print(f"  [STALE] {key} fingerprint mismatch (have={existing.get('fingerprint')}, want={fp}); recomputing", flush=True)
             res = run_one_model(
                 dtag, s, run_dir, dcfg["dataset_name"], dcfg["target_specs"],
                 dcfg["source_ref_split"], dcfg["source_eval_split"],
                 n_src_ref=args.n_src_ref, n_tgt_calib=args.n_tgt_calib,
                 seed=args.seed, device=device, coco_workers=args.coco_workers,
             )
+            res["fingerprint"] = fp
             payload["results"][key] = res
             _save()
-            print(f"  [SAVED] {key} -> {args.out} (elapsed={res['elapsed_sec']}s)", flush=True)
+            print(f"  [SAVED] {key} -> {args.out} (elapsed={res['elapsed_sec']}s, fingerprint={fp})", flush=True)
 
     print(f"\nALL SELECTED CONFIRMATION RUNS DONE in {time.time()-t_all:.1f}s -> {args.out}", flush=True)
 

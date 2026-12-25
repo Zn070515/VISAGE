@@ -789,6 +789,9 @@ def run_domain_gate0(domain_tag: str, run_dir: str, dataset_name: str, target_sp
         for tspec, x_tpool, tgt_eval_rows, tgt_eval_pack, vkey, t_id_map in prepared_targets:
             tname = tspec["name"]
             print(f"\n  --- Target Domain: `{tname}` ---", flush=True)
+            # IMPORTANT: restore frozen checkpoint BN buffers before estimating target calibration
+            # statistics (prevents previous target's last intervention from leaking into this target).
+            _restore_bn(model, ckpt_bn)
             n_pool = x_tpool.shape[0]
             k_cal = min(n_tgt_calib, n_pool)
             main_idx = sorted(np.random.default_rng(seed + 13).choice(n_pool, size=k_cal, replace=False).tolist())

@@ -58,9 +58,22 @@
 
 ---
 
-## 4. Pending Desktop Workstation Upgrades (Zero Retraining Required)
+## 4. Round-2 Deep-Review Fixes (Post-`afe5b0c` Audit)
 
-Because raw `runs/`, `data/`, and `*.pt` artifacts reside on the author's desktop workstation rather than this laptop, all 36 claims in `manuscript/evidence_ledger.csv` are honestly stamped `verified_report_and_code`. Running the two shipped scripts on the desktop upgrades them to raw-artifact SHA-256 verified:
+| Finding | Fix Applied & Verified |
+|---|---|
+| **P0-1: `render_fig2a_desktop.py` called non-existent `apply_variant` with silent fallback** | Rewritten to call exact `scripts/fg_bg_mask_controls.py:intervene_ctrl(bgr, gt_boxes, variant, image_id=img_id)`, assert `mean_abs_bgr_diff > 1.0` for non-`none` variants, and emit `fig2a_provenance.json` recording `vis_conf_thres=0.25` vs. COCOeval `0.001`. Unit-tested in `manuscript/scripts/test_manuscript_audit.py`. |
+| **P0-2: `audit_desktop_raw.py` lacked numerical cross-checking, `--out`/`--strict`, and Suite D** | Upgraded to paper-grade numerical acceptance verifier (`--out`, `--strict`, non-zero exit on `FAIL`/`MISSING`), reconciling all 62 instances (Exp 4 dev 21 + Exp 5 Suites A–C 41 + Suite D N=64) against `verified_report_data.json`, separating Stage-1 physics-gate rejections vs. Stage-2 feedback abstentions, computing offline `phys_only_a025` & safe-oracle decision regret, and auditing exact AntMoving 174-image exclusions + full BDD100K all-split prefix overlap. |
+| **P1-1: Abstention vs. Stage-1 early exit & theoretical vs. measured compute** | Section 6.2–6.3, Fig. 7, and Table 4 explicitly separate Stage-1 early exit from Stage-2 fallback `keep`, and distinguish theoretical short-circuit forward-pass counts (`32` vs. up to `384`) from experimental logging runs and unmeasured GPU wall-clock latency. |
+| **P1-2: Bootstrap `p < 0.0005` & N=32 vs. N=64 scope** | Replaced `p < 0.0005` with exact 95% paired group-bootstrap CIs and zero-sign-reversal reporting across 2,000 replicates; kept N=32 development CIs strictly separated from descriptive N=64 extension averages; reported BDD100K source protection as both `$74.9\%$` relative and `$0.365\text{ pp}$` absolute. |
+| **P1-3: 6 mechanistic over-interpretations & gain concentration** | Converged all 6 wording rows (sampling non-support, tentative channel-balance compatibility, count expansion vs. discrimination, privileged-GT control, matched-only selection bias avoidance, separate-protocol counterexample) and explicitly disclosed `~74%` AntMoving YOLOv8n gain concentration + `9/9` synthetic BDD activations. |
+| **Narrative, Tables, Figures, Bibliography, Supplement PDF** | Unified around 3-question scientific architecture (`Q1 Representation → Q2 Intervention → Q3 Decision`), tightened Abstract to $\le 250$ words, split dense Table 1 into Dataset Table 1 + Protocol Table 2, refreshed Figs. 1 & 7, completed CVPR/NeurIPS pages & DOIs (`ruan2024fully`, `wang2025sensitivity`, `lee2024aetta`, `schirmer2025monitoring`), and populated standalone numeric tables in `supplement.pdf` with zero right-margin clipping. |
 
-1. `python manuscript/scripts/audit_desktop_raw.py --out manuscript/desktop_raw_audit.json` — hashes raw JSON outputs, verifies exact per-instance action counts (`14/41`), reconciles the AntMoving 174-image archive difference, and verifies BDD100K `fe189115` overlap.
-2. `python manuscript/scripts/render_fig2a_desktop.py` — replaces the Fig. 2(a) schematic panel with a deterministically chosen median-area AntMoving `val` sample visually separating GT boxes from predicted detections (zero fabricated imagery).
+---
+
+## 5. Pending Desktop Workstation Upgrades (Zero Retraining Required)
+
+Because raw `runs/`, `data/`, and `*.pt` artifacts reside on the author's desktop workstation rather than this laptop, all 36 claims in `manuscript/evidence_ledger.csv` remain stamped `verified_report_and_code` until the two verified desktop scripts are run:
+
+1. `python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json` — verifies all 62 instances numerically (`PASS/FAIL`), computes exact Stage-1 vs. Stage-2 abstention split, evaluates offline `phys_only_a025` & safe-oracle regret, resolves AntMoving's 174 excluded images, and audits all BDD100K split-pair clip prefixes.
+2. `python manuscript/scripts/render_fig2a_desktop.py && python manuscript/scripts/generate_figures.py` — replaces the Fig. 2(a) schematic panel with a deterministically chosen median-area AntMoving `val` sample via exact `intervene_ctrl` (zero fabricated imagery, full provenance JSON).

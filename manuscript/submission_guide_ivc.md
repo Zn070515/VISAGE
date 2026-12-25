@@ -54,13 +54,15 @@
 Before uploading to Editorial Manager, run these two verification scripts on your desktop where `runs/` and `data/` reside:
 
 ```powershell
-# 1. Reconcile raw JSONs, compute SHA-256 checksums, verify exact 14/41 per-instance actions,
-#    resolve AntMoving 174-image archive diff, and verify BDD100K fe189115 overlap:
-python manuscript/scripts/audit_desktop_raw.py --out manuscript/desktop_raw_audit.json
+# 1. Paper-grade raw numerical acceptance verifier (PASS/FAIL/MISSING, --strict exits non-zero on gaps;
+#    also computes Stage-1 vs Stage-2 abstention split, offline phys_only_a025, safe-oracle regret,
+#    exact AntMoving 174-image exclusions, and full BDD100K pairwise prefix overlap):
+python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
 
 # 2. Populate Fig. 2(a) with a deterministically chosen median-area AntMoving val sample
-#    (visually distinguishing GT boxes vs. predicted detections; zero fabricated imagery):
+#    using exact fg_bg_mask_controls.intervene_ctrl (zero silent fallback, pixel-diff assert, provenance JSON):
 python manuscript/scripts/render_fig2a_desktop.py
+python manuscript/scripts/generate_figures.py
 ```
 
 Also verify before submission:

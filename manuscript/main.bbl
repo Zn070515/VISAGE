@@ -1,0 +1,275 @@
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{hendrycks2019corruptions}
+D.~Hendrycks, T.~G. Dietterich, Benchmarking neural network robustness to
+  common corruptions and perturbations, in: International Conference on
+  Learning Representations (ICLR), 2019.
+
+\bibitem{michaelis2019benchmarking}
+C.~Michaelis, B.~Mitzkus, R.~Geirhos, E.~Rusak, O.~Bringmann, A.~S. Ecker,
+  M.~Bethge, W.~Brendel, Benchmarking robustness in object detection:
+  Autonomous driving when winter is coming, arXiv preprint arXiv:1907.07484
+  (2019).
+
+\bibitem{li2018adabn}
+Y.~Li, N.~Wang, J.~Shi, X.~Hou, J.~Liu, Adaptive batch normalization for
+  practical domain adaptation, Pattern Recognition 80 (2018) 109--117.
+\newblock \href {https://doi.org/10.1016/j.patcog.2018.03.005}
+  {\path{doi:10.1016/j.patcog.2018.03.005}}.
+
+\bibitem{schneider2020improving}
+S.~Schneider, E.~Rusak, L.~Eck, O.~Bringmann, W.~Brendel, M.~Bethge, Improving
+  robustness against common corruptions by covariate shift adaptation, in:
+  Advances in Neural Information Processing Systems (NeurIPS), Vol.~33, 2020,
+  pp. 11539--11551.
+
+\bibitem{zhao2023pitfalls}
+H.~Zhao, Y.~Liu, A.~Alahi, T.~Lin, On pitfalls of test-time adaptation, in:
+  Proceedings of the 40th International Conference on Machine Learning (ICML),
+  Vol. 202 of Proceedings of Machine Learning Research, 2023, pp. 42058--42080.
+
+\bibitem{niu2023sar}
+S.~Niu, J.~Wu, Y.~Zhang, Z.~Wen, Y.~Chen, P.~Zhao, M.~Tan, Towards stable
+  test-time adaptation in dynamic wild world, in: International Conference on
+  Learning Representations (ICLR), 2023.
+
+\bibitem{jhawar2026identifiable}
+K.~Jhawar, L.~Wang, When is test-time adaptation identifiable from unlabeled
+  evidence? (2026).
+\newblock \href {http://arxiv.org/abs/2609.11235} {\path{arXiv:2609.11235}}.
+
+\bibitem{lee2024aetta}
+T.~Lee, S.~Chottananurak, T.~Gong, S.-J. Lee, {AETTA}: Label-free accuracy
+  estimation for test-time adaptation, in: Proceedings of the IEEE/CVF
+  Conference on Computer Vision and Pattern Recognition (CVPR), 2024.
+\newblock \href {https://doi.org/10.1109/CVPR52733.2024.02706}
+  {\path{doi:10.1109/CVPR52733.2024.02706}}.
+
+\bibitem{kim2024ttaline}
+E.~Kim, M.~Sun, C.~Baek, A.~Raghunathan, J.~Z. Kolter, Test-time adaptation
+  induces stronger accuracy and agreement-on-the-line, in: Advances in Neural
+  Information Processing Systems (NeurIPS), Vol.~37, 2024.
+\newblock \href {http://arxiv.org/abs/2310.04941} {\path{arXiv:2310.04941}}.
+
+\bibitem{danilowski2026morpheus}
+M.~Dani{\l}owski, A.~Murphy, Y.~D. Kwon, A.~Ghosh, {MORPHEUS}: Meta test-time
+  adaptation via neural collapse geometry, in: ICLR Workshop on Test-Time
+  Updates (TTU), 2026.
+
+\bibitem{cao2026amrod}
+S.~Cao, J.~Zheng, Y.~Liu, B.~Zhao, Z.~Yuan, W.~Li, R.~Dong, H.~Fu, Continual
+  test-time adaptation for object detection with adaptive monitoring and
+  randomized restoration, Expert Systems with Applications (2026).
+\newblock \href {https://doi.org/10.1016/j.eswa.2026.133055}
+  {\path{doi:10.1016/j.eswa.2026.133055}}.
+
+\bibitem{pasti2026tirod}
+F.~Pasti, R.~De~Monte, D.~Dalle~Pezze, G.~A. Susto, N.~Bellotto, {TiROD}: Tiny
+  robotics dataset and benchmark for continual object detection, Journal of
+  Intelligent \& Robotic Systems (2026).
+\newblock \href {https://doi.org/10.1007/s10846-026-02430-9}
+  {\path{doi:10.1007/s10846-026-02430-9}}.
+
+\bibitem{yu2020bdd100k}
+F.~Yu, H.~Chen, X.~Wang, W.~Xian, Y.~Chen, F.~Liu, V.~Madhavan, T.~Darrell,
+  {BDD100K}: A diverse driving dataset for heterogeneous multitask learning,
+  in: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR), 2020, pp. 2636--2645.
+\newblock \href {https://doi.org/10.1109/CVPR42600.2020.00271}
+  {\path{doi:10.1109/CVPR42600.2020.00271}}.
+
+\bibitem{bolya2020tide}
+D.~Bolya, S.~Foley, J.~Hays, J.~Hoffman, {TIDE}: A general toolbox for
+  identifying object detection errors, in: Computer Vision -- ECCV 2020, Vol.
+  12348 of Lecture Notes in Computer Science, 2020, pp. 558--573.
+\newblock \href {https://doi.org/10.1007/978-3-030-58580-8_33}
+  {\path{doi:10.1007/978-3-030-58580-8_33}}.
+
+\bibitem{geirhos2020shortcut}
+R.~Geirhos, J.-H. Jacobsen, C.~Michaelis, R.~Zemel, W.~Brendel, M.~Bethge,
+  F.~A. Wichmann, Shortcut learning in deep neural networks, Nature Machine
+  Intelligence 2~(11) (2020) 665--673.
+\newblock \href {https://doi.org/10.1038/s42256-020-00257-z}
+  {\path{doi:10.1038/s42256-020-00257-z}}.
+
+\bibitem{xiao2021noise}
+K.~Xiao, L.~Engstrom, A.~Ilyas, A.~M{\k{a}}dry, Noise or signal: The role of
+  image backgrounds in object recognition, in: International Conference on
+  Learning Representations (ICLR), 2021.
+
+\bibitem{ge2022contributions}
+Y.~Ge, Y.~Xiao, Z.~Xu, X.~Wang, L.~Itti, Contributions of shape, texture, and
+  color in visual recognition, in: Computer Vision -- ECCV 2022, Vol. 13665 of
+  Lecture Notes in Computer Science, 2022, pp. 369--386.
+\newblock \href {https://doi.org/10.1007/978-3-031-19775-8_22}
+  {\path{doi:10.1007/978-3-031-19775-8_22}}.
+
+\bibitem{chen2026calic}
+R.~Chen, L.~Zhang, Y.~Zhang, L.~Li, F.~L. Wang, Z.~Pan, {CA-LIC}: Chroma-aware
+  learned image compression for machines, IEEE Transactions on Multimedia
+  (2026).
+\newblock \href {https://doi.org/10.1109/TMM.2026.3722423}
+  {\path{doi:10.1109/TMM.2026.3722423}}.
+
+\bibitem{zhao2026factor}
+K.~Zhao, M.~Ye, L.~Zhou, H.~Wang, L.~Ji, S.~Tang, X.~Zhu, {FACTOR}:
+  Counterfactual training-free test-time adaptation for open-vocabulary object
+  detection (2026).
+\newblock \href {http://arxiv.org/abs/2605.03294} {\path{arXiv:2605.03294}}.
+
+\bibitem{ioffe2015batch}
+S.~Ioffe, C.~Szegedy, Batch normalization: Accelerating deep network training
+  by reducing internal covariate shift, in: Proceedings of the 32nd
+  International Conference on Machine Learning (ICML), Vol.~37 of Proceedings
+  of Machine Learning Research, 2015, pp. 448--456.
+
+\bibitem{mirza2022dua}
+M.~J. Mirza, J.~Micorek, H.~Possegger, H.~Bischof, The norm must go on: Dynamic
+  unsupervised domain adaptation by normalization, in: Proceedings of the
+  IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022,
+  pp. 14765--14775.
+\newblock \href {https://doi.org/10.1109/CVPR52688.2022.01435}
+  {\path{doi:10.1109/CVPR52688.2022.01435}}.
+
+\bibitem{lim2023ttn}
+H.~Lim, B.~Kim, J.~Choo, S.~Choi, {TTN}: A domain-shift aware batch
+  normalization in test-time adaptation, in: International Conference on
+  Learning Representations (ICLR), 2023.
+
+\bibitem{wang2021tent}
+D.~Wang, E.~Shelhamer, S.~Liu, B.~Olshausen, T.~Darrell, Tent: Fully test-time
+  adaptation by entropy minimization, in: International Conference on Learning
+  Representations (ICLR), 2021.
+
+\bibitem{mirza2023actmad}
+M.~J. Mirza, P.~J. Soneira, W.~Lin, M.~Kozinski, H.~Possegger, H.~Bischof,
+  {ActMAD}: Activation matching to align distributions for test-time-training,
+  in: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR), 2023, pp. 24152--24161.
+\newblock \href {https://doi.org/10.1109/CVPR52729.2023.02313}
+  {\path{doi:10.1109/CVPR52729.2023.02313}}.
+
+\bibitem{vs2023online}
+V.~VS, P.~Oza, V.~M. Patel, Towards online domain adaptive object detection,
+  in: Proceedings of the IEEE/CVF Winter Conference on Applications of Computer
+  Vision (WACV), 2023, pp. 478--488.
+\newblock \href {https://doi.org/10.1109/WACV56688.2023.00055}
+  {\path{doi:10.1109/WACV56688.2023.00055}}.
+
+\bibitem{sinha2023test}
+S.~Sinha, P.~Gehler, F.~Locatello, B.~Schiele, {TeST}: Test-time self-training
+  under distribution shift, in: Proceedings of the IEEE/CVF Winter Conference
+  on Applications of Computer Vision (WACV), 2023, pp. 2759--2769.
+\newblock \href {https://doi.org/10.1109/WACV56688.2023.00278}
+  {\path{doi:10.1109/WACV56688.2023.00278}}.
+
+\bibitem{ruan2024fully}
+X.~Ruan, W.~Tang, Fully test-time adaptation for object detection, in:
+  Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+  Recognition (CVPR) Workshops, 2024.
+
+\bibitem{wang2025sensitivity}
+K.~Wang, X.~Fu, X.~Lu, C.~Ge, C.~Cao, W.~Zhai, Z.-J. Zha, Efficient test-time
+  adaptive object detection via sensitivity-guided pruning, in: Proceedings of
+  the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR),
+  2025.
+
+\bibitem{zhang2025dynamic}
+S.~Zhang, L.~Zhang, Z.~Liu, Test-time adaptation for object detection via
+  dynamic dual teaching, Image and Vision Computing 163 (2025) 105740.
+\newblock \href {https://doi.org/10.1016/j.imavis.2025.105740}
+  {\path{doi:10.1016/j.imavis.2025.105740}}.
+
+\bibitem{liu2026stfar}
+N.~Liu, Y.~Chen, Y.~Su, H.~Zhang, L.~Cai, H.-C. Li, K.~Jia, T.~Li, X.~Xu, C.-S.
+  Foo, {STFAR}: Test-time adaptive object detection through self-training and
+  feature alignment regularization, Expert Systems with Applications (2026).
+\newblock \href {https://doi.org/10.1016/j.eswa.2026.132594}
+  {\path{doi:10.1016/j.eswa.2026.132594}}.
+
+\bibitem{li2025continual}
+D.~Li, A.~Wu, Y.~Li, Y.~Wang, Y.~Han, Continual adaptation:
+  Environment-conditional parameter generation for object detection in dynamic
+  scenarios, in: Proceedings of the IEEE/CVF International Conference on
+  Computer Vision (ICCV), 2025, pp. 4434--4443.
+\newblock \href {https://doi.org/10.48550/arXiv.2506.24063}
+  {\path{doi:10.48550/arXiv.2506.24063}}.
+
+\bibitem{sojka2026pace}
+D.~S{\'o}jka, S.~Cygert, M.~Masana, Subspace optimization for
+  backpropagation-free continual test-time adaptation (2026).
+\newblock \href {http://arxiv.org/abs/2603.28678} {\path{arXiv:2603.28678}}.
+
+\bibitem{murphy2026neo}
+A.~Murphy, M.~Dani{\l}owski, S.~Chatterjee, A.~Ghosh, {NEO}: No-optimization
+  test-time adaptation through latent re-centering, in: International
+  Conference on Learning Representations (ICLR), 2026.
+\newblock \href {http://arxiv.org/abs/2510.05635} {\path{arXiv:2510.05635}}.
+
+\bibitem{niu2022eata}
+S.~Niu, J.~Wu, Y.~Zhang, Y.~Chen, S.~Zheng, P.~Zhao, M.~Tan, Efficient
+  test-time model adaptation without forgetting, in: Proceedings of the 39th
+  International Conference on Machine Learning (ICML), Vol. 162 of Proceedings
+  of Machine Learning Research, 2022, pp. 16888--16905.
+
+\bibitem{lee2024deyo}
+J.~Lee, D.~Jung, S.~Lee, J.~Park, J.~Shin, U.~Hwang, S.~Yoon, Entropy is not
+  enough for test-time adaptation: From the perspective of disentangled
+  factors, in: International Conference on Learning Representations (ICLR),
+  2024.
+
+\bibitem{schirmer2025monitoring}
+M.~Schirmer, M.~Jazbec, C.~A. Naesseth, E.~Nalisnick, Monitoring risks in
+  test-time adaptation, in: Advances in Neural Information Processing Systems
+  (NeurIPS), 2025.
+
+\bibitem{costa2015fisher}
+S.~I.~R. Costa, S.~A. Santos, J.~E. Strapasson, Fisher information distance: A
+  geometrical reading, Discrete Applied Mathematics 197 (2015) 59--69.
+\newblock \href {https://doi.org/10.1016/j.dam.2015.09.013}
+  {\path{doi:10.1016/j.dam.2015.09.013}}.
+
+\bibitem{nielsen2023fisher}
+F.~Nielsen, A simple approximation method for the {Fisher--Rao} distance
+  between multivariate normal distributions, Entropy 25~(4) (2023) 654.
+\newblock \href {https://doi.org/10.3390/e25040654}
+  {\path{doi:10.3390/e25040654}}.
+
+\bibitem{bjorck1973angles}
+{\AA}.~Bj{\"o}rck, G.~H. Golub, Numerical methods for computing angles between
+  linear subspaces, Mathematics of Computation 27~(123) (1973) 579--594.
+\newblock \href {https://doi.org/10.1090/S0025-5718-1973-0348991-3}
+  {\path{doi:10.1090/S0025-5718-1973-0348991-3}}.
+
+\bibitem{behrens1994oblique}
+R.~T. Behrens, L.~L. Scharf, Signal processing applications of oblique
+  projection operators, IEEE Transactions on Signal Processing 42~(6) (1994)
+  1413--1424.
+\newblock \href {https://doi.org/10.1109/78.286957}
+  {\path{doi:10.1109/78.286957}}.
+
+\bibitem{scharf1994matched}
+L.~L. Scharf, B.~Friedlander, Matched subspace detectors, IEEE Transactions on
+  Signal Processing 42~(8) (1994) 2146--2157.
+\newblock \href {https://doi.org/10.1109/78.301849}
+  {\path{doi:10.1109/78.301849}}.
+
+\bibitem{jocher2024yolo11}
+G.~Jocher, J.~Qiu, Ultralytics {YOLO11},
+  \url{https://github.com/ultralytics/ultralytics}, version 11.0.0, AGPL-3.0
+  (2024).
+
+\bibitem{lin2014coco}
+T.-Y. Lin, M.~Maire, S.~Belongie, J.~Hays, P.~Perona, D.~Ramanan,
+  P.~Doll{\'a}r, C.~L. Zitnick, Microsoft {COCO}: Common objects in context,
+  in: Computer Vision -- ECCV 2014, Vol. 8693 of Lecture Notes in Computer
+  Science, 2014, pp. 740--755.
+\newblock \href {https://doi.org/10.1007/978-3-319-10602-1_48}
+  {\path{doi:10.1007/978-3-319-10602-1_48}}.
+
+\end{thebibliography}

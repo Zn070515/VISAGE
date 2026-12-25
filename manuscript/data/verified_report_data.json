@@ -1,0 +1,252 @@
+{
+  "_meta": {
+    "provenance": "Extracted verbatim from VISAGE repository reports/*.md and executable scripts at HEAD 1c0690b57f5bd39d97798aa4f45950345972ffbc",
+    "authority": "reports + executable scripts (raw desktop runs/ reconciliation via manuscript/scripts/audit_desktop_raw.py)",
+    "date_locked": "2026-12-26"
+  },
+  "sampling_budgets": {
+    "source": "src/visage/sampling.py",
+    "conditions": [
+      {"id": "rgb_full", "space": "RGB", "sides": [160, 160, 160], "samples": 76800},
+      {"id": "ycc_full", "space": "YCrCb", "sides": [160, 160, 160], "samples": 76800},
+      {"id": "luma75", "space": "YCrCb", "sides": [160, 126, 126], "samples": 57352},
+      {"id": "balanced75", "space": "YCrCb", "sides": [139, 139, 139], "samples": 57963},
+      {"id": "chroma75", "space": "YCrCb", "sides": [80, 160, 160], "samples": 57600}
+    ]
+  },
+  "antmoving_sampling_10seed": {
+    "source": "reports/MULTISEED10_REPORT.md & reports/P2_EPOCHS40_REPORT.md",
+    "ep20": {
+      "rgb_full": {"val": [56.96, 0.45], "id": [59.07, 0.58], "venue": [29.06, 3.09], "seeds": [29.64, 28.70, 24.10, 25.98, 32.46, 29.88, 33.87, 31.26, 25.76, 28.91]},
+      "ycc_full": {"val": [56.63, 0.61], "id": [58.76, 0.48], "venue": [27.62, 2.60], "seeds": [28.04, 28.09, 27.29, 26.23, 25.12, 26.24, 24.55, 26.51, 31.93, 32.20]},
+      "luma75": {"val": [56.85, 0.45], "id": [59.17, 0.61], "venue": [27.58, 3.13], "seeds": [28.30, 28.11, 28.92, 24.34, 30.10, 22.70, 23.89, 28.63, 33.09, 27.68]},
+      "balanced75": {"val": [56.99, 0.40], "id": [59.13, 0.47], "venue": [29.53, 3.90], "seeds": [28.63, 27.89, 34.61, 22.29, 28.88, 28.16, 28.48, 35.80, 27.91, 32.68]},
+      "chroma75": {"val": [56.72, 0.31], "id": [59.15, 0.28], "venue": [26.80, 3.56], "seeds": [29.27, 26.31, 22.24, 22.21, 23.95, 33.16, 27.02, 30.16, 25.17, 28.55]}
+    },
+    "paired_chroma75_minus_luma75_ep20": {"mean": -0.77, "sd": 5.48, "pos": 5, "n": 10, "s42_boot_pt": 0.97, "s42_boot_ci": [-0.72, 2.57]},
+    "paired_chroma75_minus_luma75_ep40": {"mean": -3.00, "sd": 5.03, "pos": 3, "n": 10}
+  },
+  "fig2_color_counterfactuals": {
+    "source": "reports/P2_DIAGNOSTIC_MECHANISM_EXTENSION.md (S1 & S2b), AntMoving val (849 imgs), scratch rgb_full s42",
+    "conditions": [
+      {"key": "none", "label": "Original (none)", "overall_ap": 57.33, "bear_white": 60.8, "bear_brown": 66.5, "sandbag_blue": 46.5, "baseball": 49.5, "sandbag_red": 63.4},
+      {"key": "bg_mean", "label": "bg_mean\n(channel mean)", "overall_ap": 54.08, "bear_white": 56.7, "bear_brown": 60.1, "sandbag_blue": 44.2, "baseball": 47.4, "sandbag_red": 62.0},
+      {"key": "gray_random_boxes", "label": "gray_random_boxes\n(non-GT control)", "overall_ap": 52.42, "bear_white": 43.2, "bear_brown": 64.8, "sandbag_blue": 42.6, "baseball": 48.9, "sandbag_red": 62.6},
+      {"key": "bg_gray_dilate", "label": "bg_gray_dilate\n(25% local ring kept)", "overall_ap": 45.81, "bear_white": 40.9, "bear_brown": 55.3, "sandbag_blue": 35.0, "baseball": 37.1, "sandbag_red": 60.7},
+      {"key": "fg_gray", "label": "fg_gray\n(foreground gray)", "overall_ap": 6.31, "bear_white": 14.1, "bear_brown": 15.7, "sandbag_blue": 0.1, "baseball": 1.4, "sandbag_red": 0.3},
+      {"key": "bg_gray_soft", "label": "bg_gray_soft\n(feathered mask)", "overall_ap": 29.82, "bear_white": 6.8, "bear_brown": 27.1, "sandbag_blue": 25.1, "baseball": 28.3, "sandbag_red": 61.8},
+      {"key": "bg_gray", "label": "bg_gray\n(hard GT mask)", "overall_ap": 28.21, "bear_white": 4.9, "bear_brown": 25.4, "sandbag_blue": 22.9, "baseball": 26.7, "sandbag_red": 61.2},
+      {"key": "both_gray", "label": "both_gray\n(sat = 0)", "overall_ap": 0.0, "bear_white": 0.0, "bear_brown": 0.0, "sandbag_blue": 0.0, "baseball": 0.0, "sandbag_red": 0.0}
+    ]
+  },
+  "fig3_prenms": {
+    "source": "reports/P2_DIAGNOSTIC_PRENMS_MULTISEED_REPORT.md, P2_PHASE3_MECHANISM_DIAGNOSTICS.md, P2_CLEAN_BASELINE.md (S2.3), P2_BDD100K_CONFIRMATORY_REPORT.md (S5)",
+    "antmoving_white": [
+      {"stage": "Scratch\nval (ID)", "raw05": 96.9, "raw05_sd": 0.7, "score_med": 0.838, "joint": 92.3, "joint_sd": 1.2, "scope": "5 seeds, val 849"},
+      {"stage": "Scratch\nvenue", "raw05": 9.1, "raw05_sd": 3.7, "score_med": 0.000037, "joint": 0.0, "joint_sd": 0.0, "scope": "5 seeds, full venue 1124"},
+      {"stage": "Pretrained\nvenue (1124)", "raw05": 97.6, "raw05_sd": 1.8, "score_med": 0.0112, "joint": 15.3, "joint_sd": 0.0, "scope": "5 seeds, full venue 1124"},
+      {"stage": "Pretrained\nvenue (606)", "raw05": 97.41, "raw05_sd": 2.25, "score_med": 0.0152, "joint": 16.24, "joint_sd": 9.68, "scope": "5 seeds, fixed-606 before BN"},
+      {"stage": "Pretrained +\nm1 BN (N128)", "raw05": 99.44, "raw05_sd": 0.27, "score_med": 0.6081, "joint": 73.18, "joint_sd": 7.76, "scope": "5 seeds, fixed-606 after m1 alpha=1.0"}
+    ],
+    "antmoving_brown": [
+      {"stage": "Scratch\nval (ID)", "raw05": 97.8, "raw05_sd": 0.6, "score_med": 0.842, "joint": 96.6, "joint_sd": 0.8},
+      {"stage": "Scratch\nvenue", "raw05": 87.9, "raw05_sd": 10.5, "score_med": 0.0042, "joint": 4.2, "joint_sd": 3.9},
+      {"stage": "Pretrained\nvenue (606)", "raw05": 100.0, "raw05_sd": 0.0, "score_med": 0.7428, "joint": 85.55, "joint_sd": 4.83},
+      {"stage": "Pretrained +\nm1 BN (N128)", "raw05": 100.0, "raw05_sd": 0.0, "score_med": 0.8153, "joint": 94.31, "joint_sd": 3.08}
+    ],
+    "bdd100k_all": [
+      {"stage": "none\nid_test (day)", "raw05": 80.14, "score_med": 0.5080, "joint": 56.70},
+      {"stage": "none\nvenue_night", "raw05": 76.69, "score_med": 0.3139, "joint": 43.13},
+      {"stage": "none + m1 BN\nvenue_night", "raw05": 76.95, "score_med": 0.3255, "joint": 44.62},
+      {"stage": "none + m2 BN\nvenue_night", "raw05": 75.99, "score_med": 0.3297, "joint": 44.03},
+      {"stage": "brightness\nvenue_night", "raw05": 76.60, "score_med": 0.3286, "joint": 44.11}
+    ]
+  },
+  "fig4_bn_cross_domain": {
+    "source": "reports/P2_PHASE3_MECHANISM_DIAGNOSTICS.md (S2,S3f,S3j), P2_TIROD_EXTERNAL_REPORT.md (S3f), P2_BDD100K_CONFIRMATORY_REPORT.md (S4.3,S6)",
+    "ap_tradeoffs": [
+      {"domain": "AntMoving (scratch, 606)", "method": "Early BN (11L)", "d_tgt": 12.36, "d_tgt_sd": 4.52, "d_src": -38.25, "seeds": 5},
+      {"domain": "AntMoving (pret, 606)", "method": "Early BN (11L)", "d_tgt": 5.41, "d_tgt_sd": 1.45, "d_src": -4.67, "seeds": 5},
+      {"domain": "AntMoving (pret, 606)", "method": "All BN (81L)", "d_tgt": 5.92, "d_tgt_sd": 1.09, "d_src": -6.29, "seeds": 5},
+      {"domain": "AntMoving (pret, 606)", "method": "m1 a=0.50 (N32)", "d_tgt": 5.47, "d_tgt_sd": 1.46, "d_src": -0.42, "seeds": 5},
+      {"domain": "AntMoving (pret, 1124)", "method": "Synth x0.55 Early", "d_tgt": 6.92, "d_tgt_sd": 1.07, "d_src": -1.50, "seeds": 5},
+      {"domain": "TiROD 640 High (OOF)", "method": "m1 exact (OOF)", "d_tgt": -3.22, "d_tgt_sd": 0.0, "d_src": -3.05, "seeds": 5, "note": "d_src from S6 probe"},
+      {"domain": "TiROD 640 High (OOF)", "method": "Early BN (OOF)", "d_tgt": -5.80, "d_tgt_sd": 0.0, "d_src": null, "seeds": 5},
+      {"domain": "BDD 640 none night", "method": "m1 a=0.50", "d_tgt": 0.08, "ci_tgt": [-0.07, 0.23], "d_src": -0.23, "ci_src": [-0.33, -0.16], "seeds": 3},
+      {"domain": "BDD 640 none night", "method": "m1 a=1.0", "d_tgt": -0.37, "ci_tgt": [-0.62, -0.13], "d_src": -1.13, "ci_src": [-1.31, -0.97], "seeds": 3},
+      {"domain": "BDD 640 none night", "method": "m2 a=1.0", "d_tgt": -0.39, "ci_tgt": [-0.65, -0.19], "d_src": -1.32, "ci_src": [-1.51, -1.18], "seeds": 3},
+      {"domain": "BDD 640 none night", "method": "All AdaBN", "d_tgt": -3.18, "ci_tgt": [-3.63, -2.74], "d_src": -5.09, "ci_src": [-5.40, -4.81], "seeds": 3},
+      {"domain": "BDD 640 none s055", "method": "m1 a=0.50", "d_tgt": 0.23, "ci_tgt": [0.16, 0.34], "d_src": -0.23, "ci_src": [-0.33, -0.16], "seeds": 3}
+    ],
+    "disjoint_observables_m1": [
+      {"regime": "AntMoving\nvenue (+)", "lvr": -0.503, "lvr_sd": 0.260, "tgt_ret": 96.6, "tgt_ret_sd": 0.8, "det05": 1.223, "det25": 1.257},
+      {"regime": "BDD none\nnight (mix)", "lvr": -0.632, "lvr_sd": 0.013, "tgt_ret": 88.7, "tgt_ret_sd": 0.4, "det05": 1.228, "det25": 1.161},
+      {"regime": "BDD bright\nnight (neu)", "lvr": -0.652, "lvr_sd": 0.008, "tgt_ret": 90.3, "tgt_ret_sd": 0.7, "det05": 1.098, "det25": 1.047},
+      {"regime": "TiROD High\n(-)", "lvr": 0.947, "lvr_sd": 0.010, "tgt_ret": 49.9, "tgt_ret_sd": 14.7, "det05": 0.742, "det25": 0.821},
+      {"regime": "TiROD Low\n(-)", "lvr": 1.078, "lvr_sd": 0.005, "tgt_ret": 45.3, "tgt_ret_sd": 7.7, "det05": 1.210, "det25": 1.499}
+    ],
+    "bdd_count_shift_n32_224": [
+      {"layer": "model.0.bn", "none_det05": 1.244, "none_det25": 1.149, "bright_det05": 1.098, "bright_det25": 1.045},
+      {"layer": "model.1.bn", "none_det05": 1.228, "none_det25": 1.161, "bright_det05": 1.098, "bright_det25": 1.047},
+      {"layer": "model.2.cv1.bn", "none_det05": 1.106, "none_det25": 1.072, "bright_det05": 1.051, "bright_det25": 1.019}
+    ]
+  },
+  "fig5_geometry_and_oblique": {
+    "source": "reports/P3_PRBN_V2_GATE0_REPORT.md (S2-S4) & reports/P3_PRBN_V2_CONFIRM_P0_REPORT.md (S2,S3,S8)",
+    "models": ["AntMoving", "TiROD", "BDD none", "BDD bright"],
+    "cond_5ax": [21.41, 70.92, 27.82, 28.02],
+    "cond_3ax": [2.08, 4.22, 3.55, 3.59],
+    "theta_min_5ax": [14.11, 25.47, 20.35, 18.86],
+    "theta_min_3ax": [18.78, 43.81, 26.57, 24.76],
+    "r2_B_synth055": {"bdd_none": 0.807, "bdd_bright": 0.852},
+    "gate0_5ax_recovery_l2": {
+      "ortho_l05": [0.163, 0.255, 0.206, 0.225],
+      "obl_l05": [0.166, 0.294, 0.241, 0.256],
+      "obl_l00": [0.227, 0.620, 0.690, 0.785]
+    },
+    "lolo_3seed": [
+      {"regime": "BDD bright\nsynth_055", "seeds": [0.970, 0.968, 0.969], "r2_A": 0.972, "r2_B": 0.852},
+      {"regime": "BDD none\nsynth_055", "seeds": [0.960, 0.969, 0.966], "r2_A": 0.967, "r2_B": 0.807},
+      {"regime": "TiROD\nvenue_low", "seeds": [0.886, 0.833, 0.856], "r2_A": 0.869, "r2_B": 0.466},
+      {"regime": "AntMoving\nvenue", "seeds": [0.867, 0.820, 0.686], "r2_A": 0.806, "r2_B": 0.563},
+      {"regime": "TiROD\nvenue_high", "seeds": [0.651, 0.701, 0.725], "r2_A": 0.836, "r2_B": 0.854},
+      {"regime": "BDD none\nvenue_night", "seeds": [0.385, 0.396, 0.378], "r2_A": 0.817, "r2_B": 0.532},
+      {"regime": "BDD bright\nvenue_night", "seeds": [0.325, 0.334, 0.305], "r2_A": 0.817, "r2_B": 0.624}
+    ],
+    "obl_minus_ortho_p0_boot": [
+      {"regime": "AntMoving", "tgt": 4.43, "tgt_ci": [2.60, 5.72], "src": 2.06, "src_ci": [1.59, 2.44], "sig": true},
+      {"regime": "TiROD High", "tgt": 2.57, "tgt_ci": [1.52, 3.50], "src": 1.16, "src_ci": [0.36, 1.89], "sig": true},
+      {"regime": "TiROD Low", "tgt": -0.36, "tgt_ci": [-4.16, 2.91], "src": 0.46, "src_ci": [-0.55, 1.54], "sig": false},
+      {"regime": "BDD none s055", "tgt": 0.19, "tgt_ci": [0.10, 0.27], "src": 0.83, "src_ci": [0.74, 0.93], "sig": true},
+      {"regime": "BDD none night", "tgt": 0.26, "tgt_ci": [0.15, 0.37], "src": 0.43, "src_ci": [0.37, 0.49], "sig": true},
+      {"regime": "BDD bright s055", "tgt": 0.23, "tgt_ci": [0.16, 0.29], "src": 0.53, "src_ci": [0.47, 0.61], "sig": true},
+      {"regime": "BDD bright night", "tgt": 0.38, "tgt_ci": [0.26, 0.51], "src": 0.29, "src_ci": [0.23, 0.35], "sig": true}
+    ]
+  },
+  "fig6_falsification": {
+    "source": "reports/P3_PRBN_V2_CONFIRM_P0_REPORT.md (S3,S8) & reports/P3_BC_GATE0_PROBES_REPORT.md (S2-S4)",
+    "prbn_win_counts_21": [
+      {"baseline": "std_m1_m2", "tgt": 17, "src": 21, "both": 17},
+      {"baseline": "std_seq", "tgt": 14, "src": 20, "both": 14},
+      {"baseline": "interp_a050", "tgt": 14, "src": 16, "both": 12},
+      {"baseline": "match_global", "tgt": 11, "src": 11, "both": 5},
+      {"baseline": "interp_a025", "tgt": 11, "src": 5, "both": 2}
+    ],
+    "prbn_minus_match_global_boot": [
+      {"regime": "AntMoving", "tgt": -0.93, "ci": [-1.31, -0.65]},
+      {"regime": "TiROD High", "tgt": 1.05, "ci": [0.24, 1.60]},
+      {"regime": "TiROD Low", "tgt": -3.95, "ci": [-6.94, -1.06]},
+      {"regime": "BDD none s055", "tgt": -0.02, "ci": [-0.06, 0.04]},
+      {"regime": "BDD none night", "tgt": 0.13, "ci": [-0.04, 0.34]},
+      {"regime": "BDD bright s055", "tgt": 0.04, "ci": [-0.01, 0.08]},
+      {"regime": "BDD bright night", "tgt": -0.01, "ci": [-0.16, 0.19]}
+    ],
+    "exp1_logit_cfar_s42": [
+      {"regime": "AntMoving", "m1_std": 7.36, "global_g100": 7.37, "local_sub_g100": 6.06, "local_norm": 1.22},
+      {"regime": "TiROD High", "m1_std": -3.12, "global_g100": -3.12, "local_sub_g100": -3.31, "local_norm": -5.22},
+      {"regime": "TiROD Low", "m1_std": 1.25, "global_g100": 1.13, "local_sub_g100": 0.96, "local_norm": -14.82},
+      {"regime": "BDD none s055", "m1_std": 0.35, "global_g100": 0.35, "local_sub_g100": -2.84, "local_norm": -12.55},
+      {"regime": "BDD none night", "m1_std": -0.40, "global_g100": -0.40, "local_sub_g100": -2.38, "local_norm": -8.26},
+      {"regime": "BDD bright s055", "m1_std": 0.04, "global_g100": 0.04, "local_sub_g100": -3.44, "local_norm": -13.73},
+      {"regime": "BDD bright night", "m1_std": -0.23, "global_g100": -0.24, "local_sub_g100": -2.81, "local_norm": -8.88}
+    ],
+    "exp2_fg_bn_a100_s42": [
+      {"regime": "AntMoving", "global_std": 7.80, "gt_fg_oracle": 7.47, "robust_trimmed": -7.72, "low_clutter": -10.96},
+      {"regime": "TiROD High", "global_std": -2.39, "gt_fg_oracle": -3.72, "robust_trimmed": -2.80, "low_clutter": -2.72},
+      {"regime": "TiROD Low", "global_std": 1.22, "gt_fg_oracle": 2.16, "robust_trimmed": 1.37, "low_clutter": 0.46},
+      {"regime": "BDD none s055", "global_std": 0.32, "gt_fg_oracle": -0.25, "robust_trimmed": 0.39, "low_clutter": 0.46},
+      {"regime": "BDD none night", "global_std": -0.46, "gt_fg_oracle": -0.97, "robust_trimmed": -1.93, "low_clutter": -1.16},
+      {"regime": "BDD bright s055", "global_std": 0.09, "gt_fg_oracle": -0.57, "robust_trimmed": 0.01, "low_clutter": 0.06},
+      {"regime": "BDD bright night", "global_std": -0.22, "gt_fg_oracle": -0.61, "robust_trimmed": -1.00, "low_clutter": -0.65}
+    ],
+    "exp3_abn_m1_m2_s42": [
+      {"regime": "AntMoving", "abn": 5.70, "match_scalar": 7.46, "inv_ctrl": 7.93},
+      {"regime": "TiROD High", "abn": -4.37, "match_scalar": -2.49, "inv_ctrl": -0.01},
+      {"regime": "TiROD Low", "abn": -2.35, "match_scalar": 1.81, "inv_ctrl": 2.39},
+      {"regime": "BDD none s055", "abn": 0.04, "match_scalar": 0.38, "inv_ctrl": 0.29},
+      {"regime": "BDD none night", "abn": 0.00, "match_scalar": -0.15, "inv_ctrl": -0.24},
+      {"regime": "BDD bright s055", "abn": -0.25, "match_scalar": 0.15, "inv_ctrl": 0.15},
+      {"regime": "BDD bright night", "abn": -0.18, "match_scalar": -0.02, "inv_ctrl": -0.07}
+    ]
+  },
+  "pofa_exp4_exp5": {
+    "source": "reports/P3_POFA_EXP4_EXP5_REPORT.md (S2-S5) & scripts/exp5_blind_validation.py (POFA_V1_CFG)",
+    "frozen_cfg": {
+      "lolo_thr": 0.45,
+      "lvr_max": 0.10,
+      "u_exp_min": 0.05,
+      "tret_min": 0.80,
+      "sret_min": 0.92,
+      "det05_max": 1.35,
+      "score_key": "max_uncond_score",
+      "pool": ["keep", "m1_m2_interp_a025", "m1_m2_interp_a050", "m1_m2_std_seq", "m1_m2_prbn_3ax_obl"]
+    },
+    "exp4_correlations": [
+      {"obs": "uncond_score_delta", "sp_tgt": 0.614, "kt_tgt": 0.513, "sp_src": 0.493, "sp_wc": 0.512},
+      {"obs": "matched_score_delta", "sp_tgt": 0.315, "kt_tgt": 0.266, "sp_src": -0.146, "sp_wc": -0.037},
+      {"obs": "src_ret_025", "sp_tgt": 0.328, "kt_tgt": 0.283, "sp_src": 0.918, "sp_wc": 0.740},
+      {"obs": "tgt_ret_010", "sp_tgt": 0.309, "kt_tgt": 0.270, "sp_src": 0.928, "sp_wc": 0.737},
+      {"obs": "tgt_ret_eff", "sp_tgt": 0.305, "kt_tgt": 0.269, "sp_src": 0.874, "sp_wc": 0.700},
+      {"obs": "hflip_f1_gain", "sp_tgt": 0.319, "kt_tgt": 0.266, "sp_src": 0.413, "sp_wc": 0.390},
+      {"obs": "fisher_norm", "sp_tgt": -0.288, "kt_tgt": -0.248, "sp_src": -0.921, "sp_wc": -0.727}
+    ],
+    "dev21": [
+      {"policy": "True 3-Fold LODO", "code": "lodo_cv", "n_img": 64, "d_tgt": 1.095, "d_src": -0.284, "wc": -0.010, "min_t": 0.00, "min_s": -1.62, "neg": 0, "viol": 1},
+      {"policy": "Frozen POFA-v1", "code": "pofa_v1", "n_img": 64, "d_tgt": 1.088, "d_src": -0.253, "wc": 0.014, "min_t": 0.00, "min_s": -1.62, "neg": 0, "viol": 1},
+      {"policy": "Physics-only (a050)", "code": "phys_only_a050", "n_img": 32, "d_tgt": 1.076, "d_src": -0.295, "wc": 0.031, "min_t": 0.00, "min_s": -1.49, "neg": 0, "viol": 0},
+      {"policy": "Output-only (uncond)", "code": "out_only_uncond", "n_img": 64, "d_tgt": 1.003, "d_src": -0.314, "wc": -0.390, "min_t": -1.50, "min_s": -1.62, "neg": 4, "viol": 2},
+      {"policy": "n64_interp_a025", "code": "n64_a025", "n_img": 64, "d_tgt": 0.936, "d_src": -0.314, "wc": -1.046, "min_t": -2.24, "min_s": -1.13, "neg": 4, "viol": 3},
+      {"policy": "n64_interp_a050", "code": "n64_a050", "n_img": 64, "d_tgt": 1.061, "d_src": -1.532, "wc": -2.181, "min_t": -4.25, "min_s": -4.90, "neg": 8, "viol": 11},
+      {"policy": "n64_std_seq", "code": "n64_std_seq", "n_img": 64, "d_tgt": 0.931, "d_src": -1.623, "wc": -2.372, "min_t": -3.91, "min_s": -3.98, "neg": 10, "viol": 14},
+      {"policy": "n64_prbn_3ax", "code": "n64_prbn", "n_img": 64, "d_tgt": 0.777, "d_src": -0.613, "wc": -1.159, "min_t": -1.91, "min_s": -2.12, "neg": 10, "viol": 5},
+      {"policy": "n64_std_bn", "code": "n64_std_bn", "n_img": 64, "d_tgt": -0.313, "d_src": -6.524, "wc": -4.777, "min_t": -5.12, "min_s": -21.25, "neg": 16, "viol": 18},
+      {"policy": "Keep (unadapted)", "code": "keep", "n_img": 0, "d_tgt": 0.000, "d_src": 0.000, "wc": 0.000, "min_t": 0.00, "min_s": 0.00, "neg": 0, "viol": 0},
+      {"policy": "Safe Oracle (ref)", "code": "oracle_safe", "n_img": 32, "d_tgt": 1.560, "d_src": -0.436, "wc": 0.010, "min_t": 0.00, "min_s": -1.49, "neg": 0, "viol": 0}
+    ],
+    "blind41": [
+      {"policy": "Frozen POFA-v1", "code": "pofa_v1", "n_img": 64, "d_tgt": 0.622, "d_src": -0.222, "wc": -0.075, "min_t": 0.00, "min_s": -2.70, "neg": 0, "viol": 2, "active_inferred": 14},
+      {"policy": "Physics-only (a050)", "code": "phys_only_a050", "n_img": 32, "d_tgt": 0.731, "d_src": -0.405, "wc": -0.181, "min_t": 0.00, "min_s": -1.39, "neg": 0, "viol": 1},
+      {"policy": "Output-only (uncond)", "code": "out_only_uncond", "n_img": 64, "d_tgt": 0.546, "d_src": -0.276, "wc": -0.589, "min_t": -1.59, "min_s": -2.70, "neg": 7, "viol": 9},
+      {"policy": "n64_interp_a025", "code": "n64_a025", "n_img": 64, "d_tgt": 0.930, "d_src": -0.093, "wc": -0.452, "min_t": -0.45, "min_s": -0.64, "neg": 5, "viol": 4},
+      {"policy": "n64_interp_a050", "code": "n64_a050", "n_img": 64, "d_tgt": 1.316, "d_src": -0.802, "wc": -0.860, "min_t": -1.18, "min_s": -2.11, "neg": 7, "viol": 12},
+      {"policy": "n64_std_seq", "code": "n64_std_seq", "n_img": 64, "d_tgt": 1.108, "d_src": -1.464, "wc": -1.284, "min_t": -1.30, "min_s": -3.05, "neg": 11, "viol": 27},
+      {"policy": "n64_prbn_3ax", "code": "n64_prbn", "n_img": 64, "d_tgt": 0.625, "d_src": -0.517, "wc": -1.202, "min_t": -1.61, "min_s": -2.85, "neg": 16, "viol": 15},
+      {"policy": "n64_std_bn", "code": "n64_std_bn", "n_img": 64, "d_tgt": 0.575, "d_src": -4.804, "wc": -2.797, "min_t": -5.67, "min_s": -10.74, "neg": 19, "viol": 39},
+      {"policy": "Keep (unadapted)", "code": "keep", "n_img": 0, "d_tgt": 0.000, "d_src": 0.000, "wc": 0.000, "min_t": 0.00, "min_s": 0.00, "neg": 0, "viol": 0, "active_inferred": 0}
+    ],
+    "blind_suites": {
+      "suite_A_v8n_5": {
+        "pofa_v1": {"d_tgt": 3.774, "d_src": -1.232, "wc": -0.686, "min_t": 1.91, "min_s": -2.70, "neg": 0, "viol": 2, "active": 5},
+        "phys_only_a050": {"d_tgt": 4.069, "d_src": -0.986, "wc": -0.811, "min_t": 2.73, "min_s": -1.39, "neg": 0, "viol": 1},
+        "n64_a025": {"d_tgt": 2.863, "d_src": -0.165, "wc": -0.136, "min_t": 1.73, "min_s": -0.35, "neg": 0, "viol": 0},
+        "n64_a050": {"d_tgt": 4.141, "d_src": -0.976, "wc": -0.800, "min_t": 2.88, "min_s": -1.39, "neg": 0, "viol": 1},
+        "n64_std_bn": {"d_tgt": 3.443, "d_src": -6.395, "wc": -3.319, "min_t": 0.86, "min_s": -7.38, "neg": 0, "viol": 5}
+      },
+      "suite_B_tirod_12": {
+        "pofa_v1": {"d_tgt": 0.000, "d_src": 0.000, "wc": 0.000, "min_t": 0.00, "min_s": 0.00, "neg": 0, "viol": 0, "active": 0},
+        "out_only_uncond": {"d_tgt": -0.184, "d_src": -0.027, "wc": -0.563, "min_t": -1.59, "min_s": -0.36, "neg": 2, "viol": 2},
+        "n64_a025": {"d_tgt": 1.181, "d_src": 0.143, "wc": -0.277, "min_t": -0.40, "min_s": -0.64, "neg": 1, "viol": 0},
+        "n64_a050": {"d_tgt": 1.846, "d_src": -0.942, "wc": -0.758, "min_t": -1.18, "min_s": -2.11, "neg": 2, "viol": 6},
+        "n64_std_bn": {"d_tgt": 1.488, "d_src": -8.005, "wc": -2.694, "min_t": -5.67, "min_s": -10.74, "neg": 2, "viol": 12}
+      },
+      "suite_C_bdd_24": {
+        "pofa_v1": {"d_tgt": 0.276, "d_src": -0.122, "wc": 0.015, "min_t": 0.00, "min_s": -0.50, "neg": 0, "viol": 0, "active": 9},
+        "phys_only_a050": {"d_tgt": 0.401, "d_src": -0.487, "wc": -0.140, "min_t": 0.00, "min_s": -1.38, "neg": 0, "viol": 0},
+        "out_only_uncond": {"d_tgt": 0.239, "d_src": -0.202, "wc": -0.582, "min_t": -0.64, "min_s": -0.50, "neg": 5, "viol": 5},
+        "n64_a025": {"d_tgt": 0.403, "d_src": -0.196, "wc": -0.605, "min_t": -0.45, "min_s": -0.44, "neg": 4, "viol": 4},
+        "n64_a050": {"d_tgt": 0.462, "d_src": -0.695, "wc": -0.923, "min_t": -0.56, "min_s": -1.35, "neg": 5, "viol": 5},
+        "n64_std_bn": {"d_tgt": -0.479, "d_src": -2.872, "wc": -2.739, "min_t": -1.56, "min_s": -6.11, "neg": 17, "viol": 22}
+      }
+    },
+    "suite_C_per_regime": [
+      {"regime": "none · day_rainy", "pofa": [0.00, 0.00], "actions": "keep x3", "phys": [0.00, 0.00], "a025": [0.12, -0.05], "a050": [0.14, -0.14], "std": [-0.15, -0.70]},
+      {"regime": "bright · day_rainy", "pofa": [0.00, 0.00], "actions": "keep x3", "phys": [0.00, 0.00], "a025": [-0.37, -0.09], "a050": [-0.51, -0.23], "std": [-1.23, -0.90]},
+      {"regime": "none · night_rainy", "pofa": [0.00, 0.00], "actions": "keep x3", "phys": [0.00, 0.00], "a025": [0.85, -0.22], "a050": [0.69, -0.73], "std": [-0.94, -2.80]},
+      {"regime": "bright · night_rainy", "pofa": [0.00, 0.00], "actions": "keep x3", "phys": [0.00, 0.00], "a025": [0.16, -0.19], "a050": [0.14, -0.59], "std": [-1.08, -2.06]},
+      {"regime": "none · dark035_warm", "pofa": [1.13, -0.38], "actions": "a025 x3", "phys": [1.60, -1.28], "a025": [1.12, -0.37], "a050": [1.61, -1.25], "std": [0.25, -5.87]},
+      {"regime": "bright · dark035_warm", "pofa": [0.73, -0.41], "actions": "prbn, a025, prbn", "phys": [0.66, -0.91], "a025": [0.58, -0.25], "a050": [0.67, -0.90], "std": [-0.55, -3.78]},
+      {"regime": "none · dark055_blur_noise", "pofa": [0.09, -0.08], "actions": "a025, keep, keep", "phys": [0.40, -0.90], "a025": [0.34, -0.21], "a050": [0.41, -0.90], "std": [-0.09, -3.64]},
+      {"regime": "bright · dark055_blur_noise", "pofa": [0.26, -0.11], "actions": "a025, keep, a025", "phys": [0.54, -0.80], "a025": [0.43, -0.18], "a050": [0.55, -0.81], "std": [-0.04, -3.24]}
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Assemble `manuscript/main.tex` deterministically from `manuscript/sections/sec*.md`,
 `manuscript/tables/table*.tex`, `manuscript/figures/fig*.pdf`, and `manuscript/references.bib`,
-and print per-section word counts against the PAPER_OUTLINE.md budget.
+and print per-section IVC prose word counts.
 """
 from __future__ import annotations
 import os
@@ -13,9 +13,40 @@ SEC_DIR = os.path.join(ROOT, "manuscript", "sections")
 OUT_TEX = os.path.join(ROOT, "manuscript", "main.tex")
 
 
+ALGORITHM_1_TEX = r"""
+\begin{figure*}[!t]
+\centering
+\begin{minipage}{0.96\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}p{\textwidth}@{}}
+\toprule
+\textbf{Algorithm 1.} Frozen POFA-v1 (short-circuiting one-shot deployment procedure). \\
+\midrule
+\textbf{Input:} Frozen detector $f_\theta$ with checkpoint BN state $\mathbf{s}_{\mathrm{ckpt}}$; offline source $(\mathbf{s}_{\mathrm{src}}, \mathbf{W})$, Jacobians $(\mathbf{A}, \mathbf{A}_3)$, luminance-matched nuisance basis $\mathbf{Q}_B$ ($N_{\mathrm{ref}}=192$); unlabeled target calibration $\mathbf{x}_t^{\mathrm{cal}}$ ($N_{\mathrm{cal}}=32$), disjoint target feedback $\mathbf{x}_t^{\mathrm{fb}}$ ($N_{\mathrm{fb}}=32$), and unlabeled source feedback $\mathbf{x}_s^{\mathrm{fb}}$ ($N_{\mathrm{sfb}}=32$). \\
+\textbf{Output:} Selected action $a^*\in\mathcal{A}_5$ and updated BN buffers (or restored $\mathbf{s}_{\mathrm{ckpt}}$ if $a^*=\mathrm{Keep}$). \\[2pt]
+\textbf{1:} Restore $\mathbf{s}_{\mathrm{ckpt}}$; measure exact $\mathbf{s}_{\mathrm{tgt}}$ on $\mathbf{x}_t^{\mathrm{cal}}$; set $\mathbf{d}_{\mathrm{pool}}=\mathbf{s}_{\mathrm{tgt}}-\mathbf{s}_{\mathrm{src}}$ and $\mathbf{d}_{\mathrm{ckpt}}=\mathbf{s}_{\mathrm{tgt}}-\mathbf{s}_{\mathrm{ckpt}}$. \\
+\textbf{2:} Compute 5-axis $\mathrm{LOLO\_cos}(\ell)$ over $\mathcal{L}_{\mathrm{obs}}$, signed $\mathrm{lvr}_{\mathrm{m1}}^{\mathrm{signed}}$, and 3-axis oblique $\hat{\mathbf{u}}_{3,\mathrm{obl}}$; round to 4 decimals. \\
+\textbf{3:} \textbf{if} $\min_{\ell\in\mathcal{L}_{\mathrm{obs}}}\mathrm{LOLO\_cos}(\ell) < 0.45$ \textbf{or} $\mathrm{lvr}_{\mathrm{m1}}^{\mathrm{signed}} > 0.10$ \textbf{or} $|\hat{u}_{\mathrm{exp}}| < 0.05$ \textbf{then} \\
+\hspace*{1.8em}\textbf{return} $\mathrm{Keep}$ \hfill $\triangleright$ \textit{Stage-1 early exit ($\mathbf{s}_{\mathrm{ckpt}}$ restored; 32 forward passes)} \\
+\textbf{4:} Construct candidate deltas $\Delta\mathbf{s}(a)$ for $a\in\mathcal{A}_5=\{\mathrm{Keep},\,\mathrm{Interp\text{-}0.25},\,\mathrm{Interp\text{-}0.50},\,\mathrm{SeqBN},\,\mathrm{PRBN\text{-}3ax}\}$ over $\mathcal{L}_{\mathrm{act}}=\{\texttt{model.1.bn},\,\texttt{model.2.cv1.bn}\}$ in log-variance coordinates (dual-layer $\mathrm{PRBN\text{-}3ax}$ uncapped). \\
+\textbf{5:} Compute baseline detections $\mathcal{D}_0(\mathbf{x}_t^{\mathrm{fb}})$ and $\mathcal{D}_0(\mathbf{x}_s^{\mathrm{fb}})$; initialize feasible set $\mathcal{F}\leftarrow\{\mathrm{Keep}\}$. \\
+\textbf{6:} \textbf{for each} $a\in\mathcal{A}_5\setminus\{\mathrm{Keep}\}$ \textbf{do} \\
+\hspace*{1.8em}Restore $\mathbf{s}_{\mathrm{ckpt}}$; apply $\Delta\mathbf{s}(a)$; run inference on $\mathbf{x}_t^{\mathrm{fb}}$ and $\mathbf{x}_s^{\mathrm{fb}}$; compute rounded $(R_{\mathrm{tgt}},\, R_{\mathrm{src}},\, C_{0.05},\, \Delta s_{\mathrm{unc}},\, \|\Delta\mathbf{s}(a)\|_F)$. \\
+\hspace*{1.8em}\textbf{if} $R_{\mathrm{tgt}}(a)\ge 0.80$ \textbf{and} $R_{\mathrm{src}}(a)\ge 0.92$ \textbf{and} $C_{0.05}(a)\le 1.35$ \textbf{then} $\mathcal{F}\leftarrow\mathcal{F}\cup\{a\}$. \\
+\textbf{7:} Select $a^* = \arg\max_{a\in\mathcal{F}}\big(\Delta s_{\mathrm{unc}}(a),\; -\|\Delta\mathbf{s}(a)\|_F\big)$. \\
+\textbf{8:} Restore $\mathbf{s}_{\mathrm{ckpt}}$; apply $\Delta\mathbf{s}(a^*)$; \textbf{return} $a^*$. \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{figure*}
+"""
+
+
 def count_ivc_prose_words(md_text: str) -> int:
-    """Estimate IVC body prose word count (excluding fenced algorithm blocks, display math, and citations)."""
+    """Estimate IVC body prose word count (excluding algorithm blocks, display math, and citations)."""
     t = re.sub(r"```.*?```", " ", md_text, flags=re.S)
+    t = re.sub(r"<!--.*?-->", " ", t, flags=re.S)
     t = re.sub(r"\$\$.*?\$\$", " ", t, flags=re.S)
     t = re.sub(r"\\cite\{[^}]+\}", " ", t)
     t = re.sub(r"^##+\s+.*$", " ", t, flags=re.M)
@@ -72,7 +103,8 @@ def md_inline_to_latex(line: str) -> str:
     return s
 
 
-def md_section_to_latex(md_text: str, extra_floats: dict[str, str] | None = None) -> str:
+def md_section_to_latex(md_text: str, float_injections: dict[str, str] | None = None) -> str:
+    """Convert a Markdown section to LaTeX, optionally injecting floats right after matching heading substrings."""
     lines = md_text.splitlines()
     out = []
     in_ul = False
@@ -80,6 +112,7 @@ def md_section_to_latex(md_text: str, extra_floats: dict[str, str] | None = None
     in_code = False
     code_buf = []
     in_disp_math = False
+    inject = float_injections or {}
 
     def close_lists():
         nonlocal in_ul, in_ol
@@ -92,6 +125,11 @@ def md_section_to_latex(md_text: str, extra_floats: dict[str, str] | None = None
 
     for raw in lines:
         line = raw.rstrip()
+        if line.strip() == "<!-- ALGORITHM_1 -->":
+            close_lists()
+            out.append(ALGORITHM_1_TEX)
+            continue
+
         if line.startswith("```"):
             if not in_code:
                 close_lists()
@@ -99,7 +137,7 @@ def md_section_to_latex(md_text: str, extra_floats: dict[str, str] | None = None
                 code_buf = []
             else:
                 in_code = False
-                out.append(r"\begin{figure*}[t]")
+                out.append(r"\begin{figure*}[!t]")
                 out.append(r"\centering")
                 out.append(r"\begin{minipage}{0.96\textwidth}")
                 out.append(r"\hrule\vspace{3pt}\footnotesize")
@@ -138,11 +176,17 @@ def md_section_to_latex(md_text: str, extra_floats: dict[str, str] | None = None
             close_lists()
             title = md_inline_to_latex(m_h2.group(1).strip())
             out.append(rf"\section{{{title}}}")
+            for key, flt in inject.items():
+                if key in line:
+                    out.append(flt)
             continue
         if m_h3:
             close_lists()
             title = md_inline_to_latex(m_h3.group(1).strip())
             out.append(rf"\subsection{{{title}}}")
+            for key, flt in inject.items():
+                if key in line:
+                    out.append(flt)
             continue
 
         m_ul = re.match(r"^\*\s+(.+)$", line)
@@ -171,7 +215,7 @@ def md_section_to_latex(md_text: str, extra_floats: dict[str, str] | None = None
 
 def figure_block(stem: str, label: str, caption: str, width: str = r"\textwidth") -> str:
     return rf"""
-\begin{{figure*}}[t]
+\begin{{figure*}}[!t]
 \centering
 \includegraphics[width={width}]{{figures/{stem}.pdf}}
 \caption{{{caption}}}
@@ -183,21 +227,21 @@ def figure_block(stem: str, label: str, caption: str, width: str = r"\textwidth"
 def main():
     sec_files = [
         ("Abstract", "sec0_abstract.md", 210),
-        ("1 Introduction", "sec1_intro.md", 600),
-        ("2 Related Work", "sec2_related.md", 550),
-        ("3 Protocol", "sec3_protocol.md", 800),
-        ("4 Anatomy", "sec4_diagnosis.md", 1000),
-        ("5 Identifiability", "sec5_identifiability.md", 1000),
-        ("6 POFA-v1", "sec6_method.md", 900),
-        ("7 Evaluation", "sec7_eval.md", 1150),
-        ("8 Discussion", "sec8_discussion.md", 500),
+        ("1 Introduction", "sec1_intro.md", 550),
+        ("2 Related Work", "sec2_related.md", 520),
+        ("3 Protocol", "sec3_protocol.md", 750),
+        ("4 Anatomy", "sec4_diagnosis.md", 980),
+        ("5 Identifiability", "sec5_identifiability.md", 980),
+        ("6 POFA-v1", "sec6_method.md", 860),
+        ("7 Evaluation", "sec7_eval.md", 1020),
+        ("8 Discussion", "sec8_discussion.md", 600),
         ("9 Conclusion", "sec9_conclusion.md", 160),
     ]
 
     raw = {}
     body_words = 0
     abs_words = 0
-    print("=== IVC Prose Word-Count Audit (Target: 4,500–7,500 body; <=250 Abstract) ===")
+    print("=== IVC Prose Word-Count Audit (Target: 4,500–7,500 body; 190–220 Abstract) ===")
     for name, fn, target in sec_files:
         txt = open(os.path.join(SEC_DIR, fn), "r", encoding="utf-8").read()
         raw[fn] = txt
@@ -226,19 +270,45 @@ def main():
     fig1 = figure_block("fig1_overview", "fig:overview",
                         "Three-question scientific architecture of VISAGE linking representation failure anatomy (Q1, Section~4), photometric identifiability and operator falsification (Q2, Section~5), and risk-sensitive selective adaptation (Q3, Sections~6--7). Conceptual diagram only.")
     fig2 = figure_block("fig2_color_counterfactuals", "fig:color_cf",
-                        "Local chromatic context dependence on AntMoving \\texttt{val} (849 images, scratch \\texttt{rgb\\_full} seed~42). (a)~Representative median-area \\texttt{bear\\_white} validation sample (\\texttt{multi\\_v2\\_0340.jpg}, $1{,}080\\,\\mathrm{px}^2$ GT box over 162 candidates) under pre-letterbox counterfactual masks (dashed green: GT; solid orange: \\texttt{bear\\_white} predictions at $\\mathrm{conf}\\ge 0.25$): desaturating only the background (\\texttt{bg\\_gray}, \\texttt{bg\\_gray\\_soft}) eliminates detection, retaining a 25\\%-dilated RGB ring (\\texttt{bg\\_gray\\_dilate}) rescues it (0.54), and random non-GT gray patches (\\texttt{gray\\_random\\_boxes}) preserve the true bear (0.68) while triggering a spurious 0.34 detection on a gray-on-blue patch. (b)~Dataset-level \\texttt{bear\\_white} and overall $\\mathrm{AP}_{50:95}$ across all eight deterministic color interventions.")
+                        "Local chromatic context dependence on AntMoving validation (849 images, scratch full-RGB seed~42). (a)~Representative median-area \\texttt{bear\\_white} validation sample (\\texttt{multi\\_v2\\_0340.jpg}, $1{,}080\\,\\mathrm{px}^2$ ground-truth box over 162 candidates) under pre-letterbox counterfactual masks (dashed green: ground truth; solid orange: \\texttt{bear\\_white} predictions at $\\mathrm{conf}\\ge 0.25$): desaturating only the background (\\texttt{bg\\_gray}, \\texttt{bg\\_gray\\_soft}) eliminates detection, retaining a 25\\%-dilated RGB ring (\\texttt{bg\\_gray\\_dilate}) rescues it (0.54), and random non-target gray patches (\\texttt{gray\\_random\\_boxes}) preserve the true bear (0.68) while triggering a spurious 0.34 detection on a gray-on-blue patch. (b)~Dataset-level \\texttt{bear\\_white} and overall $\\mathrm{AP}_{50:95}$ across all eight deterministic color interventions.")
     fig3 = figure_block("fig3_prenms", "fig:prenms",
                         "Pre-NMS raw detection-head diagnostics before confidence thresholding and NMS. (a)~AntMoving \\texttt{bear\\_white} raw coverage (\\texttt{raw IoU$\\ge$0.5}) vs.\\ unconditional joint coverage (\\texttt{IoU$\\ge$0.5} and $s\\ge 0.25$) across 5 seeds, keeping full-1{,}124 and fixed-606 subsets separate. (b)~Conditional target-class score median $\\mathrm{score}_{\\mathrm{med}}$ on a log scale, illustrating $\\sim 40\\times$ recovery after single-layer \\texttt{model.1.bn} recalibration ($N=128$, $\\alpha=1.0$). (c)~BDD100K $R=640$ (3 seeds, all classes) replicating class-score suppression and raw-head BN lift.")
     fig4 = figure_block("fig4_bn_cross_domain", "fig:bn_cost",
                         "Cross-domain costs and label-free signatures of unconditional early-BN adaptation. (a)~Target vs.\\ source $\\Delta\\mathrm{AP}_{50:95}$ across AntMoving, TiROD~640 OOF, and BDD100K~640 (off-scale extreme points noted explicitly). (b)~Disjoint unlabeled safety observables ($N_{\\mathrm{cal}}=32$, $N_{\\mathrm{obs}}=224$, 3 seeds) separating positive, mixed/neutral, and variance-exploding negative regimes. (c)~Separate $N=32/224$ BDD100K night unlabeled detection-count expansion ratios.")
     fig5 = figure_block("fig5_geometry_oblique", "fig:geometry",
-                        "Photometric response geometry and identification-vs.-control divergence. (a)~5-axis vs.\\ 3-axis condition numbers $\\mathrm{cond}(\\mathbf{A})$ and minimum principal angles $\\theta_{\\min}(\\mathbf{A}_w, \\mathbf{B})$ across the four seed-42 benchmark checkpoints; even on pure synthetic darkening (BDD \\texttt{synth\\_055}), luminance-matched $\\mathbf{B}$ absorbs $R^2_B=0.807$--$0.852$ orthogonal projection energy. (b)~3-seed paired $\\min(\\mathrm{LOLO\\,cos})$ across 7 regimes; structurally shifted TiROD still yields high LOLO. (c)~2{,}000-rep paired group-bootstrap 95\\% CIs of 3-axis dual-layer Oblique minus Orthogonal $\\Delta\\mathrm{AP}$ (6/7 CIs exclude zero on both axes), contrasting with the separate 5-axis recovery benchmark where orthogonal achieves slightly lower $L_2$ error.")
+                        "Photometric response geometry and identification-vs.-control divergence. (a)~5-axis vs.\\ 3-axis condition numbers $\\mathrm{cond}(\\mathbf{A})$ and minimum principal angles $\\theta_{\\min}(\\mathbf{A}_w, \\mathbf{B})$ across the four seed-42 benchmark checkpoints; even on pure synthetic darkening (BDD $\\times 0.55$), luminance-matched $\\mathbf{B}$ absorbs $R^2_B=0.807$--$0.852$ orthogonal projection energy. (b)~3-seed paired $\\min(\\mathrm{LOLO\\,cos})$ across 7 regimes; structurally shifted TiROD still yields high LOLO. (c)~2{,}000-rep paired group-bootstrap 95\\% CIs of 3-axis dual-layer Oblique minus Orthogonal $\\Delta\\mathrm{AP}$ (6/7 CIs exclude zero on both axes), contrasting with the separate 5-axis recovery benchmark where orthogonal achieves slightly lower $L_2$ error.")
     fig6 = figure_block("fig6_falsification", "fig:falsification",
-                        "Falsification of four structured BN/logit adaptation operators against uniform scalar shrinkage. (a)~Dual-layer PR-BN~v2 win counts over 21 development instances (3 seeds): beats full dual-layer replacement in 17/21, yet beats an exact Fisher-norm-matched scalar in only 5/21 and fixed $\\alpha=0.25$ in 2/21. (b--d)~Seed-42 stop-gate ablations across 7 regimes falsifying logit/2D-CFAR debiasing (7/7 worse than standard BN), foreground BN including privileged-GT control (6/7 fail), and channel-wise purity weighting against matched-norm and inverted ($1-w_c$) controls (6/7 fail).")
+                        "Falsification of four structured BN/logit adaptation operators against uniform scalar shrinkage. (a)~Dual-layer PR-BN~v2 win counts over 21 development instances (3 seeds): beats full dual-layer replacement in 17/21, yet beats an exact Fisher-norm-matched scalar in only 5/21 and fixed $\\alpha=0.25$ in 2/21. (b--d)~Seed-42 stop-gate ablations across 7 regimes falsifying logit/2D-CFAR debiasing (7/7 worse than standard BN), foreground BN including privileged ground-truth control (6/7 fail), and channel-wise purity weighting against matched-norm and inverted ($1-w_c$) controls (6/7 fail).")
     fig7 = figure_block("fig7_pofa_pipeline", "fig:pofa_pipeline",
                         "Two-stage decision flowchart of frozen POFA-v1 over \\texttt{model.1.bn} and \\texttt{model.2.cv1.bn}, showing both abstention pathways (Stage-1 early exit vs.\\ Stage-2 constraint/tie-break fallback) alongside RTX~4090 latencies profiled on a representative BDD100K $R=640$ checkpoint (31\\,ms Stage-1 early exit vs.\\ 1.37\\,s full Stage-1+2 vs.\\ 63\\,ms Fixed-0.25; 4.62\\,ms post-adaptation single-frame inference plus NMS).")
     fig8 = figure_block("fig8_pofa_evaluation", "fig:pofa_eval",
                         "Multi-objective risk--gain--cost comparison of frozen POFA-v1 against post-hoc conservative PhysGate-0.25, ablations, fixed-budget DUA-N64~\\cite{mirza2022dua}, and equal-target-budget ($N=64$) unconditional controls. (a)~Development set ($n=21$, 3 datasets; zoomed to primary policies, off-scale Fixed-StdBN and remaining controls in Table~4). (b)~Frozen extension ($n=41$ correlated instances across Suites~A--C): PhysGate-0.25 (0/41 neg, 0v), POFA-v1 (14 active / 24 Stage-1 / 3 Stage-2 abstentions; 0/41 neg, 2v), and PhysGate-0.50 (0/41 neg, 1v) trace a conservative frontier, whereas unconditional Fixed-0.25, Fixed-0.50, and DUA-N64 trade higher raw target AP for 5/41, 7/41, and 10/41 negative regressions (4, 12, and 25 violations). (c)~Per-suite extension breakdown contrasting PhysGate-0.25, POFA-v1, PhysGate-0.50, and DUA-N64: POFA-v1's net Stage-2 target increment over PhysGate-0.25 ($+0.95$\\,pp) originates entirely on private AntMoving YOLOv8n (0.00\\,pp on TiROD, $-0.04$\\,pp on BDD100K), while reducing BDD100K source loss vs.\\ PhysGate-0.50 ($+0.364$\\,pp, 2{,}000-rep paired 95\\% CI $[+0.334,+0.404]$).")
+
+    # Interleave floats near first reference to prevent queue drift across sections / into References
+    s1_tex = md_section_to_latex(raw["sec1_intro.md"], {"## 1.": fig1})
+    s2_tex = md_section_to_latex(raw["sec2_related.md"])
+    s3_tex = md_section_to_latex(raw["sec3_protocol.md"], {
+        "### 3.1": r"\input{tables/table1_datasets.tex}",
+        "### 3.2": r"\input{tables/table2_protocol.tex}",
+    })
+    s4_tex = md_section_to_latex(raw["sec4_diagnosis.md"], {
+        "### 4.1": fig2,
+        "### 4.2": fig3,
+        "### 4.3": fig4 + "\n" + r"\input{tables/table3_diagnostics.tex}",
+    })
+    s5_tex = md_section_to_latex(raw["sec5_identifiability.md"], {
+        "### 5.1": fig5,
+        "### 5.3": fig6,
+    })
+    s6_tex = md_section_to_latex(raw["sec6_method.md"], {
+        "### 6.1": fig7,
+    })
+    s7_tex = md_section_to_latex(raw["sec7_eval.md"], {
+        "### 7.1": r"\input{tables/table4_pofa.tex}",
+        "### 7.2": fig8,
+    })
+    s8_tex = md_section_to_latex(raw["sec8_discussion.md"])
+    s9_tex = md_section_to_latex(raw["sec9_conclusion.md"])
 
     tex = rf"""% Official Elsevier elsarticle layout targeting Image and Vision Computing (IVC)
 % For single-column double-spaced peer review submission, swap to:
@@ -253,7 +323,19 @@ def main():
 \usepackage{{array}}
 \usepackage{{xcolor}}
 \usepackage{{url}}
+\usepackage{{placeins}}
 \usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{{hyperref}}
+
+% Controlled two-column float placement parameters (prevents float drift into References)
+\renewcommand{{\topfraction}}{{0.92}}
+\renewcommand{{\dbltopfraction}}{{0.92}}
+\renewcommand{{\bottomfraction}}{{0.80}}
+\renewcommand{{\textfraction}}{{0.06}}
+\renewcommand{{\floatpagefraction}}{{0.75}}
+\renewcommand{{\dblfloatpagefraction}}{{0.75}}
+\setcounter{{topnumber}}{{3}}
+\setcounter{{dbltopnumber}}{{2}}
+\setcounter{{totalnumber}}{{4}}
 
 \journal{{Image and Vision Computing}}
 
@@ -280,36 +362,26 @@ def main():
 
 \end{{frontmatter}}
 
-{md_section_to_latex(raw["sec1_intro.md"])}
-{fig1}
+{s1_tex}
 
-{md_section_to_latex(raw["sec2_related.md"])}
+{s2_tex}
 
-{md_section_to_latex(raw["sec3_protocol.md"])}
-\input{{tables/table1_datasets.tex}}
-\input{{tables/table2_protocol.tex}}
+{s3_tex}
 
-{md_section_to_latex(raw["sec4_diagnosis.md"])}
-{fig2}
-{fig3}
-{fig4}
-\input{{tables/table3_diagnostics.tex}}
+{s4_tex}
 
-{md_section_to_latex(raw["sec5_identifiability.md"])}
-{fig5}
-{fig6}
+{s5_tex}
 
-{md_section_to_latex(raw["sec6_method.md"])}
-{fig7}
+\FloatBarrier
+{s6_tex}
 
-{md_section_to_latex(raw["sec7_eval.md"])}
-\input{{tables/table4_pofa.tex}}
-{fig8}
+{s7_tex}
 
-{md_section_to_latex(raw["sec8_discussion.md"])}
+{s8_tex}
 
-{md_section_to_latex(raw["sec9_conclusion.md"])}
+{s9_tex}
 
+\FloatBarrier
 \section*{{CRediT authorship contribution statement}}
 \textbf{{Xin Xu:}} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review \& editing, Visualization.
 
@@ -323,7 +395,7 @@ During the preparation of this work, the author used generative AI assistants an
 All experimental training, diagnostic, bootstrap, and frozen POFA-v1 evaluation scripts correspond to the frozen experimental code release (\texttt{{1c0690b}}) in the VISAGE repository, while the reproducible manuscript-generation, table/figure, and raw-artifact verification scripts reside under \texttt{{manuscript/}} in the final publication archive. Public benchmarks TiROD~\cite{{pasti2026tirod}} and BDD100K~\cite{{yu2020bdd100k}} are used under their respective public research licenses. The private AntMoving robotic dataset is retained internally and is not publicly released without explicit authorization.
 
 \section*{{Appendix A. Supplementary data}}
-Supplementary material associated with this article—including complete training recipes, exact mathematical formulations for local Fisher coordinates and oblique projection, extended per-regime bootstrap tables, and the full 36-claim traceability ledger—is provided in the accompanying Supplementary Material (\texttt{{supplement.pdf}}).
+Supplementary material associated with this article---including complete training recipes, exact mathematical formulations for local Fisher coordinates and oblique projection, extended per-regime bootstrap tables, and the full 36-claim traceability ledger---is provided in the accompanying Supplementary Material (\texttt{{supplement.pdf}}).
 
 \bibliographystyle{{elsarticle-num}}
 \bibliography{{references}}

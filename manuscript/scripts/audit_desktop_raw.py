@@ -1061,7 +1061,7 @@ def verify_closure_artifacts(manuscript_dir: str = os.path.join(ROOT, "manuscrip
                 ("ANTM_STAGE2_0951", r"\+\s*0\.951\s*pp"),
                 ("BDD_CI_03643", r"\+\s*0\.3643\s*pp"),
                 ("DUA_N64", r"DUA-N64"),
-                ("SEC5_PIVOT", r"structured\s+single-step\s+updates\s+did\s+not\s+consistently"),
+                ("SEC5_PIVOT", r"structured\s+single-\s*step\s+updates\s+did\s+not\s+con-?\s*sistently"),
             ):
                 found = bool(re.search(pattern, norm_pdf))
                 checks.append(make_check(f"CLOSURE_MAINPDF_HAS_{tag}", "main.pdf", sha_p, f"PDF matches /{pattern}/", found, True, "PASS" if found else "FAIL"))

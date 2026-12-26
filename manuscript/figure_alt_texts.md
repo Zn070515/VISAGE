@@ -1,11 +1,13 @@
-# Figure Alt Texts for Elsevier *Image and Vision Computing* (Short Descriptions <= 200 chars)
+# Figure Alt Texts (Elsevier IVC Accessibility Submission Metadata)
 
-- **Graphical Abstract (`graphical_abstract.png`, 2656x1062 px, 300 DPI):** Three-panel visual summary linking white-box BN failure diagnosis, two-stage POFA-v1 selective normalization, and the 41-instance extension risk-gain frontier against PhysGate-0.25 and DUA-N64.
-- **Fig. 1 (`fig1_overview.pdf`):** Conceptual flowchart of the three-question VISAGE study connecting representation failure anatomy (Sec. 4), photometric identifiability and operator falsification (Sec. 5), and selective adaptation (Secs. 6-7).
-- **Fig. 2 (`fig2_color_counterfactuals.pdf`):** Real median-area AntMoving white-bear counterfactual image strip across five color masks above a horizontal bar chart comparing white-bear and overall AP across eight chromatic interventions.
-- **Fig. 3 (`fig3_prenms.pdf`):** Three-panel pre-NMS diagnostic plot showing AntMoving raw vs. joint coverage, log-scale conditional class-score recovery after early BN, and BDD100K night score suppression.
-- **Fig. 4 (`fig4_bn_cross_domain.pdf`):** Three-panel plot of cross-domain BN target vs. source AP trade-offs, disjoint unlabeled safety observables across three benchmarks, and BDD100K night detection-count expansion ratios.
-- **Fig. 5 (`fig5_geometry_oblique.pdf`):** Three-panel Fisher-geometry plot showing 5-axis vs. 3-axis condition numbers and subspace angles, cross-layer LOLO cosine separation, and oblique minus orthogonal bootstrap AP CIs.
-- **Fig. 6 (`fig6_falsification.pdf`):** Four-panel operator falsification summary comparing PR-BN v2 win counts against scalar controls and seed-42 stop-gate ablations for logit CFAR, foreground BN, and channel-purity weighting.
-- **Fig. 7 (`fig7_pofa_pipeline.pdf`):** Two-stage decision flowchart of frozen POFA-v1 showing offline source setup, Stage-1 physical gate with 31 ms early exit, Stage-2 output-feedback selection in 1.37 s, and dual abstention paths.
-- **Fig. 8 (`fig8_pofa_evaluation.pdf`):** Three-panel risk-gain comparison of POFA-v1, PhysGate-0.25, PhysGate-0.50, Fixed baselines, and DUA-N64 on development (n=21), extension (n=41), and per-suite target/source bars.
+All descriptions are concise plain-language alt texts ($\le 200$ characters each) intended for the Elsevier submission portal.
+
+- **Graphical Abstract:** Three-panel overview: real robotic background-chroma counterfactual images, POFA-v1 two-stage decision flow with 41-shift Safe-Oracle outcome bar (12/2/21/6), and extension risk-gain frontier.
+- **Fig. 1:** Three-stage study flowchart linking failure anatomy (Q1), Fisher photometric identifiability and operator falsification (Q2), and selective normalization (Q3).
+- **Fig. 2:** Five counterfactual masked robotic images of a white toy bear paired with a bar chart showing 92% AP loss when only background color is removed.
+- **Fig. 3:** Three-panel pre-NMS diagnostic plots contrasting localization collapse versus class-score suppression and ~40x raw-score recovery under early BN updates.
+- **Fig. 4:** Three-panel cross-domain BN analysis plotting target versus source AP changes, label-free variance shift signatures, and BDD100K night detection count ratios.
+- **Fig. 5:** Three-panel Fisher geometry charts showing condition numbers, narrow principal angles, cross-layer LOLO cosine scores, and oblique minus orthogonal bootstrap CIs.
+- **Fig. 6:** Four-panel falsification summary showing structured BN and logit operators losing to uniform scalar shrinkage controls across development regimes.
+- **Fig. 7:** Two-stage POFA-v1 decision flowchart depicting photometric consistency gating, Stage-1 early exit, Stage-2 output-feedback filtering, and RTX 4090 latencies.
+- **Fig. 8:** Three-panel evaluation plotting development and extension target-versus-source AP trade-offs and per-suite breakdowns for POFA-v1, PhysGate, Fixed, and DUA-N64.

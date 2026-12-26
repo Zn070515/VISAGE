@@ -688,9 +688,15 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
 
 
 def graphical_abstract(data: dict, manifest: dict):
-    """Elsevier IVC Graphical Abstract (2.5:1 landscape, 2656x1062 px at 300 DPI >= 1328x531 minimum)."""
+    """Elsevier IVC Graphical Abstract (2.5:1 landscape, 2655x1062 px at 300 DPI >= 1328x531 minimum).
+    Visual 3-panel layout: (1) Real counterfactual frames, (2) 2-stage selective decision flow +
+    4-way Safe-Oracle extension outcome bar, (3) Real 41-instance extension risk-gain frontier.
+    """
+    from PIL import Image as _PILImage
+
     audit_path = os.path.join(ROOT, "manuscript", "data", "desktop_raw_audit.json")
     dua_path = os.path.join(ROOT, "manuscript", "data", "exp5_dua_baseline_results.json")
+    f2a_path = os.path.join(ROOT, "manuscript", "figures", "fig2a_real_panel.png")
     aud = json.load(open(audit_path, "r", encoding="utf-8"))
     dua = json.load(open(dua_path, "r", encoding="utf-8"))
     d = data["pofa_exp4_exp5"]
@@ -698,67 +704,132 @@ def graphical_abstract(data: dict, manifest: dict):
     fig = plt.figure(figsize=(8.853, 3.54), dpi=300)
     fig.patch.set_facecolor("white")
 
-    # Full-width centered title banner (never clips on left/right!)
-    fig.text(0.50, 0.965, "When Should a Frozen Object Detector Adapt? Selective Normalization Trade-Offs",
+    # Full-width centered title banner
+    fig.text(0.50, 0.972, "When Should a Frozen Object Detector Adapt? Selective Normalization Trade-Offs",
              ha="center", va="top", fontsize=9.8, fontweight="bold", color=C_DARK)
-    fig.text(0.50, 0.895, "Shift identifiability  ≠  Statistical repairability  ≠  Downstream detection utility",
+    fig.text(0.50, 0.902, "Shift identifiability  ≠  Statistical repairability  ≠  Downstream detection utility",
              ha="center", va="top", fontsize=7.6, style="italic", color=C_GRAY)
 
-    # Left & Center schematic canvas (61% width), Right real extension Pareto plot (34% width)
-    axL = fig.add_axes([0.015, 0.03, 0.595, 0.82])
-    axL.set_xlim(-0.025, 1.015); axL.set_ylim(-0.01, 1.00); axL.axis("off")
+    # --- Panel 1 (Left): Real visual counterfactual evidence from verified fig2a_real_panel.png ---
+    fig.text(0.155, 0.822, "1. Visual Counterfactual Evidence",
+             ha="center", va="center", fontsize=8.3, fontweight="bold", color="#004C7A")
+    im = np.array(_PILImage.open(f2a_path).convert("RGB"))
+    # Detect exact image vertical span within the first sub-panel (cols 29..600)
+    nonw = (im[:, 29:600] < 245).any(axis=2)
+    img_rows = np.where(nonw.mean(axis=1) > 0.80)[0]
+    r0, r1 = int(img_rows[0]), int(img_rows[-1]) + 1
+    crop_orig = im[r0:r1, 29:600]
+    crop_gray = im[r0:r1, 645:1216]
 
-    draw_box(axL, 0.01, 0.14, 0.44, 0.78,
-             "1. White-Box Diagnosis\n(AntMoving · TiROD · BDD100K)",
-             "• Pre-NMS decouples localization\n  collapse vs. score suppression\n"
-             "• Early BN lifts raw scores yet\n  harms TiROD & BDD night AP\n"
-             "• Fisher overlap θ_min = 14°–25°\n"
-             "• 4 structured operators fail to\n  beat uniform scalar shrinkage",
-             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=6.8)
+    axImg1 = fig.add_axes([0.025, 0.468, 0.260, 0.295])
+    axImg1.imshow(crop_orig)
+    axImg1.set_xticks([]); axImg1.set_yticks([])
+    for sp in axImg1.spines.values():
+        sp.set_edgecolor(C_BLUE); sp.set_linewidth(1.1)
+    axImg1.set_title("Original RGB: bear detected (0.66)", fontsize=6.5, fontweight="bold", color="#004C7A", pad=2.5)
 
-    draw_box(axL, 0.51, 0.14, 0.47, 0.78,
-             "2. Selective Normalization\n(Frozen POFA-v1 · Zero Target Labels)",
-             "• Stage 1: Photometric Consistency Gate\n"
-             "  (LOLO cos, log-var, exposure)\n"
-             "  → 31 ms early exit (24/41 extension)\n"
-             "• Stage 2: Unlabeled Output Feedback\n"
-             "  over A5 = {Keep, Interp, SeqBN, PRBN}\n"
-             "  → −74.9% BDD loss vs. PhysGate-0.50\n"
-             "  (95% CI [+0.334, +0.404] pp)",
-             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=6.6)
+    axImg2 = fig.add_axes([0.025, 0.112, 0.260, 0.295])
+    axImg2.imshow(crop_gray)
+    axImg2.set_xticks([]); axImg2.set_yticks([])
+    for sp in axImg2.spines.values():
+        sp.set_edgecolor("#C0392B"); sp.set_linewidth(1.1)
+    axImg2.set_title("Gray background only: missed (−92% AP)", fontsize=6.5, fontweight="bold", color="#9E2A2B", pad=2.5)
 
-    axL.add_patch(FancyArrowPatch((0.455, 0.53), (0.505, 0.53),
-                                  arrowstyle="-|>,head_width=4.5,head_length=5.5", color=C_DARK, linewidth=1.4))
-    axL.text(0.50, 0.03, "Safe-Oracle Audit: 100% Stage-1 precision (26/26), 51% recall → 21/27 abstentions miss safe gain",
-             ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#5B2C6F")
+    fig.text(0.155, 0.048, "Early BN lifts raw scores yet fails cross-domain;\nstructured operators rarely beat scalar shrinkage",
+             ha="center", va="center", fontsize=6.0, color=C_DARK, linespacing=1.15)
 
-    # Right panel: real 41-instance extension risk-gain frontier
-    axR = fig.add_axes([0.665, 0.16, 0.315, 0.62])
+    # --- Panel 2 (Center): Compact 2-stage flow diagram + 4-way Safe-Oracle outcome bar ---
+    fig.text(0.470, 0.822, "2. Selective Decision & Outcome Anatomy",
+             ha="center", va="center", fontsize=8.3, fontweight="bold", color="#00664B")
+
+    axFlow = fig.add_axes([0.300, 0.355, 0.340, 0.435])
+    axFlow.set_xlim(-0.03, 1.03); axFlow.set_ylim(0.0, 1.02); axFlow.axis("off")
+
+    def _mini_box(x, y, w, h, text, fc, ec, tc=C_DARK, fs=6.0, bold=True):
+        axFlow.add_patch(FancyBboxPatch(
+            (x, y), w, h, boxstyle="round,pad=0.015,rounding_size=0.03",
+            facecolor=fc, edgecolor=ec, linewidth=1.1))
+        axFlow.text(x + w / 2, y + h / 2, text, ha="center", va="center",
+                    fontsize=fs, fontweight="bold" if bold else "normal",
+                    color=tc, linespacing=1.15)
+
+    _mini_box(0.03, 0.78, 0.94, 0.19,
+              "Unlabeled Target Calib (N=32) + Frozen Detector", "#EBF5FB", C_BLUE, "#004C7A", 5.9)
+    axFlow.add_patch(FancyArrowPatch((0.50, 0.762), (0.50, 0.688),
+                                     arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_DARK, lw=1.1))
+    _mini_box(0.03, 0.44, 0.94, 0.23,
+              "Stage 1: Photometric Consistency Gate\n(LOLO cos ≥ 0.45, log-var ≤ 0.10, |exp| ≥ 0.05)",
+              "#FEF9E7", C_ORANGE, "#7E5109", 5.9)
+    # Left branch: Stage 1 Reject -> Abstain
+    axFlow.add_patch(FancyArrowPatch((0.24, 0.422), (0.17, 0.298),
+                                     arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_GRAY, lw=1.1))
+    axFlow.text(0.09, 0.365, "Reject\n(24/41)", ha="center", va="center", fontsize=5.6, color=C_GRAY, fontweight="bold")
+    _mini_box(0.00, 0.04, 0.30, 0.23,
+              "Abstain\n(Keep)\nZero update", "#F2F4F4", C_GRAY, C_DARK, 5.8)
+    # Right branch: Stage 1 Pass -> Stage 2 Output Feedback
+    axFlow.add_patch(FancyArrowPatch((0.68, 0.422), (0.68, 0.298),
+                                     arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_GREEN, lw=1.1))
+    axFlow.text(0.83, 0.365, "Pass (17/41)", ha="center", va="center", fontsize=5.6, color="#00664B", fontweight="bold")
+    _mini_box(0.35, 0.04, 0.65, 0.23,
+              "Stage 2: Output Feedback on A5\n{Keep, Interp 0.25/0.50, SeqBN, PRBN}\n14 active · 3 fallback Keep",
+              "#E8F8F5", C_GREEN, "#00664B", 5.5)
+
+    # Bottom half of Panel 2: 4-segment horizontal bar of 41 extension decisions vs. Safe Oracle
+    axBar = fig.add_axes([0.312, 0.135, 0.316, 0.145])
+    segs = [
+        (12, "#009E73", "12", "Safe gain (12)"),
+        (2,  "#E69F00", "2",  "Violation (2)"),
+        (21, "#7D3C98", "21", "Missed safe (21)"),
+        (6,  "#7F8C8D", "6",  "Correct abstain (6)"),
+    ]
+    left = 0
+    for val, col, txt, lbl in segs:
+        axBar.barh([0], [val], left=left, height=0.56, color=col, edgecolor="white", linewidth=1.0, label=lbl)
+        if val >= 4:
+            axBar.text(left + val / 2, 0, txt, ha="center", va="center",
+                       fontsize=6.8, fontweight="bold", color="white")
+        else:
+            axBar.text(left + val / 2, 0.46, txt, ha="center", va="bottom",
+                       fontsize=6.3, fontweight="bold", color="#9A6300")
+        left += val
+    axBar.set_xlim(0, 41); axBar.set_ylim(-0.52, 0.72)
+    axBar.set_yticks([]); axBar.set_xticks([0, 12, 14, 35, 41])
+    axBar.tick_params(axis="x", labelsize=5.6, length=2, pad=1)
+    for sp in ("top", "right", "left"):
+        axBar.spines[sp].set_visible(False)
+    axBar.set_title("POFA-v1 Extension Decisions vs. Offline Safe Oracle (n=41)",
+                    fontsize=6.4, fontweight="bold", color=C_DARK, pad=3)
+    axBar.legend(loc="upper center", bbox_to_anchor=(0.50, -0.32), ncol=2,
+                 fontsize=5.7, frameon=False, handlelength=1.1, columnspacing=0.9)
+
+    # --- Panel 3 (Right): Real 41-instance extension risk-gain frontier ---
+    fig.text(0.838, 0.822, "3. Extension Trade-Off (n=41)",
+             ha="center", va="center", fontsize=8.3, fontweight="bold", color=C_DARK)
+    axR = fig.add_axes([0.695, 0.145, 0.288, 0.635])
     axR.axhline(0, color=C_GRAY, linestyle="--", linewidth=0.8)
     axR.axvline(0, color=C_GRAY, linestyle="--", linewidth=0.8)
     bld_map = {r["code"]: r for r in d["blind41"]}
     bld_map["phys_only_a025"] = aud["exp5_reconciliation"]["all_blind_41"]["all_instances"]["phys_only_a025"]
     bld_map["dua_n64"] = dua["summaries"]["ALL_BLIND_41"]
     pts = [
-        ("phys_only_a025", "#0099CC", "d",  62, "PhysGate-0.25\n(0 neg, 0v)", (-0.75, 0.28), "right"),
-        ("pofa_v1",        C_GREEN,   "*", 130, "POFA-v1\n(0 neg, 2v)",       (-0.85, 0.65), "right"),
-        ("phys_only_a050", C_BLUE,    "D",  52, "PhysGate-0.50\n(0 neg, 1v)", (-1.05, 1.05), "right"),
-        ("n64_a025",       C_ORANGE,  "o",  52, "Fixed-0.25\n(5 neg, 4v)",    (-0.75, 1.38), "right"),
-        ("dua_n64",        "#AA3377", "p",  72, "DUA-N64\n(10 neg, 25v)",     (-1.35, 1.72), "left"),
-        ("keep",           C_DARK,    "o",  38, "Keep",                       (-0.22, -0.16), "right"),
+        ("phys_only_a025", "#0099CC", "d",  60, "PhysGate-0.25\n(0 neg, 0v)", (-0.75, 0.28), "right"),
+        ("pofa_v1",        C_GREEN,   "*", 125, "POFA-v1\n(0 neg, 2v)",       (-0.85, 0.65), "right"),
+        ("phys_only_a050", C_BLUE,    "D",  50, "PhysGate-0.50\n(0 neg, 1v)", (-1.05, 1.05), "right"),
+        ("n64_a025",       C_ORANGE,  "o",  50, "Fixed-0.25\n(5 neg, 4v)",    (-0.75, 1.38), "right"),
+        ("dua_n64",        "#AA3377", "p",  70, "DUA-N64\n(10 neg, 25v)",     (-1.35, 1.72), "left"),
+        ("keep",           C_DARK,    "o",  36, "Keep",                       (-0.22, -0.16), "right"),
     ]
     for code, col, mk, sz, lbl, xy_t, ha in pts:
         r = bld_map[code]
         axR.scatter([r["d_src"]], [r["d_tgt"]], color=col, marker=mk, s=sz, edgecolor=C_DARK, linewidth=0.6, zorder=5)
         axR.annotate(lbl, xy=(r["d_src"], r["d_tgt"]), xytext=xy_t, ha=ha, va="center",
-                     fontsize=5.8, fontweight="bold" if code in ("pofa_v1", "phys_only_a025", "dua_n64") else "normal",
+                     fontsize=5.7, fontweight="bold" if code in ("pofa_v1", "phys_only_a025", "dua_n64") else "normal",
                      color=C_DARK, linespacing=1.05,
                      arrowprops=dict(arrowstyle="-", color="#888888", lw=0.6, shrinkA=1, shrinkB=2.5))
     axR.set_xlim(-2.15, 0.20); axR.set_ylim(-0.30, 1.98)
-    axR.set_xlabel("Mean Source ΔAP [pp]", fontsize=7.2)
-    axR.set_ylabel("Mean Target ΔAP [pp]", fontsize=7.2)
-    axR.set_title("3. Extension Trade-Off (n=41)", fontsize=8.3, fontweight="bold", pad=4)
-    axR.tick_params(labelsize=6.5)
+    axR.set_xlabel("Mean Source ΔAP [pp]", fontsize=7.0)
+    axR.set_ylabel("Mean Target ΔAP [pp]", fontsize=7.0)
+    axR.tick_params(labelsize=6.4)
     axR.grid(True, linestyle=":", alpha=0.4)
 
     os.makedirs(OUT_DIR, exist_ok=True)

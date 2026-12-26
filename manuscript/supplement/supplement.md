@@ -54,9 +54,15 @@ Paired `chroma75 - luma75` on `venue_exploratory`: 20 ep `-0.77 +/- 5.48 pp` (`5
 
 Training-time `brightness` ($U[0.6, 1.4]$) lifts `venue` AP across all five conditions (`rgb_full`: `+11.73`, `ycc_full`: `+9.02`, `luma75`: `+10.21`, `balanced75`: `+8.24`, `chroma75`: `+12.76 pp`); `combined` lifts all five by `+9.17` to `+13.02 pp` (`chroma75`: `+13.02 pp`) and partially lifts `bear_white` to `3.27%-5.56%`. On COCO-pretrained `rgb_full` (5 seeds, full 1,124 `venue`), `brightness` reaches `64.49 +/- 1.55%` (`+7.29 +/- 1.26 pp`, `5/5` positive) and `combined` reaches `63.50 +/- 1.12%` (`bear_white` `51.71 +/- 1.23%`) with zero ID loss.
 
-### S1.4 Training Hyperparameters & Workstation Throughput (Infrastructure Only)
+### S1.4 Training Hyperparameters, Split/Pretraining Audit, & Workstation Throughput
 
-All models use explicit-tensor YOLO11n (or YOLOv8n) via `scripts/train_pilot.py`: SGD (`lr0=0.01`, `lrf=0.01`, momentum `0.937`, weight decay `5e-4`, 3-epoch warmup, linear decay), batch `64`, `hflip=0.5`, FP32, deterministic cuDNN, COCOeval `maxDets=300`, custom size bins `<8px / 8-16px / 16-32px / >32px`. On an RTX 4090 / Ryzen 9 9950X workstation (`reports/THROUGHPUT_BENCHMARK.md`), 4 concurrent 20-epoch $R=160$ runs achieved ~72 runs/hour (training infrastructure benchmark only; not an edge/MCU latency claim).
+All models use explicit-tensor YOLO11n (or YOLOv8n) via `scripts/train_pilot.py`: SGD (`lr0=0.01`, `lrf=0.01`, momentum `0.937`, weight decay `5e-4`, 3-epoch warmup, linear decay), batch `64`, `hflip=0.5`, FP32, deterministic cuDNN, COCOeval `maxDets=300`, custom size bins `<8px / 8-16px / 16-32px / >32px`. For COCO-pretrained YOLO11n models, `448/499` backbone, neck, and box-regression tensors are loaded from COCO weights while the `51` class-head tensors are randomly reinitialized.
+
+**Data-split integrity audit:**
+- *AntMoving*: Relative to the `7,032`-image raw archive, `174` non-primary images (`172` quarantined cross-domain weak-edge frames and `2` invalid frames) are excluded, leaving `6,858` primary images across `train` (`4,027`), `val` (`849`), `id_test` (`858`), and `venue` (`1,124`) with zero duplicate or cross-split image IDs.
+- *BDD100K*: Across the complete `70k/10k` official BDD100K splits, only one raw 8-hex clip prefix (`fe189115`) overlaps; split-level auditing confirms it appears exclusively in `id_test` (`4` frames), establishing zero raw-prefix leakage between any training/calibration split (`train`, `val`, `calib_day`, `calib_night`, after excluding `908` official-train night frames overlapping assigned daytime prefixes) and either official validation split (`id_test`, `venue_night`). Within the official validation set, `209` raw prefixes are shared between `id_test` and `venue_night` and retained intact to preserve standard benchmark definitions.
+
+On an RTX 4090 / Ryzen 9 9950X workstation (`reports/THROUGHPUT_BENCHMARK.md`), 4 concurrent 20-epoch $R=160$ runs achieved ~72 runs/hour (training infrastructure benchmark only; not an edge/MCU latency claim).
 
 ---
 

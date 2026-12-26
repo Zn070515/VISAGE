@@ -181,13 +181,39 @@ def _reconcile_metric_bundle(prefix: str, src_rel: str, sha: str, expected_n: in
     return checks
 
 
+def _select_simple_proxy_baselines(phys: dict, fb_by_action: dict, cfg: dict = POFA_V1_CFG) -> dict[str, str]:
+    """Post-hoc offline simple proxy baselines under the IDENTICAL Stage-1 physics gate
+    and compact action pool A5 (Round-4 advice.md §3.3):
+      - `phys_score_only`: Stage-1 gate + rank all A5 actions purely by `uncond_score_delta`
+        (no retention or count constraints).
+      - `phys_ret_only`: Stage-1 gate + filter by retention (`tgt_ret_eff >= 0.80` &
+        `src_ret_025 >= 0.92`) and pick largest feasible Fisher norm (no score ranking).
+    """
+    if not _phys_passes(phys, cfg):
+        return {"phys_score_only": "keep", "phys_ret_only": "keep"}
+
+    a_score_only = max(
+        COMPACT_POOL,
+        key=lambda a: (fb_by_action[a]["uncond_score_delta"], -fb_by_action[a]["fisher_norm"]),
+    )
+    ret_feasible = ["keep"] + [
+        a for a in COMPACT_POOL if a != "keep"
+        and fb_by_action[a]["tgt_ret_eff"] >= cfg["tret_min"]
+        and fb_by_action[a]["src_ret_025"] >= cfg["sret_min"]
+    ]
+    a_ret_only = max(ret_feasible, key=lambda a: fb_by_action[a]["fisher_norm"])
+    return {"phys_score_only": a_score_only, "phys_ret_only": a_ret_only}
+
+
 def _compute_decision_analysis(instances: list[dict]) -> dict:
     """Mathematically airtight safe-oracle taxonomy, safe-subset regret, physics-gate
-    opportunity confusion matrix, and 3-subset conditional Stage-2 evaluation (all,
-    Stage-1 passed, and disagreement subsets vs. phys_only_a025 / phys_only_a050).
+    opportunity confusion matrix, 3-subset conditional Stage-2 evaluation (all,
+    Stage-1 passed, and disagreement subsets vs. phys_only_a025 / phys_only_a050),
+    and post-hoc simple proxy baselines (`phys_score_only`, `phys_ret_only`).
     """
     pofa_recs, phys25_recs, phys50_recs, ora_recs = [], [], [], []
-    s1_pofa, s1_p25, s1_p50 = [], [], []
+    score_only_recs, ret_only_recs = [], []
+    s1_pofa, s1_p25, s1_p50, s1_sc_only, s1_ret_only = [], [], [], [], []
     dis25_pofa, dis25_base = [], []
     dis50_pofa, dis50_base = [], []
 
@@ -231,15 +257,22 @@ def _compute_decision_analysis(instances: list[dict]) -> dict:
         a_pofa, stage_tag = _select_pofa_from_records(phys, fb)
         a_p25 = "m1_m2_interp_a025" if phys_ok else "keep"
         a_p50 = "m1_m2_interp_a050" if phys_ok else "keep"
+        simple_p = _select_simple_proxy_baselines(phys, fb)
+        a_sc_only = simple_p["phys_score_only"]
+        a_ret_only = simple_p["phys_ret_only"]
 
         ev_pofa = evals[a_pofa]
         ev_p25 = evals[a_p25]
         ev_p50 = evals[a_p50]
+        ev_sc_only = evals[a_sc_only]
+        ev_ret_only = evals[a_ret_only]
 
         stage_counts[stage_tag] += 1
         pofa_recs.append(ev_pofa)
         phys25_recs.append(ev_p25)
         phys50_recs.append(ev_p50)
+        score_only_recs.append(ev_sc_only)
+        ret_only_recs.append(ev_ret_only)
 
         # True safe feasible set over COMPACT_POOL (always includes keep)
         safe_cands = [a for a in COMPACT_POOL if _is_safe(evals[a])]
@@ -294,6 +327,8 @@ def _compute_decision_analysis(instances: list[dict]) -> dict:
             s1_pofa.append(ev_pofa)
             s1_p25.append(ev_p25)
             s1_p50.append(ev_p50)
+            s1_sc_only.append(ev_sc_only)
+            s1_ret_only.append(ev_ret_only)
 
         # Disagreement subset vs phys_only_a050
         if a_pofa != a_p50:
@@ -337,6 +372,8 @@ def _compute_decision_analysis(instances: list[dict]) -> dict:
             "pofa_v1": _summarize_decisions(pofa_recs),
             "phys_only_a025": _summarize_decisions(phys25_recs),
             "phys_only_a050": _summarize_decisions(phys50_recs),
+            "posthoc_phys_score_only": _summarize_decisions(score_only_recs),
+            "posthoc_phys_ret_only": _summarize_decisions(ret_only_recs),
             "safe_oracle_compact_pool": _summarize_decisions(ora_recs),
         },
         "stage1_passed_subset": {
@@ -344,6 +381,8 @@ def _compute_decision_analysis(instances: list[dict]) -> dict:
             "pofa_v1": _summarize_decisions(s1_pofa),
             "phys_only_a025": _summarize_decisions(s1_p25),
             "phys_only_a050": _summarize_decisions(s1_p50),
+            "posthoc_phys_score_only": _summarize_decisions(s1_sc_only),
+            "posthoc_phys_ret_only": _summarize_decisions(s1_ret_only),
         },
         "disagreement_vs_phys_a050": {
             **dict(dis_stats_vs_a050),
@@ -367,10 +406,14 @@ def reconcile_exp4(exp4_path: str, verified: dict) -> tuple[dict, list[dict]]:
 
     instances = []
     for mtag, mdata in d.get("models", {}).items():
+        dom_grp = mdata.get("dataset", mtag.split("_s")[0])
         for tname, tdata in mdata.get("targets", {}).items():
             evals = {a: adata["truth"] for a, adata in tdata["actions"].items()}
             fb = {a: adata["feedback"] for a, adata in tdata["actions"].items()}
-            instances.append({"key": f"{mtag}__{tname}", "physics": tdata["input_physics"], "evals": evals, "feedback": fb})
+            instances.append({
+                "key": f"{mtag}__{tname}", "domain_group": dom_grp,
+                "physics": tdata["input_physics"], "evals": evals, "feedback": fb,
+            })
 
     analysis = _compute_decision_analysis(instances)
     dev_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["dev21"]}
@@ -378,10 +421,52 @@ def reconcile_exp4(exp4_path: str, verified: dict) -> tuple[dict, list[dict]]:
     pofa_recs = [inst["evals"][_select_pofa_from_records(inst["physics"], inst["feedback"])[0]] for inst in instances]
     phys50_recs = [inst["evals"]["m1_m2_interp_a050" if _phys_passes(inst["physics"]) else "keep"] for inst in instances]
 
+    # Recompute true 3-fold LODO directly from raw Exp 4 records (72-config grid)
+    lodo_recs = []
+    lodo_folds_out = {}
+    doms = sorted({inst["domain_group"] for inst in instances})
+    if len(doms) >= 2:
+        lodo_grid = [
+            {"lolo_thr": lo, "lvr_max": lv, "u_exp_min": 0.05, "tret_min": tr, "sret_min": sr, "det05_max": 1.35, "score_key": sk}
+            for lo in (0.45, 0.50) for lv in (0.10, 0.30, 99.0) for tr in (0.80, 0.85) for sr in (0.88, 0.92)
+            for sk in ("max_hflip_tp_smooth", "max_uncond_score", "max_safe_norm")
+        ]
+        def _sel_cfg(inst, cfg):
+            if not _phys_passes(inst["physics"], cfg):
+                return "keep"
+            feas = ["keep"] + [
+                a for a in COMPACT_POOL if a != "keep"
+                and inst["feedback"][a]["tgt_ret_eff"] >= cfg["tret_min"]
+                and inst["feedback"][a]["src_ret_025"] >= cfg["sret_min"]
+                and inst["feedback"][a]["det_ratio_005"] <= cfg["det05_max"]
+            ]
+            sk = cfg["score_key"]
+            if sk == "max_uncond_score":
+                return max(feas, key=lambda a: (inst["feedback"][a]["uncond_score_delta"], -inst["feedback"][a]["fisher_norm"]))
+            if sk == "max_hflip_tp_smooth":
+                return max(feas, key=lambda a: (inst["feedback"][a]["hflip_tp_gain_smooth"], -inst["feedback"][a]["fisher_norm"]))
+            return max(feas, key=lambda a: inst["feedback"][a]["fisher_norm"])
+
+        def _obj(tr_insts, cfg):
+            by_d = defaultdict(list)
+            for inst in tr_insts:
+                ev = inst["evals"][_sel_cfg(inst, cfg)]
+                by_d[inst["domain_group"]].append(ev["d_tgt_pp"] + 0.5 * min(0.0, ev["d_src_pp"]) + 0.5 * min(0.0, ev["worst_cls_delta_pp"]))
+            return sum(sum(v) / len(v) for v in by_d.values()) / len(by_d)
+
+        for held in doms:
+            tr_i = [inst for inst in instances if inst["domain_group"] != held]
+            te_i = [inst for inst in instances if inst["domain_group"] == held]
+            best_c = max(lodo_grid, key=lambda c: _obj(tr_i, c))
+            lodo_folds_out[held] = best_c
+            for inst in te_i:
+                lodo_recs.append(inst["evals"][_sel_cfg(inst, best_c)])
+
     checks = []
     checks += _reconcile_metric_bundle("C31_dev21_pofa", src_rel, sha, 21, pofa_recs, dev_ref["pofa_v1"])
     checks += _reconcile_metric_bundle("C31_dev21_phys_a050", src_rel, sha, 21, phys50_recs, dev_ref["phys_only_a050"])
-    return {"status": "CHECKED", **analysis}, checks
+    checks += _reconcile_metric_bundle("C31_dev21_lodo_cv", src_rel, sha, 21, lodo_recs, dev_ref["lodo_cv"])
+    return {"status": "CHECKED", "lodo_folds_recomputed": lodo_folds_out, **analysis}, checks
 
 
 def reconcile_exp5(exp5_path: str, verified: dict) -> tuple[dict, list[dict]]:
@@ -451,7 +536,31 @@ def reconcile_exp5(exp5_path: str, verified: dict) -> tuple[dict, list[dict]]:
     bld_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["blind41"]}
     dev_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["dev21"]}
 
-    # P0-1 fix: Unconditional expected acceptance set — NEVER skip missing policies or Suite D!
+    # P0-1 & §6.2 checks: config parity, suite sizes (5/12/24), BDD 0.365 pp diff, and all policies
+    stored_cfg = d.get("pofa_v1_cfg") or {}
+    cfg_match = all(stored_cfg.get(k) == v for k, v in POFA_V1_CFG.items())
+    checks.append(make_check("C30_exp5_pofa_v1_cfg_parity", src_rel, sha, "stored pofa_v1_cfg matches POFA_V1_CFG", stored_cfg, POFA_V1_CFG, "PASS" if cfg_match else "FAIL"))
+
+    expected_suite_sizes = {
+        "A_yolov8n_cross_arch": 5,
+        "B_tirod_unseen_weather": 12,
+        "C_bdd100k_unseen_regimes": 24,
+    }
+    for s_key, exp_n in expected_suite_sizes.items():
+        got_n = suite_summaries.get(s_key, {}).get("n_instances", 0)
+        if got_n == 0:
+            checks.append(make_check(f"C32_suite_{s_key}_presence", src_rel, sha, f"expected {exp_n} instances", 0, exp_n, "MISSING"))
+        else:
+            checks.append(check_close(f"C32_suite_{s_key}_n", src_rel, sha, f"instance count for {s_key}", got_n, exp_n, tol=0))
+
+    # Dedicated BDD100K Suite C 0.365 pp source-protection check (-0.122 vs -0.487)
+    sc_an = suite_summaries.get("C_bdd100k_unseen_regimes", {}).get("analysis", {}).get("all_instances", {})
+    if sc_an.get("pofa_v1", {}).get("n") == 24 and sc_an.get("phys_only_a050", {}).get("n") == 24:
+        bdd_src_diff = sc_an["pofa_v1"]["d_src"] - sc_an["phys_only_a050"]["d_src"]
+        checks.append(check_close("C32_bdd24_src_diff_0365", src_rel, sha, "Suite C mean(pofa d_src) - mean(phys_a050 d_src)", bdd_src_diff, 0.365, tol=0.003))
+    else:
+        checks.append(make_check("C32_bdd24_src_diff_0365", src_rel, sha, "Suite C 24-inst BDD source diff", 0, 0.365, "MISSING"))
+
     checks += _reconcile_metric_bundle("C32_blind41_pofa", src_rel, sha, 41, blind_pofa_recs, bld_ref["pofa_v1"])
     checks += _reconcile_metric_bundle("C32_blind41_phys_a050", src_rel, sha, 41, blind_phys50_recs, bld_ref["phys_only_a050"])
     checks += _reconcile_metric_bundle("C32_blind41_out_only", src_rel, sha, 41, blind_out_recs, bld_ref["out_only_uncond"])

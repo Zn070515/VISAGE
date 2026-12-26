@@ -49,27 +49,28 @@
 
 ---
 
-## 4. Pre-Submission Checklist on Your Desktop Workstation (Zero New Training)
+## 4. Pre-Submission Closure on Your Desktop Workstation (Zero Retraining, ~18–25 min on RTX 4090)
 
-Before uploading to Editorial Manager, run these two verification scripts on your desktop where `runs/` and `data/` reside:
+After `git pull` on the desktop workstation (where `runs/`, `data/`, and `deliverables/` reside), run the single orchestrator command:
 
 ```powershell
-# 1. Paper-grade raw numerical acceptance verifier (v2, zero silent skips):
-#    Verifies all 62 instances (Exp 4 dev 21 + Exp 5 blind 41 + Suite D N=64), dataset disjointness,
-#    Stage-1 vs Stage-2 abstention split, safe-oracle taxonomy & safe-subset regret, physics-gate
-#    opportunity confusion matrix, and 3-subset conditional comparison vs phys_only_a025/a050:
-python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
+# Runs all 5 P0 + P1 closure steps in sequence (strict 62-inst audit + simple proxy baselines +
+# Safe Oracle + real Fig. 2(a) --submission-mode + fixed GPU runtime/VRAM profiler +
+# BDD100K Suite C 2,000-rep paired bootstrap CI + fair-protocol N=64 DUA external baseline):
+python manuscript/scripts/run_desktop_closure.py
+```
 
-# 2. Populate Fig. 2(a) with a deterministically chosen median-area AntMoving val sample
-#    via exact intervene_ctrl + verify provenance in --submission-mode:
+Or run individual steps selectively:
+```powershell
+python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
 python manuscript/scripts/render_fig2a_desktop.py
 python manuscript/scripts/generate_figures.py --submission-mode
-
-# 3. Profile actual RTX 4090 wall-clock latency & peak VRAM (offline vs Stage-1 vs Stage-2 vs 1-frame):
-python manuscript/scripts/benchmark_pofa_runtime_desktop.py --dataset bdd100k --run-dir runs/p2_bdd100k_r640/none_s42
+python manuscript/scripts/benchmark_pofa_runtime_desktop.py --dataset bdd100k --run-dir runs/p2_bdd100k_r640/pre640_none_s42 --require-cuda
+python manuscript/scripts/exp5_bdd_source_bootstrap.py --out manuscript/data/bdd_suite_c_bootstrap_2000.json
+python manuscript/scripts/exp5_dua_baseline.py --suites A,B,C,D --out manuscript/data/exp5_dua_baseline_results.json
 ```
 
 Also verify before Editorial Manager upload:
-- Confirm official institutional corresponding email in `manuscript/main.tex` (`\ead{...}`).
+- Confirm official institutional corresponding email in `manuscript/main.tex` (`\ead{...}`, e.g. `302025510036@zjut.edu.cn`).
 - Institutional journal-ranking list (2025/2026 CAS partition & school graduation/postgraduate recognition rules) and traditional subscription (zero-APC) vs. OA option.
 - Remove any temporary LaTeX build artifacts if uploading source `.tex` bundle (`main.tex`, `references.bib`, `tables/*.tex`, `figures/*.pdf`, `highlights.md`, `supplement/supplement.pdf`).

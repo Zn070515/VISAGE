@@ -392,6 +392,9 @@ def main():
 \section*{{Funding}}
 This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
 
+\section*{{Acknowledgments}}
+The author thanks Jin Cao, Yuchen Luo, and Tianxiong Li from the Intelligent Car Competition team at Zhejiang University of Technology for their contributions to the robotic hardware platform, camera acquisition software, and data collection infrastructure used to acquire the AntMoving dataset.
+
 \section*{{Declaration of competing interest}}
 The author declares that there are no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 

@@ -69,10 +69,10 @@ def build_table2_protocol_tex(data_sha: str) -> str:
 \midrule
 Sampling \& probes & AntMoving ($R=160$, 128--320) & \texttt{train}/\texttt{val} (labeled) & 0 / 0 & Diagnostic / eval only & 10 seeds (20/40\,ep), 5 seeds (80\,ep); s42 color/deg.\ controls. \\
 Pre-NMS \& Stage-1 BN & AntMoving, TiROD, BDD100K & Source \texttt{val}/\texttt{calib\_day} & $N\!\in\![8,518]$ / 0 (224 obs) & Eval only & \textbf{Arithmetic variance} interp.\ (Sec.\,4.3); separate $N=32/224$ count probe ($\neq$ FP). \\
-Identifiability \& P0 & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=192$ (\textbf{labeled} $\mathbf{B}$) & 32 / 0 & Eval only & \textbf{Log-variance} $\mathbf{s}_\ell=[\boldsymbol{\mu}_\ell;\log(\mathbf{v}_\ell+\epsilon)]$; dual PR-BN uncapped; 2{,}000-rep $N=32$ group bootstrap. \\
+Identifiability \& Oblique & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=192$ (\textbf{labeled} $\mathbf{B}$) & 32 / 0 & Eval only & \textbf{Log-variance} $\mathbf{s}_\ell=[\boldsymbol{\mu}_\ell;\log(\mathbf{v}_\ell+\epsilon)]$; dual PR-BN uncapped; 2{,}000-rep $N=32$ group bootstrap. \\
 Operator ablations & 4 s42 models $\times$ 7 regimes & $N_{\mathrm{ref}}=192$ ($\mathbf{B}$ in Abl.\,3) & 32 / 0 & Eval only (Abl.\,2 GT diag.) & Pre-registered stop-gates vs.\ scalar \& inverted controls (Sec.\,5.3). \\
 LODO calibration & 21 dev inst.\ (3 datasets $\times$ 3s) & $N_{\mathrm{ref}}=192$ + 32 unlab.\ fb & 32 / 32 disjoint & Eval + 2-fold LODO & 3-fold LODO (72-cfg grid); TiROD cal/fb share 7--8 blocks (eval 100\% disjoint). \\
-Frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as LODO & 32 / 32 disjoint & Eval only (zero tuning) & Frozen POFA-v1 (\texttt{sret}$\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
+Frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as LODO & 32 / 32 disjoint & Eval only (zero tuning) & Frozen POFA-v1 ($R_{\mathrm{src}}\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
 Equal-budget ($N=64$) & Dev (21) + Extension (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ DUA-N64 \cite{mirza2022dua} bs$=4$), not forward compute (BDD100K $R=640$ ckpt on RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms Fixed-0.25). \\
 \bottomrule
 \end{tabular}}

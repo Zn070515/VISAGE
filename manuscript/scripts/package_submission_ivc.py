@@ -180,11 +180,13 @@ def main():
     fig_out = os.path.join(OUT_DIR, "figures")
     os.makedirs(fig_out, exist_ok=True)
 
-    # 1. Copy compiled PDFs & Graphical Abstract
+    # 1. Copy compiled PDFs & Graphical Abstract (export PNG in pure 3-channel RGB @ 300 DPI for Elsevier pre-flight)
+    from PIL import Image
     shutil.copy2(os.path.join(MS_DIR, "main.pdf"), os.path.join(OUT_DIR, "main.pdf"))
     shutil.copy2(os.path.join(MS_DIR, "supplement", "supplement.pdf"), os.path.join(OUT_DIR, "supplement.pdf"))
     shutil.copy2(os.path.join(MS_DIR, "figures", "graphical_abstract.pdf"), os.path.join(OUT_DIR, "graphical_abstract.pdf"))
-    shutil.copy2(os.path.join(MS_DIR, "figures", "graphical_abstract.png"), os.path.join(OUT_DIR, "graphical_abstract.png"))
+    ga_img = Image.open(os.path.join(MS_DIR, "figures", "graphical_abstract.png")).convert("RGB")
+    ga_img.save(os.path.join(OUT_DIR, "graphical_abstract.png"), dpi=(300, 300))
 
     # 2. Copy cleanly numbered standalone figures Figure_1.pdf .. Figure_9.pdf
     for dst_name, src_name in FIGURE_MAP:

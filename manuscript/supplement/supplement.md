@@ -171,7 +171,7 @@ Automated raw-artifact reconciliation (`audit_desktop_raw.py --strict` -> `deskt
 | `posthoc_phys_score_only` | +2.631 / -0.794 / +0.223 | 0/9 / 1 | +1.605 / -0.608 / -0.165 | 0/17 / 2 |
 | `posthoc_phys_ret_only` | +2.490 / -1.033 / -0.101 | 1/9 / 2 | +1.522 / -0.830 / -0.508 | 2/17 / 6 |
 
-On the `8` blind disagreements with `phys_only_a025`, POFA-v1 gains `+1.822` vs. `+1.336 pp` (`+0.486 pp`, winning `5/8`); on the `17` blind disagreements with `phys_only_a050`, POFA-v1 downgrades step size in `16/17` cases and cuts source loss from `-0.977` to `-0.535 pp`.
+On the `8` blind disagreements with `phys_only_a025`, POFA-v1 gains `+1.822` vs. `+1.336 pp` (`+0.486 pp`, winning `5/8`); on the `17` blind disagreements with `phys_only_a050`, POFA-v1 selects a more conservative candidate action or abstains in `16/17` cases and cuts source loss from `-0.977` to `-0.535 pp`.
 
 ### S4.5 Exact 2,000-Replicate Paired Group-Bootstrap CIs on BDD100K Suite C (`id_test`, 3,451 Groups)
 

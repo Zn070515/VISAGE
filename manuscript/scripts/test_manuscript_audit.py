@@ -191,31 +191,83 @@ def test_strict_audit_adversarial_counterexample_fails():
 
 
 def test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug():
-    """Exact Round-5 P0 regression test: namespaced group_id ('train/abcd1234' vs 'val/daytime/abcd1234')
-    MUST NOT mask shared underlying 8-hex clip prefix; official val day/night shared prefix MUST be counted."""
+    """Exact Round-5/6 P0 regression tests:
+      (1) namespaced group_id ('train/abcd1234' vs 'val/daytime/abcd1234') MUST FAIL;
+      (2) CSV missing eval splits ('id_test'/'venue_night') MUST NOT pass cleanly;
+      (3) conflicting prefix column masking real overlap MUST trigger hard FAIL!"""
     with tempfile.TemporaryDirectory() as tmp:
-        sp_csv = os.path.join(tmp, "bdd100k_split.csv")
-        with open(sp_csv, "w", encoding="utf-8", newline="") as f:
+        # Case 1: train vs id_test shared raw prefix + official val day/night shared raw prefix
+        sp1 = os.path.join(tmp, "bdd1.csv")
+        with open(sp1, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
             w.writerow(["image_id", "split", "group_id", "prefix"])
             w.writerow(["bdd_train_abcd1234-0001", "train", "train/abcd1234", "abcd1234"])
             w.writerow(["bdd_val_abcd1234-0002", "id_test", "val/daytime/abcd1234", "abcd1234"])
-            w.writerow(["bdd_train_v0000001-0001", "val", "train/v0000001", "v0000001"])
-            w.writerow(["bdd_train_cday0001-0001", "calib_day", "train/cday0001", "cday0001"])
-            w.writerow(["bdd_train_cnig0001-0001", "calib_night", "train/cnig0001", "cnig0001"])
-            w.writerow(["bdd_val_efgh5678-0001", "id_test", "val/daytime/efgh5678", "efgh5678"])
-            w.writerow(["bdd_val_efgh5678-0002", "venue_night", "val/night/efgh5678", "efgh5678"])
-        res, checks = ADR.audit_bdd_all_splits_overlap(sp_csv)
-        by_id = {c["claim_id"]: c["status"] for c in checks}
-        assert by_id["DATA_BDD_RAW_PREFIX_TR_EV_train_id_test"] == "FAIL", "Failed to catch train/id_test raw prefix leak!"
-        assert res["pairwise_raw_prefix_overlap"]["id_test__vs__train"]["n_shared_raw_prefixes"] == 1
-        assert res["pairwise_raw_prefix_overlap"]["id_test__vs__venue_night"]["n_shared_raw_prefixes"] == 1
-        assert res["disclosed_official_val_day_night_shared_raw_prefixes"] == 1
+            w.writerow(["bdd_train_aa000001-0001", "val", "train/aa000001", "aa000001"])
+            w.writerow(["bdd_train_bb000001-0001", "calib_day", "train/bb000001", "bb000001"])
+            w.writerow(["bdd_train_cc000001-0001", "calib_night", "train/cc000001", "cc000001"])
+            w.writerow(["bdd_val_ef005678-0001", "id_test", "val/daytime/ef005678", "ef005678"])
+            w.writerow(["bdd_val_ef005678-0002", "venue_night", "val/night/ef005678", "ef005678"])
+        res1, checks1 = ADR.audit_bdd_all_splits_overlap(sp1)
+        by_id1 = {c["claim_id"]: c["status"] for c in checks1}
+        assert by_id1["DATA_BDD_RAW_PREFIX_TR_EV_train_id_test"] == "FAIL"
+        assert res1["pairwise_raw_prefix_overlap"]["id_test__vs__train"]["n_shared_raw_prefixes"] == 1
+        assert res1["disclosed_official_val_day_night_shared_raw_prefixes"] == 1
+
+        # Case 2: missing both eval splits -> MUST emit MISSING (never 8 PASS, 0 FAIL/MISSING!)
+        sp2 = os.path.join(tmp, "bdd2.csv")
+        with open(sp2, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["image_id", "split", "group_id", "prefix"])
+            w.writerow(["bdd_train_aa000001-0001", "train", "train/aa000001", "aa000001"])
+            w.writerow(["bdd_train_bb000001-0001", "val", "train/bb000001", "bb000001"])
+            w.writerow(["bdd_train_cc000001-0001", "calib_day", "train/cc000001", "cc000001"])
+            w.writerow(["bdd_train_dd000001-0001", "calib_night", "train/dd000001", "dd000001"])
+        _, checks2 = ADR.audit_bdd_all_splits_overlap(sp2)
+        by_id2 = {c["claim_id"]: c["status"] for c in checks2}
+        assert by_id2["DATA_BDD_REQUIRED_SPLIT_id_test"] == "MISSING"
+        assert by_id2["DATA_BDD_REQUIRED_SPLIT_venue_night"] == "MISSING"
+
+        # Case 3: forged prefix column disagreeing with image_id/group_id to mask real overlap -> MUST FAIL!
+        sp3 = os.path.join(tmp, "bdd3.csv")
+        with open(sp3, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["image_id", "split", "group_id", "prefix"])
+            w.writerow(["bdd_train_abcd1234-0001", "train", "train/abcd1234", "abcd1234"])
+            w.writerow(["bdd_val_abcd1234-0002", "id_test", "val/daytime/abcd1234", "deadbeef"])
+            w.writerow(["bdd_train_aa000001-0001", "val", "train/aa000001", "aa000001"])
+            w.writerow(["bdd_train_bb000001-0001", "calib_day", "train/bb000001", "bb000001"])
+            w.writerow(["bdd_train_cc000001-0001", "calib_night", "train/cc000001", "cc000001"])
+            w.writerow(["bdd_val_ef005678-0002", "venue_night", "val/night/ef005678", "ef005678"])
+        _, checks3 = ADR.audit_bdd_all_splits_overlap(sp3)
+        by_id3 = {c["claim_id"]: c["status"] for c in checks3}
+        assert by_id3["DATA_BDD_PREFIX_FIELD_CONFLICTS"] == "FAIL"
+        assert by_id3["DATA_BDD_RAW_PREFIX_TR_EV_train_id_test"] == "FAIL"
+
+
+def test_bootstrap_stale_cache_must_recompute():
+    """P1-1 regression test: existing .npz without matching provenance sidecar MUST NOT be reused."""
+    with tempfile.TemporaryDirectory() as tmp:
+        npz_p = os.path.join(tmp, "m__t__a__src.npz")
+        np.savez_compressed(npz_p, dets=np.zeros((1, 7), dtype=np.float32))
+        prov = BSB.build_pred_provenance(
+            mtag="m", tname="t", aname="a",
+            ckpt_sha256="ck1", split_sha256="sp1", exp5_sha256="e51", eval_ids_sha256="ev1",
+            protocol_seed=20261218, n_src_ref=192, n_tgt_calib=32, n_eval_imgs=5258,
+        )
+        # 1. Missing .prov.json -> stale!
+        assert BSB.is_pred_cache_valid(npz_p, prov) is False
+        # 2. Matching .prov.json -> valid!
+        json.dump(prov, open(npz_p + ".prov.json", "w", encoding="utf-8"))
+        assert BSB.is_pred_cache_valid(npz_p, prov) is True
+        # 3. Changed checkpoint hash -> stale (must recompute)!
+        prov_new = dict(prov, ckpt_sha256="ck2_updated")
+        assert BSB.is_pred_cache_valid(npz_p, prov_new) is False
 
 
 def test_closure_artifacts_local_verification():
     res, code = ADR.verify_closure_artifacts(os.path.join(ROOT, "manuscript"))
-    assert code == 0, f"Local closure verification failed: {res['summary']}"
+    assert code == 0, f"Local closure verification failed: {[c for c in res['checks'] if c['status'] != 'PASS']}"
     assert res["summary"]["fail"] == 0 and res["summary"]["missing"] == 0
 
 
@@ -275,7 +327,8 @@ if __name__ == "__main__":
     test_safe_oracle_and_simple_proxy_baselines()
     test_strict_audit_adversarial_counterexample_fails()
     test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug()
+    test_bootstrap_stale_cache_must_recompute()
     test_closure_artifacts_local_verification()
     test_dua_adaptation_freezes_weights_and_decays_momentum()
     test_desktop_script_imports_and_bootstrap_ci_math()
-    print("ALL ROUND-5 ADVERSARIAL, BDD-PREFIX, CLOSURE, DUA, BOOTSTRAP & IMPORT UNIT TESTS PASSED")
+    print("ALL ROUND-6 ADVERSARIAL, BDD-PREFIX, CACHE-PROV, CLOSURE, DUA, BOOTSTRAP & IMPORT UNIT TESTS PASSED")

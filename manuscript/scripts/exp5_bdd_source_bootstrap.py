@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import collections
 import gc
+import hashlib
 import json
 import os
 import sys
@@ -31,6 +32,59 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+
+def _file_sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def build_pred_provenance(
+    mtag: str,
+    tname: str,
+    aname: str,
+    ckpt_sha256: str,
+    split_sha256: str,
+    exp5_sha256: str,
+    eval_ids_sha256: str,
+    protocol_seed: int,
+    n_src_ref: int,
+    n_tgt_calib: int,
+    n_eval_imgs: int,
+    imgsz: int = 640,
+    conf_thres: float = 0.001,
+) -> dict:
+    return {
+        "schema_version": 2,
+        "mtag": mtag,
+        "tname": tname,
+        "aname": aname,
+        "ckpt_sha256": ckpt_sha256,
+        "split_sha256": split_sha256,
+        "exp5_sha256": exp5_sha256,
+        "eval_ids_sha256": eval_ids_sha256,
+        "protocol_seed": int(protocol_seed),
+        "n_src_ref": int(n_src_ref),
+        "n_tgt_calib": int(n_tgt_calib),
+        "n_eval_imgs": int(n_eval_imgs),
+        "imgsz": int(imgsz),
+        "conf_thres": float(conf_thres),
+    }
+
+
+def is_pred_cache_valid(npz_path: str, expected_prov: dict) -> bool:
+    """Return True iff cached .npz AND matching provenance sidecar both exist and match exactly."""
+    prov_path = npz_path + ".prov.json"
+    if not (os.path.exists(npz_path) and os.path.exists(prov_path)):
+        return False
+    try:
+        stored = json.load(open(prov_path, "r", encoding="utf-8"))
+        return stored == expected_prov
+    except Exception:
+        return False
 
 
 def _compute_ci_summary(diffs_pp: np.ndarray) -> dict:
@@ -147,9 +201,12 @@ def main():
     os.makedirs(args.preds_dir, exist_ok=True)
 
     # Phase 1: Generate compact `id_test` prediction .npz files ONLY for unique (model, target, action)
-    # needed by {keep, pofa_v1, phys_only_a050, phys_only_a025}.
+    # needed by {keep, pofa_v1, phys_only_a050, phys_only_a025}, validating provenance BEFORE skipping.
     policy_choices = {}  # (mtag, tname) -> {policy: action_name}
     needed_npz = {}      # key -> npz_path
+    split_sha = _file_sha256(ds_cfg["split_csv"])
+    exp5_sha = _file_sha256(args.exp5_json)
+    eval_ids_sha = hashlib.sha256("\n".join(im["image_id"] for im in src_eval_imgs).encode("utf-8")).hexdigest()
 
     for dtag in ("bdd100k_none", "bdd100k_bright"):
         for s in (42, 43, 44):
@@ -157,6 +214,7 @@ def main():
             m_entry = sc_data[mtag]
             run_dir = C.DOMAINS[dtag]["run_dirs"][s]
             ck_path = os.path.join(ROOT, run_dir, "best.pt")
+            ckpt_sha = _file_sha256(ck_path)
 
             # Determine unique needed (target, action) pairs for this checkpoint
             unique_nonkeep = set()
@@ -181,23 +239,29 @@ def main():
                     if a != "keep":
                         unique_nonkeep.add((tname, a))
 
-            # Check if all .npz files for this checkpoint already exist (resume-friendly)
-            base_npz = os.path.join(args.preds_dir, f"{mtag}__keep__src.npz")
-            needed_npz[(mtag, "keep", "keep")] = base_npz
-            missing_jobs = []
-            if not os.path.exists(base_npz):
-                missing_jobs.append(("keep", "keep", base_npz))
+            # Validate BOTH .npz existence AND exact provenance sidecar before reusing any cache
+            candidate_jobs = [("keep", "keep", os.path.join(args.preds_dir, f"{mtag}__keep__src.npz"))]
             for tname, aname in sorted(unique_nonkeep):
-                p_npz = os.path.join(args.preds_dir, f"{mtag}__{tname}__{aname}__src.npz")
+                candidate_jobs.append((tname, aname, os.path.join(args.preds_dir, f"{mtag}__{tname}__{aname}__src.npz")))
+
+            missing_jobs = []
+            for tname, aname, p_npz in candidate_jobs:
                 needed_npz[(mtag, tname, aname)] = p_npz
-                if not os.path.exists(p_npz):
-                    missing_jobs.append((tname, aname, p_npz))
+                expected_prov = build_pred_provenance(
+                    mtag=mtag, tname=tname, aname=aname,
+                    ckpt_sha256=ckpt_sha, split_sha256=split_sha,
+                    exp5_sha256=exp5_sha, eval_ids_sha256=eval_ids_sha,
+                    protocol_seed=protocol_seed, n_src_ref=n_src_ref,
+                    n_tgt_calib=n_tgt_calib, n_eval_imgs=len(src_eval_imgs),
+                )
+                if not is_pred_cache_valid(p_npz, expected_prov):
+                    missing_jobs.append((tname, aname, p_npz, expected_prov))
 
             if not missing_jobs:
-                print(f"[{mtag}] all {1 + len(unique_nonkeep)} .npz files cached, skipping GPU inference.", flush=True)
+                print(f"[{mtag}] all {len(candidate_jobs)} .npz caches verified via provenance, skipping GPU inference.", flush=True)
                 continue
 
-            print(f"[{mtag}] running GPU inference for {len(missing_jobs)} unique id_test views...", flush=True)
+            print(f"[{mtag}] running GPU inference for {len(missing_jobs)} missing/stale id_test views...", flush=True)
             ck = torch.load(ck_path, map_location="cpu", weights_only=False)
             model = build_model(nc, (ck.get("args") or {}).get("model_yaml", "yolo11n.yaml")).to(device)
             model.load_state_dict(ck["model"])
@@ -215,21 +279,7 @@ def main():
             QB_joint, _ = P._orthonormal_basis(W_joint[:, None] * P._stack_layers(B_raw_phys, E5.OBS_LAYERS), energy=0.90, max_rank=8)
 
             deltas_cache = {}
-            import hashlib as _hl
-            ckpt_sha = _hl.sha256(open(ck_path, "rb").read()).hexdigest()
-            for tname, aname, out_npz in missing_jobs:
-                prov_json = out_npz + ".prov.json"
-                expected_prov = {
-                    "mtag": mtag, "tname": tname, "aname": aname,
-                    "ckpt_sha256": ckpt_sha, "protocol_seed": args.protocol_seed,
-                    "n_eval_imgs": len(src_eval_imgs),
-                }
-                if os.path.exists(out_npz) and os.path.exists(prov_json):
-                    try:
-                        if json.load(open(prov_json, "r", encoding="utf-8")) == expected_prov:
-                            continue
-                    except Exception:
-                        pass
+            for tname, aname, out_npz, expected_prov in missing_jobs:
                 if aname == "keep":
                     P._restore_bn(model, ckpt_bn)
                 else:
@@ -241,7 +291,7 @@ def main():
                     P._apply_state_delta(model, ckpt_bn, deltas_cache[tname][aname])
                 dt = P._predict_dets_compact(model, src_eval_pack, src_id_map, 640, nc, device)
                 np.savez_compressed(out_npz, dets=dt.astype(np.float32))
-                with open(prov_json, "w", encoding="utf-8") as pf:
+                with open(out_npz + ".prov.json", "w", encoding="utf-8") as pf:
                     json.dump(expected_prov, pf, indent=2)
                 P._restore_bn(model, ckpt_bn)
 

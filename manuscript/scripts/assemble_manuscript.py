@@ -58,8 +58,8 @@ def md_inline_to_latex(line: str) -> str:
     s = s.replace("≥", r"$\ge$").replace("≤", r"$\le$").replace("≠", r"$\neq$")
     s = s.replace("±", r"$\pm$").replace("→", r"$\to$").replace("°", r"$^\circ$")
 
-    # Bold **...** and italic *...*
-    s = re.sub(r"\*\*([^*]+)\*\*", r"\\textbf{\1}", s)
+    # Bold **...** (allowing nested *italic* inside) and italic *...*
+    s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
     s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\\textit{\1}", s)
 
     # Restore protected tokens
@@ -319,9 +319,29 @@ Supplementary material associated with this article—including complete trainin
 \end{{document}}
 """
 
+    # Strict post-assembly LaTeX integrity guard: fail fast on residual Markdown or unescaped %
+    bad_lines = []
+    in_verb = False
+    for ln_no, ln in enumerate(tex.splitlines(), 1):
+        if r"\begin{verbatim}" in ln:
+            in_verb = True
+            continue
+        if r"\end{verbatim}" in ln:
+            in_verb = False
+            continue
+        if in_verb or ln.lstrip().startswith("%"):
+            continue
+        if "**" in ln or "`" in ln:
+            bad_lines.append((ln_no, "residual_markdown", ln[:140]))
+        elif re.search(r"(?<!\\)%", ln) and not ln.rstrip().endswith("{%"):
+            bad_lines.append((ln_no, "unescaped_percent", ln[:140]))
+    if bad_lines:
+        msg = "\n".join(f"  L{n} [{kind}]: {txt}" for n, kind, txt in bad_lines)
+        raise RuntimeError(f"LaTeX integrity check failed in {OUT_TEX}:\n{msg}")
+
     with open(OUT_TEX, "w", encoding="utf-8") as f:
         f.write(tex)
-    print(f"\nAssembled LaTeX manuscript -> {OUT_TEX}")
+    print(f"\nAssembled LaTeX manuscript (0 stray markdown/percent issues) -> {OUT_TEX}")
 
 
 if __name__ == "__main__":

@@ -142,15 +142,40 @@ def _compute_deployment_feedback(model, ckpt_bn, action_deltas, x_tfb, x_sfb,
             fnorm = float(np.sqrt(sum(float(np.sum((W_fisher[ln] * dv) ** 2)) for ln, dv in delta.items())))
         P._restore_bn(model, ckpt_bn)
 
-        # Compute exact deployment proxies using exp4 helpers
-        ret_025, n_b025 = E4._retention_at(tgt_base, tgt_act, conf_thr=0.25)
-        ret_010, _ = E4._retention_at(tgt_base, tgt_act, conf_thr=0.10)
-        tgt_ret_eff = ret_025 if n_b025 >= 5 else ret_010
-        src_ret_025, _ = E4._retention_at(src_base, src_act, conf_thr=0.25)
-        n_a005 = sum(int(len(d)) for d in tgt_act)
-        n_b005 = sum(int(len(d)) for d in tgt_base)
-        det_ratio_005 = float((n_a005 + 1) / (n_b005 + 1))
-        uncond_sd = E4._uncond_score_delta(tgt_base, tgt_act)
+        # Compute exact deployment proxies matching exp4_output_feedback.py verbatim (no hflip/bright)
+        def _filt(arr, thr):
+            return arr[arr[:, 4] >= thr] if arr.shape[0] > 0 else arr
+
+        ret25_num = ret25_den = ret10_num = ret10_den = 0
+        uncond_deltas = []
+        n_b005 = n_a005 = 0
+        for bd, ad in zip(tgt_base, tgt_act):
+            bd25, ad25 = _filt(bd, 0.25), _filt(ad, 0.25)
+            bd10, ad10 = _filt(bd, 0.10), _filt(ad, 0.10)
+            ad05 = _filt(ad, 0.05)
+            n_b005 += int(_filt(bd, 0.05).shape[0])
+            n_a005 += int(ad05.shape[0])
+            p25, _ = E4.greedy_match_same_class(bd25, ad25, iou_thr=0.5)
+            ret25_num += len(p25); ret25_den += bd25.shape[0]
+            p10, _ = E4.greedy_match_same_class(bd10, ad10, iou_thr=0.5)
+            ret10_num += len(p10); ret10_den += bd10.shape[0]
+            p10_full, _ = E4.greedy_match_same_class(bd10, ad05, iou_thr=0.5)
+            mmap = {ri: float(ad05[cj, 4]) for ri, cj, _ in p10_full}
+            for ri in range(bd10.shape[0]):
+                uncond_deltas.append(mmap.get(ri, 0.0) - float(bd10[ri, 4]))
+
+        sret_num = sret_den = 0
+        for sbd, sad in zip(src_base, src_act):
+            sbd25, sad25 = _filt(sbd, 0.25), _filt(sad, 0.25)
+            sp, _ = E4.greedy_match_same_class(sbd25, sad25, iou_thr=0.5)
+            sret_num += len(sp); sret_den += sbd25.shape[0]
+
+        tgt_ret_025 = ret25_num / max(ret25_den, 1) if ret25_den > 0 else 1.0
+        tgt_ret_010 = ret10_num / max(ret10_den, 1) if ret10_den > 0 else 1.0
+        tgt_ret_eff = tgt_ret_010 if ret25_den < 5 else tgt_ret_025
+        src_ret_025 = sret_num / max(sret_den, 1) if sret_den > 0 else 1.0
+        det_ratio_005 = (n_a005 + 1.0) / (n_b005 + 1.0)
+        uncond_sd = float(np.median(uncond_deltas)) if uncond_deltas else 0.0
         fb_by_action[aname] = {
             "tgt_ret_eff": round(float(tgt_ret_eff), 4),
             "src_ret_025": round(float(src_ret_025), 4),

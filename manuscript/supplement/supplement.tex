@@ -19,7 +19,7 @@
 \maketitle
 
 \textbf{Repository Commit Lock:} \texttt{1c0690b57f5bd39d97798aa4f45950345972ffbc}
-\textbf{Scope Note:} All tables below are self-contained verification matrices compiled directly from the frozen repository reports (\texttt{reports/*.md}), \texttt{manuscript/data/verified\_report\_data.json}, and executable scripts (\texttt{src/visage/}, \texttt{scripts/}) so reviewers can audit every main-text claim without executing external code. Desktop raw-artifact SHA-256 reconciliation and real Fig. 2(a) rendering are automated via \texttt{manuscript/scripts/audit\_desktop\_raw.py} and \texttt{manuscript/scripts/render\_fig2a\_desktop.py}.
+\textbf{Scope Note:} All tables below are self-contained verification matrices compiled directly from the frozen repository reports (\texttt{reports/*.md}), \texttt{manuscript/data/verified\_report\_data.json}, executable scripts (\texttt{src/visage/}, \texttt{scripts/}), and verified RTX 4090 desktop closure artifacts (\texttt{desktop\_raw\_audit.json}, \texttt{desktop\_runtime\_profile.json}, \texttt{bdd\_suite\_c\_bootstrap\_2000.json}, \texttt{exp5\_dua\_baseline\_results.json}, and \texttt{fig2a\_provenance.json}) so reviewers can audit every main-text claim end-to-end.
 
 \medskip\hrule\medskip
 
@@ -238,20 +238,105 @@ BDD \texttt{bright night} (2349) & +0.00 [0,0] / +0.00 [0,0] & +1.61 [+1.27,+1.9
 
 Exact fast COCOeval parity error vs. \texttt{pycocotools.COCOeval}: \texttt{<= 2.22e-16} across all 378 evaluated model-view pairs. $^\dagger$ denotes 95\% paired group-bootstrap CI excludes zero (valid for $N=32$ development contrasts only, not extrapolated to $N=64$ extension aggregates).
 
-\subsection*{S4.4 Reproducibility \& Desktop Raw-Artifact Verification Commands}
+\subsection*{S4.4 Verified Desktop Raw Audit (\texttt{144/144 PASS}), Stage-1/2 Split, Conditional Pareto Frontier, and Safe-Oracle Regret}
+
+Strict automated reconciliation (\texttt{audit\_desktop\_raw.py --strict} -> \texttt{desktop\_raw\_audit.json}) audited all 21/21 raw artifacts (\texttt{PASS=144, FAIL=0, MISSING=0}), resolving AntMoving's 174 archive exclusions (\texttt{172 quarantined\_cross\_domain\_weak\_edge} + \texttt{2 excluded\_invalid}, 0 duplicate/cross-split IDs) and confirming BDD100K clip prefix \texttt{fe189115} occurs exclusively in \texttt{id\_test} (\texttt{4} frames, 0 overlap with \texttt{train}/\texttt{val}/\texttt{calib\_day}/\texttt{calib\_night}).
+
+\begin{itemize}
+\item \textbf{Exact Stage-1 vs. Stage-2 abstention split:} Dev 21 = \texttt{9} active (\texttt{42.9\%}), \texttt{12} Stage-1 early exits (\texttt{57.1\%}), \texttt{0} Stage-2 abstentions. Blind 41 = \texttt{14} active (\texttt{34.1\%}), \texttt{24} Stage-1 early exits (\texttt{58.5\%}), \texttt{3} Stage-2 feedback abstentions (\texttt{7.3\%}, all on BDD100K \texttt{synth\_dark055\_blur\_noise}).
+\item \textbf{Stage-1 physics-gate confusion vs. offline Safe-Oracle positive indicator $Y_i$:} \texttt{100\%} precision (\texttt{26/26} across all 62 instances: \texttt{9/9} dev, \texttt{17/17} blind, \texttt{0} false passes); conservative recall (\texttt{9/16} dev, \texttt{17/35} blind; rejecting \texttt{5/5} dev and \texttt{6/6} blind true negatives).
+\item \textbf{Safe-Oracle taxonomy \& safe-subset regret:} Dev 21 (\texttt{n=20} safe, \texttt{1} unsafe \texttt{antmoving\_s44}): \texttt{8} captured, \texttt{7} missed, \texttt{5} correct abstentions, \texttt{1} unsafe, \texttt{0} unproductive; mean safe-subset regret \texttt{0.4853 pp} (\texttt{max 5.157 pp}). Blind 41 (\texttt{n=39} safe, \texttt{2} unsafe YOLOv8n \texttt{s43}/\texttt{s46}): \texttt{12} captured, \texttt{21} missed, \texttt{6} correct abstentions, \texttt{2} unsafe, \texttt{0} unproductive; mean safe-subset regret \texttt{0.7954 pp} (\texttt{max 5.251 pp}).
+\end{itemize}
+
+\begin{table}[H]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Conditional Stage-1 Passed Subset} & \textbf{Dev ($n=9$): \texttt{dTgt / dSrc / wc}} & \textbf{Dev Neg / Viol} & \textbf{Blind ($n=17$): \texttt{dTgt / dSrc / wc}} & \textbf{Blind Neg / Viol} \\
+\midrule
+\texttt{phys\_only\_a025} & +1.693 / -0.178 / +0.047 & 0/9 / 0 & +1.271 / -0.224 / -0.069 & 0/17 / 0 \\
+\textbf{Frozen POFA-v1} & \textbf{+2.538 / -0.589 / +0.033} & \textbf{0/9 / 1} & \textbf{+1.500 / -0.535 / -0.180} & \textbf{0/17 / 2} \\
+\texttt{phys\_only\_a050} & +2.510 / -0.688 / +0.073 & 0/9 / 0 & +1.762 / -0.977 / -0.436 & 0/17 / 1 \\
+\texttt{posthoc\_phys\_score\_only} & +2.631 / -0.794 / +0.223 & 0/9 / 1 & +1.605 / -0.608 / -0.165 & 0/17 / 2 \\
+\texttt{posthoc\_phys\_ret\_only} & +2.490 / -1.033 / -0.101 & 1/9 / 2 & +1.522 / -0.830 / -0.508 & 2/17 / 6 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+On the \texttt{8} blind disagreements with \texttt{phys\_only\_a025}, POFA-v1 gains \texttt{+1.822} vs. \texttt{+1.336 pp} (\texttt{+0.486 pp}, winning \texttt{5/8}); on the \texttt{17} blind disagreements with \texttt{phys\_only\_a050}, POFA-v1 downgrades step size in \texttt{16/17} cases and cuts source loss from \texttt{-0.977} to \texttt{-0.535 pp}.
+
+\subsection*{S4.5 Exact 2,000-Replicate Paired Group-Bootstrap CIs on BDD100K Suite C (\texttt{id\_test}, 3,451 Groups)}
+
+Conditional on the 6 fixed checkpoints and frozen action choices (\texttt{exp5\_bdd\_source\_bootstrap.py} -> \texttt{bdd\_suite\_c\_bootstrap\_2000.json}; max parity error vs. \texttt{pycocotools.COCOeval} $= 5.55\times 10^{-17}$):
+
+\begin{table}[H]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{BDD100K Suite C Source Contrast (24 Instances / Active Regimes)} & \textbf{Point Diff (pp)} & \textbf{95\% Paired CI (pp)} & \textbf{Sign Reversals (/2,000)} \\
+\midrule
+\textbf{Aggregate 24: POFA-v1 - \texttt{phys\_only\_a050}} (\texttt{-0.1223} vs \texttt{-0.4866}) & \textbf{+0.3643} & \textbf{[+0.3344, +0.4038]$^\dagger$} & \textbf{0} \\
+Aggregate 24: POFA-v1 - \texttt{phys\_only\_a025} (\texttt{-0.1223} vs \texttt{-0.1280}) & +0.0057 & [-0.0058, +0.0182] & 340 \\
+Aggregate 24: POFA-v1 - \texttt{keep} (\texttt{-0.1223} vs \texttt{0.0000}) & -0.1223 & [-0.1455, -0.1010]$^\dagger$ & 0 \\
+\texttt{none / dark035\_warm}: POFA - \texttt{a050} & +0.9009 & [+0.8120, +1.0187]$^\dagger$ & 0 \\
+\texttt{none / dark055\_blur\_noise}: POFA - \texttt{a050} / POFA - \texttt{a025} & +0.8278 / +0.1380 & [+0.7005,+0.9807]$^\dagger$ / [+0.0710,+0.2024]$^\dagger$ & 0 / 0 \\
+\texttt{bright / dark035\_warm}: POFA - \texttt{a050} / POFA - \texttt{a025} & +0.4968 / -0.1539 & [+0.4145,+0.5788]$^\dagger$ / [-0.2045,-0.0999]$^\dagger$ & 0 / 0 \\
+\texttt{bright / dark055\_blur\_noise}: POFA - \texttt{a050} / POFA - \texttt{a025} & +0.6887 / +0.0618 & [+0.5812,+0.8095]$^\dagger$ / [+0.0202,+0.1073]$^\dagger$ & 0 / 2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+All four real rainy regimes (\texttt{day\_rainy}, \texttt{night\_rainy} for \texttt{none} and \texttt{bright}) exit at Stage 1 (\texttt{0.0000 pp} diff across all three Stage-1 gated rules).
+
+\subsection*{S4.6 Measured RTX 4090 Runtime/VRAM Profile and Fair-Protocol DUA ($N=64$) Suite Breakdown}
+
+\textbf{CUDA runtime \& per-stage peak VRAM (\texttt{BDD100K R=640}, \texttt{pre640\_none\_s42}, batch 32, NVIDIA RTX 4090):}
+\begin{itemize}
+\item Offline setup ($N_{\mathrm{ref}}=192$, 2,112 fwd): \textbf{\texttt{10.221 s}}, peak VRAM \textbf{\texttt{1,380.1 MB}}.
+\item Online Path A --- Stage-1 early exit (\texttt{calib\_night}, 32 fwd): \textbf{\texttt{0.031 s} (31 ms)}, \textbf{\texttt{1,368.3 MB}} (2x faster than fixed $N=64$).
+\item Online Path B --- Stage-1 pass + full Stage-2 (\texttt{synth\_dark035\_warm} -> \texttt{a025}, 384 fwd): \textbf{\texttt{1.371 s}} (\texttt{0.041 s} Stage-1 + \texttt{0.032 s} cand/\texttt{std\_seq} + \texttt{1.299 s} Stage-2 feedback/select), \textbf{\texttt{1,368.3 MB}}.
+\item Online Path C --- Fixed $N=64$ \texttt{a025} (64 fwd): \textbf{\texttt{0.063 s} (63 ms)}, \textbf{\texttt{1,373.4 MB}}.
+\item Post-adaptation single-frame inference (active \texttt{a025} buffers, 100 reps): \textbf{\texttt{4.211 ms}} raw forward / \textbf{\texttt{4.623 ms}} forward+NMS (~216 FPS), \textbf{\texttt{48.4 MB}} peak VRAM.
+\end{itemize}
+
+\textbf{External BN-only baseline --- Fair-protocol DUA (Mirza et al., CVPR 2022) ($N=64$, \texttt{mom\_init=0.1}, \texttt{decay=0.94}, \texttt{min\_mom=0.005}, bs$=4$, all BN layers):}
+
+\begin{table}[H]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Suite (\texttt{n})} & \textbf{DUA \texttt{dTgt / dSrc / wc} (pp)} & \textbf{Min T / Min S (pp)} & \textbf{Neg / Viol} & \textbf{Mean Adapt Time (RTX 4090)} \\
+\midrule
+Suite A: YOLOv8n AntMoving (\texttt{5}) & +5.249 / -2.905 / -0.224 & +3.57 / -4.18 & 0/5 / 5 & 0.074 s \\
+Suite B: TiROD Weather (\texttt{12}) & +1.818 / -1.354 / -0.923 & -0.98 / -2.19 & 4/12 / 7 & 0.103 s \\
+Suite C: BDD100K Unseen (\texttt{24}) & +0.927 / -1.859 / -0.969 & -1.31 / -4.44 & 6/24 / 13 & 0.211 s \\
+\textbf{Blind Extension Total (\texttt{41})} & \textbf{+1.715 / -1.839 / -0.865} & \textbf{-1.31 / -4.44} & \textbf{10/41 / 25} & \textbf{0.163 s} \\
+Suite D: Development Set (\texttt{21}) & +0.973 / -1.350 / -1.936 & -3.63 / -2.48 & 9/21 / 13 & 0.223 s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection*{S4.7 Reproducibility \& Desktop Evidence-Closure Commands}
 
 \begingroup\footnotesize\begin{verbatim}
-# 1. Regenerate all tables, vector figures, and LaTeX sources
+# 1. Desktop RTX 4090 evidence-closure suite (zero model retraining)
+python manuscript/scripts/audit_desktop_raw.py --strict \
+  --out manuscript/data/desktop_raw_audit.json
+python manuscript/scripts/render_fig2a_desktop.py
+python manuscript/scripts/benchmark_pofa_runtime_desktop.py --require-cuda \
+  --out manuscript/data/desktop_runtime_profile.json
+python manuscript/scripts/exp5_bdd_source_bootstrap.py --n-reps 2000 \
+  --out manuscript/data/bdd_suite_c_bootstrap_2000.json
+python manuscript/scripts/exp5_dua_baseline.py --suites A,B,C,D \
+  --out manuscript/data/exp5_dua_baseline_results.json
+
+# 2. Regenerate all tables, submission-mode vector figures, and LaTeX PDFs
 python manuscript/scripts/build_tables.py
-python manuscript/scripts/generate_figures.py
+python manuscript/scripts/generate_figures.py --submission-mode
 python manuscript/scripts/assemble_manuscript.py
 python manuscript/scripts/build_supplement_pdf.py
-
-# 2. Desktop raw-artifact numerical acceptance verifier (strict mode)
-python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
-
-# 3. Desktop real Fig. 2(a) counterfactual sample renderer (exact intervene_ctrl)
-python manuscript/scripts/render_fig2a_desktop.py
-python manuscript/scripts/generate_figures.py
 \end{verbatim}\endgroup
 \end{document}

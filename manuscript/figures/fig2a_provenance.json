@@ -1,0 +1,130 @@
+{
+  "image_id": "multi_v2_0340.jpg",
+  "relative_image_path": "clean/mixed/multi_v2_0340.jpg",
+  "selection_rule": "median largest bear_white GT box area across AntMoving val",
+  "median_bear_white_area_px2": 1080.0,
+  "n_val_candidates": 162,
+  "checkpoint_path": "runs\\p2_pilot\\rgb_full_s42\\best.pt",
+  "checkpoint_sha256": "836084df04875c2756f17d6dc69361905677f03f19785c44a06d2a6fccd03e3a",
+  "transform_interface": "scripts/fg_bg_mask_controls.py:intervene_ctrl",
+  "vis_conf_thres": 0.25,
+  "cocoeval_conf_thres": 0.001,
+  "gt_boxes_xyxy": [
+    [
+      179.0,
+      171.0,
+      215.0,
+      206.0
+    ],
+    [
+      115.0,
+      203.0,
+      131.0,
+      223.0
+    ],
+    [
+      26.0,
+      163.0,
+      69.0,
+      197.0
+    ],
+    [
+      199.0,
+      193.0,
+      222.0,
+      217.0
+    ],
+    [
+      159.0,
+      198.0,
+      172.0,
+      216.0
+    ],
+    [
+      128.0,
+      181.0,
+      152.0,
+      226.0
+    ],
+    [
+      86.0,
+      151.0,
+      126.0,
+      216.0
+    ]
+  ],
+  "bear_white_gt_boxes_xyxy": [
+    [
+      128.0,
+      181.0,
+      152.0,
+      226.0
+    ]
+  ],
+  "variants": {
+    "none": {
+      "mean_abs_bgr_diff": 0.0,
+      "n_bear_white_preds_vis": 1,
+      "bear_white_preds_vis": [
+        {
+          "bbox_xyxy": [
+            128.29,
+            183.01,
+            153.28,
+            223.08
+          ],
+          "score": 0.6645
+        }
+      ]
+    },
+    "bg_gray": {
+      "mean_abs_bgr_diff": 40.4241,
+      "n_bear_white_preds_vis": 0,
+      "bear_white_preds_vis": []
+    },
+    "bg_gray_soft": {
+      "mean_abs_bgr_diff": 36.6983,
+      "n_bear_white_preds_vis": 0,
+      "bear_white_preds_vis": []
+    },
+    "bg_gray_dilate": {
+      "mean_abs_bgr_diff": 35.8362,
+      "n_bear_white_preds_vis": 1,
+      "bear_white_preds_vis": [
+        {
+          "bbox_xyxy": [
+            128.14,
+            183.11,
+            152.53,
+            222.72
+          ],
+          "score": 0.5394
+        }
+      ]
+    },
+    "gray_random_boxes": {
+      "mean_abs_bgr_diff": 5.1435,
+      "n_bear_white_preds_vis": 2,
+      "bear_white_preds_vis": [
+        {
+          "bbox_xyxy": [
+            128.14,
+            182.82,
+            153.28,
+            223.12
+          ],
+          "score": 0.6835
+        },
+        {
+          "bbox_xyxy": [
+            221.58,
+            106.13,
+            271.73,
+            177.03
+          ],
+          "score": 0.3364
+        }
+      ]
+    }
+  }
+}

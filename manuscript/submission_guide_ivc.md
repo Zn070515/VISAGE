@@ -22,12 +22,12 @@
 
 1. **"How does this differ from Jhawar & Wang (2026) on TTA identifiability or AMROD (ESWA 2026) / Dynamic Dual Teaching (IVC 2025)?"**
    - *Answered proactively in Sections 1, 2.2, 2.3, and 8.2:* We explicitly credit Jhawar & Wang (2026) for formalizing non-identifiability in classification TTA and AMROD / Dynamic Dual Teaching for continual weight-updating detection TTA. Our distinct contribution is the white-box detector anatomy (chromatic shortcuts, pre-NMS score/localization decoupling, early-BN Fisher principal angles, four operator falsifications) and a frozen-weight, gradient-free, one-shot selective BN policy.
-2. **"Why didn't you compare directly against TTN, DUA, STFAR, or AMROD?"**
-   - *Answered honestly in Sections 2.2 and 8.3:* We make zero claim of beating unimplemented external TTA-OD pipelines; we evaluate strictly against matched-target-budget frozen-weight BN controls and explicitly flag shared-protocol TTN / external baseline comparison as the top future extension (and optional minor revision if requested by reviewers).
+2. **"Why didn't you compare directly against external TTA baselines (DUA, TTN, STFAR, AMROD)?"**
+   - *Answered quantitatively in Sections 2.2, 7.1–7.2, Table 4, and 8.3:* We now directly evaluate **DUA (CVPR 2022)** adapted to our exact finite-budget $N=64$ frozen-weight protocol across all 62 instances (`+1.715 pp` blind target AP, but `19/62` negative regressions and `38/62` safety violations), while making zero claim of beating post-trained TTN or weight-updating CTTA-OD frameworks (STFAR, AMROD, DDT), which operate outside our frozen-weight scope.
 3. **"Does POFA-v1 achieve 0/62 regressions simply by abstaining too often?"**
-   - *Answered quantitatively in Section 7.2 & Table III:* We explicitly report `14/41 (34.1%)` active coverage (`27/41` abstained), implied conditional active mean `+1.821 pp` target / `-0.649 pp` source on active instances, BDD100K `74.9%` source-loss reduction vs. `phys_only_a050` (`-0.122` vs. `-0.487 pp`), and the exact opportunity cost vs. unconditional `n64_a025` (`+0.930` vs. `+0.622 pp`, `5/41` regressions).
+   - *Answered quantitatively in Section 7.2, Table 4, and Supplement S4.4:* We report exact Stage-1/Stage-2 decomposition (`14/41` active = `34.1%`, `24/41` Stage-1 early exits = `58.5%`, `3/41` Stage-2 feedback abstentions = `7.3%`), Stage-1's `100%` precision (`26/26`, `0` false passes) vs. Safe-Oracle $Y_i$, safe-subset regret (`0.485 / 0.795 pp`), conditional Stage-1 Pareto frontier across `phys_only_a025` (`0/62` violations), POFA-v1, and `phys_only_a050`, exact 2,000-rep paired BDD100K source-protection CI (`+0.3643 pp`, `[+0.3344, +0.4038]`, `0/2,000` reversals), and full opportunity cost vs. `n64_a025` and DUA.
 4. **"What is the actual inference cost beyond 64 target images?"**
-   - *Answered transparently in Section 6.4 & Section 8.3:* `32` forward passes on abstention (`27/41` cases); up to `384` standard single-pass forward evaluations (zero backprop) when evaluating all 5 actions on `(x_tfb, x_sfb)` (`14/41` cases), plus one-time offline `N_ref=192` Jacobian/nuisance setup.
+   - *Answered with direct RTX 4090 CUDA profiling in Section 6.3, Fig. 7, and Supplement S4.6:* Offline setup `10.221 s` (`1,380.1 MB` VRAM); Stage-1 early exit **`0.031 s` (31 ms)** (`1,368.3 MB`, 2x faster than fixed $N=64$ at `63 ms`); full Stage-1+2 **`1.371 s`** (`1,368.3 MB`, `384` zero-backprop fwd passes); post-adaptation single-frame inference `4.211 ms` raw / `4.623 ms` fwd+NMS (`48.4 MB` VRAM, ~216 FPS, zero steady-state overhead).
 
 ---
 
@@ -49,28 +49,11 @@
 
 ---
 
-## 4. Pre-Submission Closure on Your Desktop Workstation (Zero Retraining, ~18–25 min on RTX 4090)
+## 4. Pre-Submission Checklist (Desktop Evidence Closure 100% Completed on RTX 4090)
 
-After `git pull` on the desktop workstation (where `runs/`, `data/`, and `deliverables/` reside), run the single orchestrator command:
+All 5 RTX 4090 desktop closure artifacts (`desktop_raw_audit.json`, `fig2a_real_panel.png` + `fig2a_provenance.json`, `desktop_runtime_profile.json`, `bdd_suite_c_bootstrap_2000.json`, `exp5_dua_baseline_results.json`) have been generated, verified (`PASS=144, FAIL=0, MISSING=0`), copied to `manuscript/`, and integrated into `main.pdf` and `supplement.pdf`.
 
-```powershell
-# Runs all 5 P0 + P1 closure steps in sequence (strict 62-inst audit + simple proxy baselines +
-# Safe Oracle + real Fig. 2(a) --submission-mode + fixed GPU runtime/VRAM profiler +
-# BDD100K Suite C 2,000-rep paired bootstrap CI + fair-protocol N=64 DUA external baseline):
-python manuscript/scripts/run_desktop_closure.py
-```
-
-Or run individual steps selectively:
-```powershell
-python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
-python manuscript/scripts/render_fig2a_desktop.py
-python manuscript/scripts/generate_figures.py --submission-mode
-python manuscript/scripts/benchmark_pofa_runtime_desktop.py --dataset bdd100k --run-dir runs/p2_bdd100k_r640/pre640_none_s42 --require-cuda
-python manuscript/scripts/exp5_bdd_source_bootstrap.py --out manuscript/data/bdd_suite_c_bootstrap_2000.json
-python manuscript/scripts/exp5_dua_baseline.py --suites A,B,C,D --out manuscript/data/exp5_dua_baseline_results.json
-```
-
-Also verify before Editorial Manager upload:
-- Confirm official institutional corresponding email in `manuscript/main.tex` (`\ead{...}`, e.g. `302025510036@zjut.edu.cn`).
+Before Editorial Manager upload, verify:
+- Corresponding email is locked to official institutional address `302025510036@zjut.edu.cn` (recommend binding Gmail as secondary/ORCID backup in case of international delivery filtering).
 - Institutional journal-ranking list (2025/2026 CAS partition & school graduation/postgraduate recognition rules) and traditional subscription (zero-APC) vs. OA option.
-- Remove any temporary LaTeX build artifacts if uploading source `.tex` bundle (`main.tex`, `references.bib`, `tables/*.tex`, `figures/*.pdf`, `highlights.md`, `supplement/supplement.pdf`).
+- Upload clean source bundle (`main.tex`, `references.bib`, `tables/*.tex`, `figures/*.pdf`, `highlights.md`, `supplement/supplement.pdf`) and switch line 4 of `main.tex` to `\documentclass[review,12pt]{elsarticle}` if Editorial Manager requests single-column double-spaced peer-review layout.

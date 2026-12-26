@@ -17,7 +17,7 @@ PR-BN Gate~0 \& P0 & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=
 Exp 1--3 falsification & 4 s42 models $\times$ 7 regimes & $N_{\mathrm{ref}}=192$ ($B$ in Exp~3) & 32 / 0 & Eval only (Exp~2 GT diag.) & Pre-registered stop-gates vs.\ scalar \& inverted controls. \\
 Exp 4 POFA-v1 LODO & 21 dev inst.\ (3 datasets $\times$ 3s) & $N_{\mathrm{ref}}=192$ + 32 unlab.\ fb & 32 / 32 disjoint & Eval + 2-fold LODO & 3-fold LODO (72-cfg grid); TiROD cal/fb share 7--8 blocks (eval 100\% disjoint). \\
 Exp 5 frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as Exp~4 & 32 / 32 disjoint & Eval only (zero tuning) & Frozen \texttt{POFA\_V1\_CFG} (\texttt{sret}$\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
-Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64), not forward passes (32 on early exit; up to 384 theoretical when Stage~1 passes). \\
+Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ DUA \cite{mirza2022dua} bs$=4$), not forward compute (RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms fixed $N=64$ / 163\,ms DUA). \\
 \bottomrule
 \end{tabular}}
 \end{table*}

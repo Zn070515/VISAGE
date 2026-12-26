@@ -1,7 +1,7 @@
 # Supplementary Material: When Should a Frozen Object Detector Adapt? Photometric Consistency and Constrained Output Feedback under Domain Shift
 
 **Repository Commit Lock:** `1c0690b57f5bd39d97798aa4f45950345972ffbc`  
-**Scope Note:** All tables below are self-contained verification matrices compiled directly from the frozen repository reports (`reports/*.md`), `manuscript/data/verified_report_data.json`, and executable scripts (`src/visage/`, `scripts/`) so reviewers can audit every main-text claim without executing external code. Desktop raw-artifact SHA-256 reconciliation and real Fig. 2(a) rendering are automated via `manuscript/scripts/audit_desktop_raw.py` and `manuscript/scripts/render_fig2a_desktop.py`.
+**Scope Note:** All tables below are self-contained verification matrices compiled directly from the frozen repository reports (`reports/*.md`), `manuscript/data/verified_report_data.json`, executable scripts (`src/visage/`, `scripts/`), and verified RTX 4090 desktop closure artifacts (`desktop_raw_audit.json`, `desktop_runtime_profile.json`, `bdd_suite_c_bootstrap_2000.json`, `exp5_dua_baseline_results.json`, and `fig2a_provenance.json`) so reviewers can audit every main-text claim end-to-end.
 
 ---
 
@@ -154,19 +154,76 @@ $^\dagger$ denotes 95% paired group-bootstrap CI excludes zero.
 
 Exact fast COCOeval parity error vs. `pycocotools.COCOeval`: `<= 2.22e-16` across all 378 evaluated model-view pairs. $^\dagger$ denotes 95% paired group-bootstrap CI excludes zero (valid for $N=32$ development contrasts only, not extrapolated to $N=64$ extension aggregates).
 
-### S4.4 Reproducibility & Desktop Raw-Artifact Verification Commands
+### S4.4 Verified Desktop Raw Audit (`144/144 PASS`), Stage-1/2 Split, Conditional Pareto Frontier, and Safe-Oracle Regret
+
+Strict automated reconciliation (`audit_desktop_raw.py --strict` -> `desktop_raw_audit.json`) audited all 21/21 raw artifacts (`PASS=144, FAIL=0, MISSING=0`), resolving AntMoving's 174 archive exclusions (`172 quarantined_cross_domain_weak_edge` + `2 excluded_invalid`, 0 duplicate/cross-split IDs) and confirming BDD100K clip prefix `fe189115` occurs exclusively in `id_test` (`4` frames, 0 overlap with `train`/`val`/`calib_day`/`calib_night`).
+
+- **Exact Stage-1 vs. Stage-2 abstention split:** Dev 21 = `9` active (`42.9%`), `12` Stage-1 early exits (`57.1%`), `0` Stage-2 abstentions. Blind 41 = `14` active (`34.1%`), `24` Stage-1 early exits (`58.5%`), `3` Stage-2 feedback abstentions (`7.3%`, all on BDD100K `synth_dark055_blur_noise`).
+- **Stage-1 physics-gate confusion vs. offline Safe-Oracle positive indicator $Y_i$:** `100%` precision (`26/26` across all 62 instances: `9/9` dev, `17/17` blind, `0` false passes); conservative recall (`9/16` dev, `17/35` blind; rejecting `5/5` dev and `6/6` blind true negatives).
+- **Safe-Oracle taxonomy & safe-subset regret:** Dev 21 (`n=20` safe, `1` unsafe `antmoving_s44`): `8` captured, `7` missed, `5` correct abstentions, `1` unsafe, `0` unproductive; mean safe-subset regret `0.4853 pp` (`max 5.157 pp`). Blind 41 (`n=39` safe, `2` unsafe YOLOv8n `s43`/`s46`): `12` captured, `21` missed, `6` correct abstentions, `2` unsafe, `0` unproductive; mean safe-subset regret `0.7954 pp` (`max 5.251 pp`).
+
+| Conditional Stage-1 Passed Subset | Dev ($n=9$): `ΔTgt / ΔSrc / wc` | Dev Neg / Viol | Blind ($n=17$): `ΔTgt / ΔSrc / wc` | Blind Neg / Viol |
+|---|---:|---:|---:|---:|
+| `phys_only_a025` | +1.693 / -0.178 / +0.047 | 0/9 / 0 | +1.271 / -0.224 / -0.069 | 0/17 / 0 |
+| **Frozen POFA-v1** | **+2.538 / -0.589 / +0.033** | **0/9 / 1** | **+1.500 / -0.535 / -0.180** | **0/17 / 2** |
+| `phys_only_a050` | +2.510 / -0.688 / +0.073 | 0/9 / 0 | +1.762 / -0.977 / -0.436 | 0/17 / 1 |
+| `posthoc_phys_score_only` | +2.631 / -0.794 / +0.223 | 0/9 / 1 | +1.605 / -0.608 / -0.165 | 0/17 / 2 |
+| `posthoc_phys_ret_only` | +2.490 / -1.033 / -0.101 | 1/9 / 2 | +1.522 / -0.830 / -0.508 | 2/17 / 6 |
+
+On the `8` blind disagreements with `phys_only_a025`, POFA-v1 gains `+1.822` vs. `+1.336 pp` (`+0.486 pp`, winning `5/8`); on the `17` blind disagreements with `phys_only_a050`, POFA-v1 downgrades step size in `16/17` cases and cuts source loss from `-0.977` to `-0.535 pp`.
+
+### S4.5 Exact 2,000-Replicate Paired Group-Bootstrap CIs on BDD100K Suite C (`id_test`, 3,451 Groups)
+
+Conditional on the 6 fixed checkpoints and frozen action choices (`exp5_bdd_source_bootstrap.py` -> `bdd_suite_c_bootstrap_2000.json`; max parity error vs. `pycocotools.COCOeval` $= 5.55\times 10^{-17}$):
+
+| BDD100K Suite C Source Contrast (24 Instances / Active Regimes) | Point Diff (pp) | 95% Paired CI (pp) | Sign Reversals (/2,000) |
+|---|---:|---:|---:|
+| **Aggregate 24: POFA-v1 - `phys_only_a050`** (`-0.1223` vs `-0.4866`) | **+0.3643** | **[+0.3344, +0.4038]$^\dagger$** | **0** |
+| Aggregate 24: POFA-v1 - `phys_only_a025` (`-0.1223` vs `-0.1280`) | +0.0057 | [-0.0058, +0.0182] | 340 |
+| Aggregate 24: POFA-v1 - `keep` (`-0.1223` vs `0.0000`) | -0.1223 | [-0.1455, -0.1010]$^\dagger$ | 0 |
+| `none / dark035_warm`: POFA - `a050` | +0.9009 | [+0.8120, +1.0187]$^\dagger$ | 0 |
+| `none / dark055_blur_noise`: POFA - `a050` / POFA - `a025` | +0.8278 / +0.1380 | [+0.7005,+0.9807]$^\dagger$ / [+0.0710,+0.2024]$^\dagger$ | 0 / 0 |
+| `bright / dark035_warm`: POFA - `a050` / POFA - `a025` | +0.4968 / -0.1539 | [+0.4145,+0.5788]$^\dagger$ / [-0.2045,-0.0999]$^\dagger$ | 0 / 0 |
+| `bright / dark055_blur_noise`: POFA - `a050` / POFA - `a025` | +0.6887 / +0.0618 | [+0.5812,+0.8095]$^\dagger$ / [+0.0202,+0.1073]$^\dagger$ | 0 / 2 |
+
+All four real rainy regimes (`day_rainy`, `night_rainy` for `none` and `bright`) exit at Stage 1 (`0.0000 pp` diff across all three Stage-1 gated rules).
+
+### S4.6 Measured RTX 4090 Runtime/VRAM Profile and Fair-Protocol DUA ($N=64$) Suite Breakdown
+
+**CUDA runtime & per-stage peak VRAM (`BDD100K R=640`, `pre640_none_s42`, batch 32, NVIDIA RTX 4090):**
+- Offline setup ($N_{\mathrm{ref}}=192$, 2,112 fwd): **`10.221 s`**, peak VRAM **`1,380.1 MB`**.
+- Online Path A — Stage-1 early exit (`calib_night`, 32 fwd): **`0.031 s` (31 ms)**, **`1,368.3 MB`** (2x faster than fixed $N=64$).
+- Online Path B — Stage-1 pass + full Stage-2 (`synth_dark035_warm` -> `a025`, 384 fwd): **`1.371 s`** (`0.041 s` Stage-1 + `0.032 s` cand/`std_seq` + `1.299 s` Stage-2 feedback/select), **`1,368.3 MB`**.
+- Online Path C — Fixed $N=64$ `a025` (64 fwd): **`0.063 s` (63 ms)**, **`1,373.4 MB`**.
+- Post-adaptation single-frame inference (active `a025` buffers, 100 reps): **`4.211 ms`** raw forward / **`4.623 ms`** forward+NMS (~216 FPS), **`48.4 MB`** peak VRAM.
+
+**External BN-only baseline — Fair-protocol DUA (Mirza et al., CVPR 2022) ($N=64$, `mom_init=0.1`, `decay=0.94`, `min_mom=0.005`, bs$=4$, all BN layers):**
+
+| Suite (`n`) | DUA `ΔTgt / ΔSrc / wc` (pp) | Min T / Min S (pp) | Neg / Viol | Mean Adapt Time (RTX 4090) |
+|---|---:|---:|---:|---:|
+| Suite A: YOLOv8n AntMoving (`5`) | +5.249 / -2.905 / -0.224 | +3.57 / -4.18 | 0/5 / 5 | 0.074 s |
+| Suite B: TiROD Weather (`12`) | +1.818 / -1.354 / -0.923 | -0.98 / -2.19 | 4/12 / 7 | 0.103 s |
+| Suite C: BDD100K Unseen (`24`) | +0.927 / -1.859 / -0.969 | -1.31 / -4.44 | 6/24 / 13 | 0.211 s |
+| **Blind Extension Total (`41`)** | **+1.715 / -1.839 / -0.865** | **-1.31 / -4.44** | **10/41 / 25** | **0.163 s** |
+| Suite D: Development Set (`21`) | +0.973 / -1.350 / -1.936 | -3.63 / -2.48 | 9/21 / 13 | 0.223 s |
+
+### S4.7 Reproducibility & Desktop Evidence-Closure Commands
 
 ```bash
-# 1. Regenerate all tables, vector figures, and LaTeX sources
+# 1. Desktop RTX 4090 evidence-closure suite (zero model retraining)
+python manuscript/scripts/audit_desktop_raw.py --strict \
+  --out manuscript/data/desktop_raw_audit.json
+python manuscript/scripts/render_fig2a_desktop.py
+python manuscript/scripts/benchmark_pofa_runtime_desktop.py --require-cuda \
+  --out manuscript/data/desktop_runtime_profile.json
+python manuscript/scripts/exp5_bdd_source_bootstrap.py --n-reps 2000 \
+  --out manuscript/data/bdd_suite_c_bootstrap_2000.json
+python manuscript/scripts/exp5_dua_baseline.py --suites A,B,C,D \
+  --out manuscript/data/exp5_dua_baseline_results.json
+
+# 2. Regenerate all tables, submission-mode vector figures, and LaTeX PDFs
 python manuscript/scripts/build_tables.py
-python manuscript/scripts/generate_figures.py
+python manuscript/scripts/generate_figures.py --submission-mode
 python manuscript/scripts/assemble_manuscript.py
 python manuscript/scripts/build_supplement_pdf.py
-
-# 2. Desktop raw-artifact numerical acceptance verifier (strict mode)
-python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
-
-# 3. Desktop real Fig. 2(a) counterfactual sample renderer (exact intervene_ctrl)
-python manuscript/scripts/render_fig2a_desktop.py
-python manuscript/scripts/generate_figures.py
 ```

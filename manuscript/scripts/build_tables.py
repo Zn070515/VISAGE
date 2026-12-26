@@ -11,6 +11,9 @@ import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_PATH = os.path.join(ROOT, "manuscript", "data", "verified_report_data.json")
+AUDIT_PATH = os.path.join(ROOT, "manuscript", "data", "desktop_raw_audit.json")
+DUA_PATH = os.path.join(ROOT, "manuscript", "data", "exp5_dua_baseline_results.json")
+BDD_CI_PATH = os.path.join(ROOT, "manuscript", "data", "bdd_suite_c_bootstrap_2000.json")
 OUT_DIR = os.path.join(ROOT, "manuscript", "tables")
 
 
@@ -41,9 +44,9 @@ def build_table1_datasets_tex(data_sha: str) -> str:
 \toprule
 \textbf{Benchmark} & \textbf{Access} & \textbf{Res.} & \textbf{Classes} & \textbf{Source / Target Splits (Images)} & \textbf{Disjointness \& Provenance Notes} \\
 \midrule
-AntMoving & Private & $160^2$ & 5 & \texttt{train} (4{,}027), \texttt{val} (849), \texttt{id\_test} (858); \texttt{venue} (1{,}124; fixed 518 cal / 606 eval) & Group-disjoint splits; 6{,}858 total vs.\ 7{,}032 archive (174 diff audited); 606 vs.\ 1{,}124 AP never merged. \\
+AntMoving & Private & $160^2$ & 5 & \texttt{train} (4{,}027), \texttt{val} (849), \texttt{id\_test} (858); \texttt{venue} (1{,}124; fixed 518 cal / 606 eval) & Group-disjoint splits; 7{,}032 archive excludes 172 \texttt{weak\_edge} + 2 invalid (0 dup/cross-split IDs); 606 vs.\ 1{,}124 AP never merged. \\
 TiROD \texttt{r3} \cite{pasti2026tirod} & Public & $640^2$ & 13 (3 in D5) & Dom.\,1--4 \texttt{train} (2{,}070), \texttt{val} (360), \texttt{id\_test} (398); Dom.\,5 \texttt{high} (515), \texttt{low} (414), \texttt{fog}/\texttt{rain} (929 ea.) & 30-frame temporal blocks + 1-block embargo; D5 has 1 untrained class; \texttt{id\_test} has 11 \texttt{bucket} boxes; fog/rain share frame lineage with high/low. \\
-BDD100K \cite{yu2020bdd100k} & Public & $640^2$ & 10 (9 supp.) & \texttt{train} (10{,}003), \texttt{val} (1{,}507), \texttt{calib\_day} (1{,}000), \texttt{calib\_night} (1{,}003); official \texttt{id\_test} (5{,}258), \texttt{night} (3{,}929) & 100\% 8-hex clip-prefix disjoint across train/val/calib; official train/val share prefix \texttt{fe189115}; official day/night share 209 prefixes; rare \texttt{train} class $=0\%$ AP. \\
+BDD100K \cite{yu2020bdd100k} & Public & $640^2$ & 10 (9 supp.) & \texttt{train} (10{,}003), \texttt{val} (1{,}507), \texttt{calib\_day} (1{,}000), \texttt{calib\_night} (1{,}003); official \texttt{id\_test} (5{,}258), \texttt{night} (3{,}929) & 100\% 8-hex clip-prefix disjoint across all 6 splits; \texttt{fe189115} appears only in \texttt{id\_test} (4 frames); official day/night share 209 prefixes; rare \texttt{train} $=0\%$ AP. \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -70,7 +73,7 @@ PR-BN Gate~0 \& P0 & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=
 Exp 1--3 falsification & 4 s42 models $\times$ 7 regimes & $N_{\mathrm{ref}}=192$ ($B$ in Exp~3) & 32 / 0 & Eval only (Exp~2 GT diag.) & Pre-registered stop-gates vs.\ scalar \& inverted controls. \\
 Exp 4 POFA-v1 LODO & 21 dev inst.\ (3 datasets $\times$ 3s) & $N_{\mathrm{ref}}=192$ + 32 unlab.\ fb & 32 / 32 disjoint & Eval + 2-fold LODO & 3-fold LODO (72-cfg grid); TiROD cal/fb share 7--8 blocks (eval 100\% disjoint). \\
 Exp 5 frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as Exp~4 & 32 / 32 disjoint & Eval only (zero tuning) & Frozen \texttt{POFA\_V1\_CFG} (\texttt{sret}$\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
-Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64), not forward passes (32 on early exit; up to 384 theoretical when Stage~1 passes). \\
+Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ DUA \cite{mirza2022dua} bs$=4$), not forward compute (RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms fixed $N=64$ / 163\,ms DUA). \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -119,22 +122,38 @@ $^*$95\% paired group-bootstrap CI (2{,}000 replicates, conditional on 3 fixed c
 """).replace("__DATA_SHA__", data_sha)
 
 
-def build_table4_pofa_tex(data: dict, data_sha: str) -> str:
+def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data_sha: str) -> str:
     dev_map = {r["code"]: r for r in data["pofa_exp4_exp5"]["dev21"]}
     bld_map = {r["code"]: r for r in data["pofa_exp4_exp5"]["blind41"]}
+
+    if audit is not None:
+        e4 = audit["exp4_reconciliation"]["all_instances"]
+        e5 = audit["exp5_reconciliation"]["all_blind_41"]["all_instances"]
+        for k in ("phys_only_a025", "posthoc_phys_score_only", "posthoc_phys_ret_only"):
+            dev_map[k] = e4[k]
+            bld_map[k] = e5[k]
+        dev_map["oracle_safe"] = e4["safe_oracle_compact_pool"]
+        bld_map["oracle_safe"] = e5["safe_oracle_compact_pool"]
+    if dua is not None:
+        dev_map["dua_n64"] = dua["summaries"]["D_dev21_orig7"]
+        bld_map["dua_n64"] = dua["summaries"]["ALL_BLIND_41"]
 
     order = [
         ("lodo_cv", "True 3-Fold LODO (fold-specific)", "64"),
         ("pofa_v1", "\\textbf{Frozen POFA-v1 (\\texttt{sret}$\\ge 0.92$)}", "64"),
+        ("phys_only_a025", "Ablation: Physics-only (\\texttt{a025})", "32"),
         ("phys_only_a050", "Ablation: Physics-only (\\texttt{a050})", "32"),
         ("out_only_uncond", "Ablation: Output-only (\\texttt{uncond})", "64"),
+        ("posthoc_phys_score_only", "Post-hoc: Physics + score-only", "64"),
+        ("posthoc_phys_ret_only", "Post-hoc: Physics + retention-only", "64"),
+        ("dua_n64", "External: DUA ($N=64$, bs$=4$) \\cite{mirza2022dua}", "64"),
         ("n64_a025", "Fixed equal-budget \\texttt{n64\\_a025}", "64"),
         ("n64_a050", "Fixed equal-budget \\texttt{n64\\_a050}", "64"),
         ("n64_std_seq", "Fixed equal-budget \\texttt{n64\\_std\\_seq}", "64"),
         ("n64_prbn", "Fixed equal-budget \\texttt{n64\\_prbn\\_3ax}", "64"),
         ("n64_std_bn", "Fixed equal-budget \\texttt{n64\\_std\\_bn}", "64"),
         ("keep", "Keep (unadapted baseline)", "0"),
-        ("oracle_safe", "\\textit{Safe Oracle (reference)}", "32"),
+        ("oracle_safe", "\\textit{Safe Oracle ($\\mathcal{A}_5$, reference)}", "32"),
     ]
 
     lines = [
@@ -142,7 +161,7 @@ def build_table4_pofa_tex(data: dict, data_sha: str) -> str:
         f"% Source data SHA-256: {data_sha}",
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Multi-objective evaluation of POFA-v1 versus ablations and equal-target-budget ($N=64$) fixed baselines on 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). Deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}",
+        r"\caption{Multi-objective evaluation of POFA-v1 versus ablations, post-hoc simple proxy selectors, fair-protocol DUA \cite{mirza2022dua}, and equal-target-budget ($N=64$) fixed baselines on 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). Deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}",
         r"\label{tab:pofa_main}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
@@ -155,6 +174,8 @@ def build_table4_pofa_tex(data: dict, data_sha: str) -> str:
         r"\midrule",
     ]
     for code, label, n_img in order:
+        if code not in dev_map:
+            continue
         d = dev_map[code]
         d_str = f"{fmt_signed(d['d_tgt'])} / {fmt_signed(d['d_src'])} / {fmt_signed(d['wc'])}"
         d_min = f"{fmt_signed(d['min_t'], 2)} / {fmt_signed(d['min_s'], 2)}"
@@ -166,7 +187,7 @@ def build_table4_pofa_tex(data: dict, data_sha: str) -> str:
             b_nv = f"{b['neg']}/41 / {b['viol']}"
         else:
             b_str = b_min = b_nv = "---"
-        if code in ("n64_a025", "keep", "oracle_safe"):
+        if code in ("dua_n64", "keep", "oracle_safe"):
             lines.append(r"\midrule")
         lines.append(f"{label} & {n_img} & {d_str} & {d_min} & {d_nv} & {b_str} & {b_min} & {b_nv} \\\\")
     lines += [
@@ -174,21 +195,57 @@ def build_table4_pofa_tex(data: dict, data_sha: str) -> str:
         r"\end{tabular}}",
         r"\vspace{2pt}",
         r"\begin{minipage}{\textwidth}\scriptsize",
-        r"The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Both POFA-v1 and \texttt{phys\_only\_a050} (and trivially \texttt{keep}) observe 0/62 negative target regressions; POFA-v1 incurs 1 dev and 2 extension violations (YOLOv8n), whereas \texttt{phys\_only\_a050} incurs 0/1 violations but larger source loss ($-0.405$ vs.\ $-0.222$\,pp overall; $-0.487$ vs.\ $-0.122$\,pp on BDD100K Suite~C, i.e., $74.9\%$ relative / $0.365$\,pp absolute reduction). POFA-v1 activates on 14/41 extension instances (34.1\% coverage: 5/5 YOLOv8n contributing $\sim 74\%$ of total AP gain, 0/12 TiROD weather, 9/24 BDD100K synthetic stress; 27/41 total abstentions combining Stage-1 and Stage-2 \texttt{keep} pathways, verified per instance by \texttt{audit\_desktop\_raw.py}).",
+        r"The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Under Stage-1 physics gating, \texttt{phys\_only\_a025}, POFA-v1, and \texttt{phys\_only\_a050} all observe 0/62 negative target regressions and trace a risk--gain Pareto frontier (\texttt{phys\_only\_a025}: 0/62 violations; POFA-v1: 1 dev / 2 ext.\ violations on YOLOv8n; \texttt{phys\_only\_a050}: 0/1 violations but larger source loss). On BDD100K Suite~C ($n=24$), POFA-v1 cuts source loss by 74.9\% vs.\ \texttt{phys\_only\_a050} ($+0.3643$\,pp, exact 2{,}000-rep paired group-bootstrap 95\% CI $[+0.3344,+0.4038]$\,pp, 0/2{,}000 reversals) while matching \texttt{phys\_only\_a025} ($+0.0057$\,pp, $[-0.0058,+0.0182]$). Verified Stage-1/Stage-2 breakdown on Blind~41: 14 active (34.1\%; 5/5 YOLOv8n contributing $\sim 74\%$ of gain, 0/12 TiROD, 9/24 BDD synthetic stress), 24 Stage-1 early exits (58.5\%), and 3 Stage-2 feedback abstentions (7.3\%). External DUA \cite{mirza2022dua} is adapted to our finite-budget $N=64$ one-shot protocol (\texttt{mom\_init}=0.1, \texttt{decay}=0.94, \texttt{min\_mom}=0.005, bs$=4$, all BN layers; 0.163\,s mean adaptation on RTX~4090).",
         r"\end{minipage}",
         r"\end{table*}",
     ]
     return "\n".join(lines) + "\n"
 
 
-def build_table4_md(data: dict) -> str:
+def build_table4_md(data: dict, audit: dict | None, dua: dict | None) -> str:
+    dev_map = {r["code"]: r for r in data["pofa_exp4_exp5"]["dev21"]}
     bld_map = {r["code"]: r for r in data["pofa_exp4_exp5"]["blind41"]}
+    extra_meta = [
+        ("phys_only_a025", "Ablation: Physics-only (`a025`)", 32),
+        ("posthoc_phys_score_only", "Post-hoc: Physics + score-only", 64),
+        ("posthoc_phys_ret_only", "Post-hoc: Physics + retention-only", 64),
+        ("dua_n64", "External: DUA (N=64, bs=4)", 64),
+    ]
+    if audit is not None:
+        for k, _, _ in extra_meta[:3]:
+            dev_map[k] = audit["exp4_reconciliation"]["all_instances"][k]
+            bld_map[k] = audit["exp5_reconciliation"]["all_blind_41"]["all_instances"][k]
+        dev_map["oracle_safe"] = audit["exp4_reconciliation"]["all_instances"]["safe_oracle_compact_pool"]
+        bld_map["oracle_safe"] = audit["exp5_reconciliation"]["all_blind_41"]["all_instances"]["safe_oracle_compact_pool"]
+    if dua is not None:
+        dev_map["dua_n64"] = dua["summaries"]["D_dev21_orig7"]
+        bld_map["dua_n64"] = dua["summaries"]["ALL_BLIND_41"]
+
     rows = [
         "| Policy | N_tgt | Dev 21 (`Δtgt / Δsrc / wc`) | Dev Neg / Viol | Blind 41 (`Δtgt / Δsrc / wc`) | Blind Neg / Viol |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    for d in data["pofa_exp4_exp5"]["dev21"]:
-        c = d["code"]
+    order = [
+        ("lodo_cv", "True 3-Fold LODO", 64),
+        ("pofa_v1", "Frozen POFA-v1 (`sret>=0.92`)", 64),
+        ("phys_only_a025", "Ablation: Physics-only (`a025`)", 32),
+        ("phys_only_a050", "Ablation: Physics-only (`a050`)", 32),
+        ("out_only_uncond", "Ablation: Output-only (`uncond`)", 64),
+        ("posthoc_phys_score_only", "Post-hoc: Physics + score-only", 64),
+        ("posthoc_phys_ret_only", "Post-hoc: Physics + retention-only", 64),
+        ("dua_n64", "External: DUA (N=64, bs=4)", 64),
+        ("n64_a025", "Fixed equal-budget `n64_a025`", 64),
+        ("n64_a050", "Fixed equal-budget `n64_a050`", 64),
+        ("n64_std_seq", "Fixed equal-budget `n64_std_seq`", 64),
+        ("n64_prbn", "Fixed equal-budget `n64_prbn_3ax`", 64),
+        ("n64_std_bn", "Fixed equal-budget `n64_std_bn`", 64),
+        ("keep", "Keep (unadapted baseline)", 0),
+        ("oracle_safe", "Safe Oracle (reference)", 32),
+    ]
+    for c, name, n_img in order:
+        if c not in dev_map:
+            continue
+        d = dev_map[c]
         d_s = f"{fmt_signed_md(d['d_tgt'])} / {fmt_signed_md(d['d_src'])} / {fmt_signed_md(d['wc'])}"
         d_nv = f"{d['neg']}/21 / {d['viol']}"
         if c in bld_map:
@@ -197,13 +254,15 @@ def build_table4_md(data: dict) -> str:
             b_nv = f"{b['neg']}/41 / {b['viol']}"
         else:
             b_s = b_nv = "n/a"
-        rows.append(f"| {d['policy']} | {d['n_img']} | {d_s} | {d_nv} | {b_s} | {b_nv} |")
+        rows.append(f"| {name} | {n_img} | {d_s} | {d_nv} | {b_s} | {b_nv} |")
     return "\n".join(rows) + "\n"
 
 
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     data = json.load(open(DATA_PATH, "r", encoding="utf-8"))
+    audit = json.load(open(AUDIT_PATH, "r", encoding="utf-8")) if os.path.exists(AUDIT_PATH) else None
+    dua = json.load(open(DUA_PATH, "r", encoding="utf-8")) if os.path.exists(DUA_PATH) else None
     data_sha = sha256_file(DATA_PATH)
 
     # Remove legacy filenames if present to keep directory clean
@@ -216,8 +275,8 @@ def main():
         "table1_datasets.tex": build_table1_datasets_tex(data_sha),
         "table2_protocol.tex": build_table2_protocol_tex(data_sha),
         "table3_diagnostics.tex": build_table3_diagnostics_tex(data_sha),
-        "table4_pofa.tex": build_table4_pofa_tex(data, data_sha),
-        "table4_pofa.md": build_table4_md(data),
+        "table4_pofa.tex": build_table4_pofa_tex(data, audit, dua, data_sha),
+        "table4_pofa.md": build_table4_md(data, audit, dua),
     }
     manifest = {"source_data": "manuscript/data/verified_report_data.json", "source_sha256": data_sha, "outputs": {}}
     for fn, content in files.items():

@@ -148,10 +148,6 @@ def _validate_fig2a_provenance(real_img_path: str, prov_path: str) -> tuple[bool
 
 def fig2_color_counterfactuals(data: dict, manifest: dict, submission_mode: bool = False):
     conds = data["fig2_color_counterfactuals"]["conditions"]
-    fig = plt.figure(figsize=(11.2, 4.4))
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.35], wspace=0.46)
-
-    axA = fig.add_subplot(gs[0, 0])
     real_img_path = os.path.join(OUT_DIR, "fig2a_real_panel.png")
     prov_path = os.path.join(OUT_DIR, "fig2a_provenance.json")
     prov_ok, prov_msg = _validate_fig2a_provenance(real_img_path, prov_path)
@@ -159,12 +155,20 @@ def fig2_color_counterfactuals(data: dict, manifest: dict, submission_mode: bool
         raise RuntimeError(f"--submission-mode requires verified real Fig. 2(a): {prov_msg}")
 
     if prov_ok:
+        # 2-row full-width vertical stack so the 1x5 real sample strip stays crisp at print scale
+        fig = plt.figure(figsize=(11.2, 6.2))
+        gs = fig.add_gridspec(2, 1, height_ratios=[1.05, 1.32], hspace=0.22)
+        axA = fig.add_subplot(gs[0, 0])
         im = plt.imread(real_img_path)
         axA.imshow(im)
         axA.axis("off")
-        axA.set_title("(a) Single AntMoving val Example (Deterministic Selection)", pad=6)
+        axA.set_title("(a) Real AntMoving val Counterfactual Example", pad=4, fontsize=9.8)
         manifest["fig2a_mode"] = prov_msg
+        axB = fig.add_subplot(gs[1, 0])
     else:
+        fig = plt.figure(figsize=(11.2, 4.4))
+        gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.35], wspace=0.46)
+        axA = fig.add_subplot(gs[0, 0])
         axA.set_xlim(0, 1); axA.set_ylim(0, 1); axA.axis("off")
         axA.set_title("(a) Spatial Chromatic Counterfactual Design (GT Boxes)", pad=6)
         specs = [
@@ -185,9 +189,9 @@ def fig2_color_counterfactuals(data: dict, manifest: dict, submission_mode: bool
         axA.text(0.5, 0.015, "All masks apply deterministically prior to letterboxing using GT bounding boxes.",
                  ha="center", va="bottom", fontsize=6.8, style="italic", color=C_GRAY)
         manifest["fig2a_mode"] = "design_schematic"
+        axB = fig.add_subplot(gs[0, 1])
 
     # Panel B: exact quantitative dataset-level AP on val (849 imgs, s42)
-    axB = fig.add_subplot(gs[0, 1])
     labels = [c["label"] for c in conds][::-1]
     white_ap = [c["bear_white"] for c in conds][::-1]
     overall_ap = [c["overall_ap"] for c in conds][::-1]
@@ -196,9 +200,9 @@ def fig2_color_counterfactuals(data: dict, manifest: dict, submission_mode: bool
     b1 = axB.barh(y_pos + h / 2, white_ap, height=h, color=C_BLUE, label="bear_white AP50:95 (%)")
     b2 = axB.barh(y_pos - h / 2, overall_ap, height=h, color=C_ORANGE, alpha=0.88, label="Overall 5-class AP50:95 (%)")
     for bar, v in zip(b1, white_ap):
-        axB.text(v + 0.9, bar.get_y() + bar.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=7.2, color=C_BLUE, fontweight="bold")
+        axB.text(v + 0.9, bar.get_y() + bar.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=7.4, color=C_BLUE, fontweight="bold")
     for bar, v in zip(b2, overall_ap):
-        axB.text(v + 0.9, bar.get_y() + bar.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=7.0, color="#8C5B00")
+        axB.text(v + 0.9, bar.get_y() + bar.get_height() / 2, f"{v:.1f}%", va="center", ha="left", fontsize=7.2, color="#8C5B00")
     axB.set_yticks(y_pos); axB.set_yticklabels(labels)
     axB.set_xlim(0, 72)
     axB.set_xlabel("AP50:95 on AntMoving val (849 images, scratch rgb_full s42) [%]")
@@ -516,13 +520,13 @@ def fig7_pofa_pipeline(manifest: dict):
 
     draw_box(ax, 0.295, 0.06, 0.225, 0.17,
              "ABSTAIN: keep (Early Exit)",
-             "Restore s_ckpt (Δs = 0)\nTheoretical cost: 32 fwd passes",
+             "Restore s_ckpt (Δs = 0)\n32 fwd | 31 ms (RTX 4090)",
              "#FDEDEC", C_VERM, title_color="#8E2800", fontsize=6.8)
 
     draw_box(ax, 0.59, 0.46, 0.39, 0.38,
              "Stage 2: Pool A5 & Output Proxy Constraints",
              "Pool A5 = {keep, a025, a050, std_seq, prbn_3ax} (dual uncapped)\n"
-             "Cost if Stage 1 passes: up to 384 fwd passes (0 backprop)\n"
+             "If Stage 1 passes: 384 fwd | 1.37 s (RTX 4090; 0 backprop)\n"
              "• tgt_ret_eff ≥ 0.80  (ret@0.25 if n≥5 else ret@0.10; IoU≥0.5)\n"
              "• src_ret_025 ≥ 0.92  (executable config, not stale 0.90 header)\n"
              "• det_ratio_005 ≤ 1.35  ((N_act+1)/(N_base+1); count ratio)",
@@ -554,35 +558,50 @@ def fig7_pofa_pipeline(manifest: dict):
 
 def fig8_pofa_evaluation(data: dict, manifest: dict):
     d = data["pofa_exp4_exp5"]
-    fig, axes = plt.subplots(1, 3, figsize=(11.6, 4.0), gridspec_kw={"width_ratios": [1.15, 1.2, 1.15]})
+    audit_path = os.path.join(ROOT, "manuscript", "data", "desktop_raw_audit.json")
+    dua_path = os.path.join(ROOT, "manuscript", "data", "exp5_dua_baseline_results.json")
+    dev_rows = list(d["dev21"])
+    bld_rows = list(d["blind41"])
+    if os.path.exists(audit_path):
+        aud = json.load(open(audit_path, "r", encoding="utf-8"))
+        dev_rows.append({"code": "phys_only_a025", **aud["exp4_reconciliation"]["all_instances"]["phys_only_a025"]})
+        bld_rows.append({"code": "phys_only_a025", **aud["exp5_reconciliation"]["all_blind_41"]["all_instances"]["phys_only_a025"]})
+    if os.path.exists(dua_path):
+        dua = json.load(open(dua_path, "r", encoding="utf-8"))
+        dev_rows.append({"code": "dua_n64", **dua["summaries"]["D_dev21_orig7"]})
+        bld_rows.append({"code": "dua_n64", **dua["summaries"]["ALL_BLIND_41"]})
+
+    fig, axes = plt.subplots(1, 3, figsize=(11.8, 4.15), gridspec_kw={"width_ratios": [1.18, 1.22, 1.15]})
 
     def plot_risk_gain(ax, rows, title, n_tot, xlim, ylim, callouts):
         ax.axhline(0, color=C_GRAY, linestyle="--", linewidth=0.9)
         ax.axvline(0, color=C_GRAY, linestyle="--", linewidth=0.9)
         style_map = {
             "pofa_v1": (C_GREEN, "*", 155, "POFA-v1"),
-            "lodo_cv": ("#005A40", "P", 80, "3-Fold LODO"),
-            "phys_only_a050": (C_BLUE, "D", 62, "phys_only_a050"),
-            "out_only_uncond": (C_PURPLE, "s", 56, "out_only"),
-            "n64_a025": (C_ORANGE, "o", 56, "n64_a025"),
-            "n64_a050": ("#B85D00", "^", 56, "n64_a050"),
-            "n64_std_seq": ("#8C4A00", "v", 52, "n64_std_seq"),
-            "n64_prbn": (C_SKY, "h", 56, "n64_prbn"),
-            "n64_std_bn": (C_VERM, "X", 72, "n64_std_bn"),
-            "keep": (C_DARK, "o", 45, "keep"),
+            "lodo_cv": ("#005A40", "P", 76, "3-Fold LODO"),
+            "phys_only_a025": ("#0099CC", "d", 68, "phys_only_a025"),
+            "phys_only_a050": (C_BLUE, "D", 60, "phys_only_a050"),
+            "out_only_uncond": (C_PURPLE, "s", 54, "out_only"),
+            "dua_n64": ("#AA3377", "p", 78, "DUA (N=64)"),
+            "n64_a025": (C_ORANGE, "o", 54, "n64_a025"),
+            "n64_a050": ("#B85D00", "^", 54, "n64_a050"),
+            "n64_std_seq": ("#8C4A00", "v", 50, "n64_std_seq"),
+            "n64_prbn": (C_SKY, "h", 54, "n64_prbn"),
+            "n64_std_bn": (C_VERM, "X", 70, "n64_std_bn"),
+            "keep": (C_DARK, "o", 44, "keep"),
         }
         for r in rows:
             c = r["code"]
-            if c not in style_map:
+            if c not in style_map or c not in callouts:
                 continue
             col, mk, sz, short = style_map[c]
             ax.scatter([r["d_src"]], [r["d_tgt"]], color=col, marker=mk, s=sz,
-                       edgecolor=C_DARK, linewidth=0.6, zorder=5 if c == "pofa_v1" else 4)
+                       edgecolor=C_DARK, linewidth=0.6, zorder=5 if c in ("pofa_v1", "phys_only_a025", "dua_n64") else 4)
             lbl = f"{short} ({r['neg']}/{n_tot} neg, {r['viol']}v)"
             xy_t, ha = callouts[c]
             ax.annotate(lbl, xy=(r["d_src"], r["d_tgt"]), xytext=xy_t, ha=ha, va="center",
-                        fontsize=6.1, color=C_DARK, fontweight="bold" if c == "pofa_v1" else "normal",
-                        arrowprops=dict(arrowstyle="-", color="#888888", lw=0.65, shrinkA=1, shrinkB=3))
+                        fontsize=5.9, color=C_DARK, fontweight="bold" if c in ("pofa_v1", "phys_only_a025", "dua_n64") else "normal",
+                        arrowprops=dict(arrowstyle="-", color="#888888", lw=0.6, shrinkA=1, shrinkB=3))
         ax.set_xlim(*xlim); ax.set_ylim(*ylim)
         ax.set_xlabel("Mean source ΔAP50:95 [pp]")
         ax.set_ylabel("Mean target ΔAP50:95 [pp]")
@@ -590,30 +609,34 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
         ax.grid(True, linestyle=":", alpha=0.4)
 
     dev_callouts = {
-        "lodo_cv":         ((-6.9, 1.32), "left"),
-        "pofa_v1":         ((-6.9, 1.15), "left"),
-        "phys_only_a050":  ((-6.9, 0.98), "left"),
-        "out_only_uncond": ((-6.9, 0.81), "left"),
-        "n64_a025":        ((-6.9, 0.64), "left"),
-        "n64_a050":        ((-6.9, 0.47), "left"),
-        "n64_std_seq":     ((-6.9, 0.30), "left"),
-        "n64_prbn":        ((-6.9, 0.13), "left"),
-        "n64_std_bn":      ((-5.6, -0.31), "left"),
-        "keep":            ((-3.2, -0.15), "left"),
+        "lodo_cv":         ((-7.1, 1.38), "left"),
+        "pofa_v1":         ((-7.1, 1.22), "left"),
+        "phys_only_a050":  ((-7.1, 1.06), "left"),
+        "out_only_uncond": ((-7.1, 0.90), "left"),
+        "dua_n64":         ((-7.1, 0.74), "left"),
+        "n64_a025":        ((-7.1, 0.58), "left"),
+        "phys_only_a025":  ((-7.1, 0.42), "left"),
+        "n64_a050":        ((-7.1, 0.26), "left"),
+        "n64_std_seq":     ((-7.1, 0.10), "left"),
+        "n64_prbn":        ((-7.1, -0.06), "left"),
+        "n64_std_bn":      ((-5.6, -0.34), "left"),
+        "keep":            ((-2.8, -0.22), "left"),
     }
     blind_callouts = {
-        "n64_a050":        ((-5.3, 1.44), "left"),
-        "n64_std_seq":     ((-5.3, 1.24), "left"),
-        "n64_a025":        ((-5.3, 1.04), "left"),
-        "phys_only_a050":  ((-5.3, 0.84), "left"),
-        "pofa_v1":         ((-5.3, 0.64), "left"),
-        "n64_prbn":        ((-5.3, 0.24), "left"),
-        "out_only_uncond": ((-5.3, 0.04), "left"),
-        "n64_std_bn":      ((-5.3, 0.42), "left"),
-        "keep":            ((-2.5, -0.14), "left"),
+        "dua_n64":         ((-5.4, 1.80), "left"),
+        "n64_a050":        ((-5.4, 1.61), "left"),
+        "n64_std_seq":     ((-5.4, 1.42), "left"),
+        "n64_a025":        ((-5.4, 1.23), "left"),
+        "phys_only_a050":  ((-5.4, 1.04), "left"),
+        "pofa_v1":         ((-5.4, 0.85), "left"),
+        "phys_only_a025":  ((-4.35, 0.68), "left"),
+        "n64_std_bn":      ((-4.35, 0.48), "left"),
+        "n64_prbn":        ((-5.4, 0.24), "left"),
+        "out_only_uncond": ((-5.4, 0.04), "left"),
+        "keep":            ((-2.4, -0.20), "left"),
     }
-    plot_risk_gain(axes[0], d["dev21"], "(a) Development Set (n=21)\nLODO vs. Frozen & N=64 Baselines", 21, (-7.3, 0.55), (-0.52, 1.46), dev_callouts)
-    plot_risk_gain(axes[1], d["blind41"], "(b) Frozen Extension (n=41, Correlated)\nPOFA 14/41 Active (34.1% Coverage)", 41, (-5.5, 0.50), (-0.28, 1.58), blind_callouts)
+    plot_risk_gain(axes[0], dev_rows, "(a) Development Set (n=21)\nLODO, Pareto Frontier & N=64 / DUA", 21, (-7.4, 0.55), (-0.50, 1.50), dev_callouts)
+    plot_risk_gain(axes[1], bld_rows, "(b) Frozen Extension (n=41, Correlated)\n14 Active / 24 Stage-1 / 3 Stage-2 Keep", 41, (-5.6, 0.50), (-0.34, 1.92), blind_callouts)
 
     # Panel C: Per-suite breakdown on blind 41 (Target & Source deltas for POFA vs phys_only vs n64_a025)
     ax = axes[2]
@@ -632,20 +655,20 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
             if pol in sd:
                 tvals.append(sd[pol]["d_tgt"]); svals.append(sd[pol]["d_src"])
             else:
-                tvals.append(0.0); svals.append(0.0)  # phys_only_a050 also 0/12 on TiROD weather (lvr > 0.10)
+                tvals.append(0.0); svals.append(0.0)
         off = (idx - 1) * w
         ax.bar(x + off, tvals, w, color=col, label=f"{lbl} (Δtgt)")
         ax.bar(x + off, svals, w, color=col, alpha=0.42, hatch="//", edgecolor=C_DARK, linewidth=0.4)
-    ax.annotate("BDD src loss:\n−0.122 vs −0.487\n(~75% smaller)", xy=(2 - w, -0.12), xytext=(1.22, -1.35),
-                arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=1.0), fontsize=6.6, fontweight="bold", color="#00664B")
+    ax.annotate("BDD src: −0.122 vs −0.487\n95% CI [+0.334,+0.404]", xy=(2 - w, -0.12), xytext=(1.02, -1.38),
+                arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=1.0), fontsize=6.4, fontweight="bold", color="#00664B")
     ax.annotate("TiROD opportunity\ncost vs. a025 (+1.18)", xy=(1 + w, 1.18), xytext=(0.68, 2.35),
-                arrowprops=dict(arrowstyle="->", color="#8C5B00", lw=1.0), fontsize=6.6, color="#8C5B00")
+                arrowprops=dict(arrowstyle="->", color="#8C5B00", lw=1.0), fontsize=6.5, color="#8C5B00")
     ax.set_xticks(x); ax.set_xticklabels([s[0] for s in suites], fontsize=6.9)
     ax.set_ylim(-1.75, 4.6)
     ax.set_ylabel("Mean ΔAP50:95 [pp] (solid=Tgt, hatched=Src)")
     ax.set_title("(c) Extension Per-Suite Breakdown\n(Risk vs. Coverage Trade-Off)")
     ax.grid(axis="y", linestyle=":", alpha=0.4)
-    ax.legend(loc="upper right", fontsize=6.6, frameon=True)
+    ax.legend(loc="upper right", fontsize=6.5, frameon=True)
 
     fig.tight_layout()
     save_fig(fig, "fig8_pofa_evaluation", manifest)

@@ -90,6 +90,14 @@ F.~Yu, H.~Chen, X.~Wang, W.~Xian, Y.~Chen, F.~Liu, V.~Madhavan, T.~Darrell,
 \newblock \href {https://doi.org/10.1109/CVPR42600.2020.00271}
   {\path{doi:10.1109/CVPR42600.2020.00271}}.
 
+\bibitem{mirza2022dua}
+M.~J. Mirza, J.~Micorek, H.~Possegger, H.~Bischof, The norm must go on: Dynamic
+  unsupervised domain adaptation by normalization, in: Proceedings of the
+  IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022,
+  pp. 14765--14775.
+\newblock \href {https://doi.org/10.1109/CVPR52688.2022.01435}
+  {\path{doi:10.1109/CVPR52688.2022.01435}}.
+
 \bibitem{bolya2020tide}
 D.~Bolya, S.~Foley, J.~Hays, J.~Hoffman, {TIDE}: A general toolbox for
   identifying object detection errors, in: Computer Vision -- ECCV 2020, Vol.
@@ -134,14 +142,6 @@ S.~Ioffe, C.~Szegedy, Batch normalization: Accelerating deep network training
   by reducing internal covariate shift, in: Proceedings of the 32nd
   International Conference on Machine Learning (ICML), Vol.~37 of Proceedings
   of Machine Learning Research, 2015, pp. 448--456.
-
-\bibitem{mirza2022dua}
-M.~J. Mirza, J.~Micorek, H.~Possegger, H.~Bischof, The norm must go on: Dynamic
-  unsupervised domain adaptation by normalization, in: Proceedings of the
-  IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2022,
-  pp. 14765--14775.
-\newblock \href {https://doi.org/10.1109/CVPR52688.2022.01435}
-  {\path{doi:10.1109/CVPR52688.2022.01435}}.
 
 \bibitem{lim2023ttn}
 H.~Lim, B.~Kim, J.~Choo, S.~Choi, {TTN}: A domain-shift aware batch

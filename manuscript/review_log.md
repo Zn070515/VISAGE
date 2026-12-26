@@ -83,8 +83,15 @@
 
 ---
 
-## 6. Pending Desktop Workstation Verification (Zero Retraining Required)
+## 6. Round-5 RTX 4090 Desktop Evidence-Closure Verification (100% Completed)
 
-1. `python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json`
-2. `python manuscript/scripts/render_fig2a_desktop.py && python manuscript/scripts/generate_figures.py --submission-mode`
-3. `python manuscript/scripts/benchmark_pofa_runtime_desktop.py --dataset bdd100k --run-dir runs/p2_bdd100k_r640/none_s42`
+All five zero-retraining desktop evidence-closure runs executed cleanly on the user's NVIDIA RTX 4090 workstation (`PC-20260713XXQG`), copied to `manuscript/data/` and `manuscript/figures/`, and integrated end-to-end into `main.pdf`, `supplement.pdf`, and `evidence_ledger.csv`:
+
+| Desktop Verification Run | Artifact | Verified Outcome |
+|---|---|---|
+| **1. Strict raw-artifact audit** (`audit_desktop_raw.py --strict`) | `manuscript/data/desktop_raw_audit.json` | **`21/21` artifacts present, `PASS=144, FAIL=0, MISSING=0`**. Verified exact Stage-1/Stage-2 split (`14` active / `24` Stage-1 / `3` Stage-2 on Blind 41), `100%` Stage-1 precision (`26/26`), Safe-Oracle safe-subset regret (`0.485 / 0.795 pp`), `phys_only_a025` (`0/62` neg, `0/62` viol), post-hoc simple proxy baselines, AntMoving `172 weak_edge + 2 invalid` exclusions, and BDD100K `fe189115` (`id_test` only, 4 frames). Upgraded C29–C36 in `evidence_ledger.csv` to `verified_raw_artifacts`. |
+| **2. Real Fig. 2(a) & vertical-stack Fig. 2** (`render_fig2a_desktop.py` + `generate_figures.py --submission-mode`) | `manuscript/figures/fig2a_real_panel.png`, `fig2a_provenance.json`, `fig2_color_counterfactuals.{pdf,svg,png}` | Deterministic median-area `bear_white` `val` sample (`multi_v2_0340.jpg`, `1,080 px^2` over 162 candidates) via exact `intervene_ctrl`: `none` (`0.66`), `bg_gray`/`bg_gray_soft` (`0` preds), `bg_gray_dilate` (`0.54` rescue), `gray_random_boxes` (`0.68` + spurious `0.34`). Full-width 2-row Fig. 2 visually verified. |
+| **3. RTX 4090 runtime & per-stage peak VRAM** (`benchmark_pofa_runtime_desktop.py --require-cuda`) | `manuscript/data/desktop_runtime_profile.json` | BDD100K $R=640$ (`pre640_none_s42`, batch 32): offline `10.221 s` (`1,380.1 MB`); Stage-1 early exit **`0.031 s`** (`1,368.3 MB`); full Stage-1+2 **`1.371 s`** (`1,368.3 MB`); fixed $N=64$ `0.063 s` (`1,373.4 MB`); post-adapt single-frame `4.211 ms` raw / `4.623 ms` fwd+NMS (`48.4 MB`). |
+| **4. BDD100K Suite C 2,000-rep paired group bootstrap** (`exp5_bdd_source_bootstrap.py`) | `manuscript/data/bdd_suite_c_bootstrap_2000.json` | Shared `id_test` (`5,258` imgs, `3,451` groups; max parity error vs. `pycocotools.COCOeval` $= 5.55\times 10^{-17}$): `POFA-v1 − phys_only_a050` source AP = **`+0.3643 pp`, 95% CI `[+0.3344, +0.4038] pp`, `0/2,000` sign reversals** (`74.9%` relative reduction); vs. `phys_only_a025` `+0.0057 pp [-0.0058, +0.0182]`. |
+| **5. Fair-protocol external DUA ($N=64$, CVPR 2022)** (`exp5_dua_baseline.py --suites A,B,C,D`) | `manuscript/data/exp5_dua_baseline_results.json` | All 62 instances (`mom_init=0.1`, `decay=0.94`, `min_mom=0.005`, bs$=4$, all BN layers; `0.163 s` mean adapt): Dev 21 `+0.973 / -1.350 / wc -1.936` (`9/21` neg, `13` viol); Blind 41 `+1.715 / -1.839 / wc -0.865` (`10/41` neg, `25` viol; `19/62` neg & `38/62` viol total). |
+| **6. Institutional contact & submission hygiene** | `assemble_manuscript.py`, `submission_guide_ivc.md` | Confirmed official institutional email `302025510036@zjut.edu.cn` embedded in `\ead{...}` and submission guide; zero placeholder strings remain. |

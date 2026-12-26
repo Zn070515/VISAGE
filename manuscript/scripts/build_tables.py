@@ -46,7 +46,7 @@ def build_table1_datasets_tex(data_sha: str) -> str:
 \midrule
 AntMoving & Private & $160^2$ & 5 & \texttt{train} (4{,}027), \texttt{val} (849), \texttt{id\_test} (858); \texttt{venue} (1{,}124; fixed 518 cal / 606 eval) & Group-disjoint splits; 7{,}032 archive excludes 172 \texttt{weak\_edge} + 2 invalid (0 dup/cross-split IDs); 606 vs.\ 1{,}124 AP never merged. \\
 TiROD \texttt{r3} \cite{pasti2026tirod} & Public & $640^2$ & 13 (3 in D5) & Dom.\,1--4 \texttt{train} (2{,}070), \texttt{val} (360), \texttt{id\_test} (398); Dom.\,5 \texttt{high} (515), \texttt{low} (414), \texttt{fog}/\texttt{rain} (929 ea.) & 30-frame temporal blocks + 1-block embargo; D5 has 1 untrained class; \texttt{id\_test} has 11 \texttt{bucket} boxes; fog/rain share frame lineage with high/low. \\
-BDD100K \cite{yu2020bdd100k} & Public & $640^2$ & 10 (9 supp.) & \texttt{train} (10{,}003), \texttt{val} (1{,}507), \texttt{calib\_day} (1{,}000), \texttt{calib\_night} (1{,}003); official \texttt{id\_test} (5{,}258), \texttt{night} (3{,}929) & 100\% 8-hex clip-prefix disjoint across all 6 splits; \texttt{fe189115} appears only in \texttt{id\_test} (4 frames); official day/night share 209 prefixes; rare \texttt{train} $=0\%$ AP. \\
+BDD100K \cite{yu2020bdd100k} & Public & $640^2$ & 10 (9 supp.) & \texttt{train} (10{,}003), \texttt{val} (1{,}507), \texttt{calib\_day} (1{,}000), \texttt{calib\_night} (1{,}003); official \texttt{id\_test} (5{,}258), \texttt{night} (3{,}929) & 100\% raw 8-hex prefix disjoint across train/val/calib \& zero train/calib--eval prefix overlap (\texttt{fe189115} only in \texttt{id\_test}, 4 imgs); official \texttt{id\_test}/\texttt{night} share 209 raw prefixes; rare \texttt{train} $=0\%$ AP. \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -73,7 +73,7 @@ PR-BN Gate~0 \& P0 & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=
 Exp 1--3 falsification & 4 s42 models $\times$ 7 regimes & $N_{\mathrm{ref}}=192$ ($B$ in Exp~3) & 32 / 0 & Eval only (Exp~2 GT diag.) & Pre-registered stop-gates vs.\ scalar \& inverted controls. \\
 Exp 4 POFA-v1 LODO & 21 dev inst.\ (3 datasets $\times$ 3s) & $N_{\mathrm{ref}}=192$ + 32 unlab.\ fb & 32 / 32 disjoint & Eval + 2-fold LODO & 3-fold LODO (72-cfg grid); TiROD cal/fb share 7--8 blocks (eval 100\% disjoint). \\
 Exp 5 frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as Exp~4 & 32 / 32 disjoint & Eval only (zero tuning) & Frozen \texttt{POFA\_V1\_CFG} (\texttt{sret}$\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
-Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ DUA \cite{mirza2022dua} bs$=4$), not forward compute (RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms fixed $N=64$ / 163\,ms DUA). \\
+Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ \texttt{DUA-N64} \cite{mirza2022dua} bs$=4$), not forward compute (BDD100K $R=640$ ckpt on RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms fixed $N=64$). \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -141,12 +141,12 @@ def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data
     order = [
         ("lodo_cv", "True 3-Fold LODO (fold-specific)", "64"),
         ("pofa_v1", "\\textbf{Frozen POFA-v1 (\\texttt{sret}$\\ge 0.92$)}", "64"),
-        ("phys_only_a025", "Ablation: Physics-only (\\texttt{a025})", "32"),
+        ("phys_only_a025", "Post-hoc: Physics-only (\\texttt{a025})", "32"),
         ("phys_only_a050", "Ablation: Physics-only (\\texttt{a050})", "32"),
         ("out_only_uncond", "Ablation: Output-only (\\texttt{uncond})", "64"),
         ("posthoc_phys_score_only", "Post-hoc: Physics + score-only", "64"),
         ("posthoc_phys_ret_only", "Post-hoc: Physics + retention-only", "64"),
-        ("dua_n64", "External: DUA ($N=64$, bs$=4$) \\cite{mirza2022dua}", "64"),
+        ("dua_n64", "External: \\texttt{DUA-N64} (bs$=4$) \\cite{mirza2022dua}", "64"),
         ("n64_a025", "Fixed equal-budget \\texttt{n64\\_a025}", "64"),
         ("n64_a050", "Fixed equal-budget \\texttt{n64\\_a050}", "64"),
         ("n64_std_seq", "Fixed equal-budget \\texttt{n64\\_std\\_seq}", "64"),
@@ -161,7 +161,7 @@ def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data
         f"% Source data SHA-256: {data_sha}",
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Multi-objective evaluation of POFA-v1 versus ablations, post-hoc simple proxy selectors, fair-protocol DUA \cite{mirza2022dua}, and equal-target-budget ($N=64$) fixed baselines on 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). Deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}",
+        r"\caption{Multi-objective evaluation of frozen POFA-v1 versus ablations, post-hoc low-cost \texttt{phys\_only\_a025} and single-proxy selectors, fixed-budget \texttt{DUA-N64} \cite{mirza2022dua}, and equal-target-budget ($N=64$) fixed baselines on 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). Deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}",
         r"\label{tab:pofa_main}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
@@ -195,7 +195,7 @@ def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data
         r"\end{tabular}}",
         r"\vspace{2pt}",
         r"\begin{minipage}{\textwidth}\scriptsize",
-        r"The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Under Stage-1 physics gating, \texttt{phys\_only\_a025}, POFA-v1, and \texttt{phys\_only\_a050} all observe 0/62 negative target regressions and trace a risk--gain Pareto frontier (\texttt{phys\_only\_a025}: 0/62 violations; POFA-v1: 1 dev / 2 ext.\ violations on YOLOv8n; \texttt{phys\_only\_a050}: 0/1 violations but larger source loss). On BDD100K Suite~C ($n=24$), POFA-v1 cuts source loss by 74.9\% vs.\ \texttt{phys\_only\_a050} ($+0.3643$\,pp, exact 2{,}000-rep paired group-bootstrap 95\% CI $[+0.3344,+0.4038]$\,pp, 0/2{,}000 reversals) while matching \texttt{phys\_only\_a025} ($+0.0057$\,pp, $[-0.0058,+0.0182]$). Verified Stage-1/Stage-2 breakdown on Blind~41: 14 active (34.1\%; 5/5 YOLOv8n contributing $\sim 74\%$ of gain, 0/12 TiROD, 9/24 BDD synthetic stress), 24 Stage-1 early exits (58.5\%), and 3 Stage-2 feedback abstentions (7.3\%). External DUA \cite{mirza2022dua} is adapted to our finite-budget $N=64$ one-shot protocol (\texttt{mom\_init}=0.1, \texttt{decay}=0.94, \texttt{min\_mom}=0.005, bs$=4$, all BN layers; 0.163\,s mean adaptation on RTX~4090).",
+        r"The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Under Stage-1 physics gating, post-hoc \texttt{phys\_only\_a025} (0/62 violations), frozen POFA-v1 (1 dev / 2 ext.\ violations on YOLOv8n), and \texttt{phys\_only\_a050} (0/1 violations) all observe 0/62 negative target regressions and trace a risk--gain--cost trade-off; POFA-v1's net Stage-2 extension target gain over \texttt{phys\_only\_a025} ($+0.095$\,pp) comes entirely from private AntMoving YOLOv8n ($+0.951$\,pp), with $0.000$\,pp on TiROD and $-0.036$\,pp on BDD100K. On BDD100K Suite~C ($n=24$), POFA-v1 cuts source loss by 74.9\% vs.\ \texttt{phys\_only\_a050} ($+0.3643$\,pp, exact 2{,}000-rep paired group-bootstrap 95\% CI $[+0.3344,+0.4038]$\,pp, 0/2{,}000 reversals), while no reliable additional source advantage over \texttt{phys\_only\_a025} is detected ($+0.0057$\,pp, $[-0.0058,+0.0182]$). Blind~41 split: 14 active (34.1\%), 24 Stage-1 early exits (58.5\%), 3 Stage-2 abstentions (7.3\%); 21/27 abstentions (77.8\%) miss a safe positive opportunity. \texttt{DUA-N64} adapts DUA \cite{mirza2022dua} to our fixed-budget one-shot protocol (16 raw mini-batches of 4, no per-sample TTA aug., $m_t=0.1\cdot 0.94^{t-1}+0.005$, all BN layers; 0.163\,s mean adaptation on RTX~4090).",
         r"\end{minipage}",
         r"\end{table*}",
     ]

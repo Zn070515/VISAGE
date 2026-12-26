@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""P1-2 Desktop Script: Fair-Protocol External Normalization Baseline — DUA (Mirza et al., CVPR 2022).
+"""P1-2 Desktop Script: Fixed-Budget External Normalization Baseline — DUA-N64 (adapted from Mirza et al., CVPR 2022).
 
-Transparently adapts Dynamic Unsupervised Adaptation (DUA; "The Norm Must Go On", CVPR 2022)
-to VISAGE's frozen-weight, limited-budget (N_cal = 64 unlabeled target images), one-shot
-calibration protocol across all 62 instances (Suite D = 21 dev + Suites A, B, C = 41 blind):
+Adapts Dynamic Unsupervised Adaptation (DUA; "The Norm Must Go On", CVPR 2022) to VISAGE's
+frozen-weight, limited-budget (N_cal = 64 raw unlabeled target images), one-shot calibration
+protocol across all 62 instances (Suite D = 21 dev + Suites A, B, C = 41 blind):
   - All learned parameters (Conv/Linear/BN affine gamma, beta) remain strictly frozen (zero backprop).
-  - Restores exact initial checkpoint BN running stats before every target instance.
-  - Adapts ALL BatchNorm2d running_mean / running_var strictly on the exact same 64 unlabeled
-    target images (`x_tcal_64`) used by VISAGE's equal-budget N=64 controls, using DUA's
-    decaying-momentum schedule:
-        m_t = m_{t-1} * decay_factor + min_momentum_constant  (or official max/decay form:
-        official jmiemirza/DUA updates `mom = mom * decay_factor + min_momentum_constant`
-        capped / starting from `mom_init = 0.1`, `decay_factor = 0.94`, `min_momentum_constant = 0.005`,
-        specifically: `m_new = max(m * decay, min_mom)` or `m * decay + delta` — we implement
-        the exact Mirza et al. Eq. (5) rule: `m_t = m_{t-1} * omega + delta`, where `omega=0.94`,
-        `m_0=0.1`, `delta=0.005`, so `m_t` decays smoothly toward `delta/(1-omega)` — Wait: in
-        official `jmiemirza/DUA` code, `mom_new = mom_pre * decay_factor` and BN momentum is set
-        to `mom_new + min_momentum_constant` so momentum decays monotonically from `0.105` down
-        to asymptote `0.005`! We follow that exact formula verbatim!).
-  - Explicitly logs this as DUA adapted to VISAGE's finite-budget one-shot protocol (not DUA's
-    continual streaming multi-augmentation test-time setting).
+  - Exact initial checkpoint BN running statistics are restored before every target instance.
+  - Adapts ALL BatchNorm2d running_mean / running_var strictly on the exact same 64 raw unlabeled
+    target images (`x_tcal_64`) used by VISAGE's equal-budget N=64 controls, grouped into 16
+    mini-batches of size 4 (no per-sample test-time augmentation).
+  - Decaying BN momentum schedule: starts at `m = mom_init + min_momentum_constant` (0.105) on
+    step 1 and multiplies `mom` by `decay_factor = 0.94` after each step (`m_t = 0.1 * 0.94^(t-1) + 0.005`),
+    a one-step initial-momentum offset relative to the official per-sample augmented online DUA repo
+    (which multiplies by `decay_factor` prior to the first update).
+  - Reported strictly as `DUA-N64` (DUA adapted to VISAGE's fixed-budget one-shot protocol), not as
+    a reproduction of DUA's continual streaming multi-augmentation test-time setting.
 """
 from __future__ import annotations
 import argparse

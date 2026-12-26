@@ -13,7 +13,7 @@
 \midrule
 AntMoving & Private & $160^2$ & 5 & \texttt{train} (4{,}027), \texttt{val} (849), \texttt{id\_test} (858); \texttt{venue} (1{,}124; fixed 518 cal / 606 eval) & Group-disjoint splits; 7{,}032 archive excludes 172 \texttt{weak\_edge} + 2 invalid (0 dup/cross-split IDs); 606 vs.\ 1{,}124 AP never merged. \\
 TiROD \texttt{r3} \cite{pasti2026tirod} & Public & $640^2$ & 13 (3 in D5) & Dom.\,1--4 \texttt{train} (2{,}070), \texttt{val} (360), \texttt{id\_test} (398); Dom.\,5 \texttt{high} (515), \texttt{low} (414), \texttt{fog}/\texttt{rain} (929 ea.) & 30-frame temporal blocks + 1-block embargo; D5 has 1 untrained class; \texttt{id\_test} has 11 \texttt{bucket} boxes; fog/rain share frame lineage with high/low. \\
-BDD100K \cite{yu2020bdd100k} & Public & $640^2$ & 10 (9 supp.) & \texttt{train} (10{,}003), \texttt{val} (1{,}507), \texttt{calib\_day} (1{,}000), \texttt{calib\_night} (1{,}003); official \texttt{id\_test} (5{,}258), \texttt{night} (3{,}929) & 100\% 8-hex clip-prefix disjoint across all 6 splits; \texttt{fe189115} appears only in \texttt{id\_test} (4 frames); official day/night share 209 prefixes; rare \texttt{train} $=0\%$ AP. \\
+BDD100K \cite{yu2020bdd100k} & Public & $640^2$ & 10 (9 supp.) & \texttt{train} (10{,}003), \texttt{val} (1{,}507), \texttt{calib\_day} (1{,}000), \texttt{calib\_night} (1{,}003); official \texttt{id\_test} (5{,}258), \texttt{night} (3{,}929) & 100\% raw 8-hex prefix disjoint across train/val/calib \& zero train/calib--eval prefix overlap (\texttt{fe189115} only in \texttt{id\_test}, 4 imgs); official \texttt{id\_test}/\texttt{night} share 209 raw prefixes; rare \texttt{train} $=0\%$ AP. \\
 \bottomrule
 \end{tabular}}
 \end{table*}

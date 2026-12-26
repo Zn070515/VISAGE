@@ -590,12 +590,28 @@ def reconcile_exp5(exp5_path: str, verified: dict) -> tuple[dict, list[dict]]:
     }, checks
 
 
+def _extract_bdd_raw_prefix(row: dict) -> str:
+    """Extract underlying 8-hex clip prefix from a BDD100K split row (never conflating namespaced group_id)."""
+    p = (row.get("prefix") or "").strip()
+    if p:
+        return p
+    gid = (row.get("group_id") or "").strip()
+    if gid:
+        return gid.rsplit("/", 1)[-1]
+    iid = (row.get("image_id") or "").strip()
+    for lead in ("bdd_train_", "bdd_val_"):
+        if iid.startswith(lead):
+            iid = iid[len(lead):]
+    return iid.split("-")[0]
+
+
 def audit_bdd_all_splits_overlap(split_csv: str, focus_prefix: str = "fe189115") -> tuple[dict, list[dict]]:
     src_rel = "deliverables/bdd100k_split.csv"
     if not os.path.exists(split_csv):
         return {"status": "MISSING"}, [make_check("DATA_BDD_SPLIT_FILE", src_rel, "", "file exists", False, True, "MISSING")]
     sha = sha256_file(split_csv)
-    prefixes_by_split = defaultdict(set)
+    raw_prefixes_by_split = defaultdict(set)
+    group_ids_by_split = defaultdict(set)
     id_splits = defaultdict(set)
     focus_hits = []
     n_rows = 0
@@ -604,39 +620,65 @@ def audit_bdd_all_splits_overlap(split_csv: str, focus_prefix: str = "fe189115")
             n_rows += 1
             sp = r.get("split", "<none>")
             iid = r.get("image_id", "")
-            gid = r.get("group_id", "") or iid.split("-")[0]
-            prefixes_by_split[sp].add(gid)
+            gid = r.get("group_id", "")
+            raw_pref = _extract_bdd_raw_prefix(r)
+            raw_prefixes_by_split[sp].add(raw_pref)
+            if gid:
+                group_ids_by_split[sp].add(gid)
             id_splits[iid].add(sp)
-            if focus_prefix in iid or focus_prefix in gid:
-                focus_hits.append({"image_id": iid, "group_id": gid, "split": sp})
+            if raw_pref == focus_prefix or focus_prefix in iid:
+                focus_hits.append({"image_id": iid, "prefix": raw_pref, "group_id": gid, "split": sp})
 
-    dup_cross = [iid for iid, sps in id_splits.items() if len(sps) > 1]
-    splits = sorted(prefixes_by_split.keys())
-    pairwise = {}
+    dup_cross_ids = [iid for iid, sps in id_splits.items() if len(sps) > 1]
+    splits = sorted(raw_prefixes_by_split.keys())
+    raw_prefix_pairwise = {}
+    group_id_pairwise = {}
     for i, s1 in enumerate(splits):
         for s2 in splits[i + 1:]:
-            ov = sorted(prefixes_by_split[s1] & prefixes_by_split[s2])
-            pairwise[f"{s1}__vs__{s2}"] = {"n_shared_prefixes": len(ov), "sample_prefixes": ov[:10]}
+            ov_p = sorted(raw_prefixes_by_split[s1] & raw_prefixes_by_split[s2])
+            raw_prefix_pairwise[f"{s1}__vs__{s2}"] = {"n_shared_raw_prefixes": len(ov_p), "sample_prefixes": ov_p[:10]}
+            ov_g = sorted(group_ids_by_split[s1] & group_ids_by_split[s2])
+            group_id_pairwise[f"{s1}__vs__{s2}"] = {"n_shared_group_ids": len(ov_g), "sample_group_ids": ov_g[:10]}
 
-    # P0-1 fix: training-derived splits MUST have 0 prefix overlap; cross-split image_id MUST be 0!
+    # Strict P0 identity checks:
+    # 1. Zero cross-split duplicate image_ids.
+    # 2. Zero cross-split namespaced group_ids.
+    # 3. Zero raw clip-prefix overlap among {train, val, calib_day, calib_night}.
+    # 4. Zero raw clip-prefix overlap between {train, val, calib_day, calib_night} and {id_test, venue_night}.
+    # 5. Disclose id_test vs venue_night raw-prefix overlap transparently (official BDD100K val shares 209 prefixes).
     checks = [
-        check_close("DATA_BDD_CROSS_SPLIT_IDS", src_rel, sha, "count(image_id in >1 split)", len(dup_cross), 0, tol=0),
+        check_close("DATA_BDD_CROSS_SPLIT_IDS", src_rel, sha, "count(image_id in >1 split)", len(dup_cross_ids), 0, tol=0),
     ]
+    total_gid_ov = sum(v["n_shared_group_ids"] for v in group_id_pairwise.values())
+    checks.append(check_close("DATA_BDD_CROSS_SPLIT_GROUP_IDS", src_rel, sha, "count(namespaced group_id in >1 split)", total_gid_ov, 0, tol=0))
+
     train_derived = ("train", "val", "calib_day", "calib_night")
+    eval_splits = ("id_test", "venue_night")
     for i, s1 in enumerate(train_derived):
         for s2 in train_derived[i + 1:]:
-            if s1 in prefixes_by_split and s2 in prefixes_by_split:
-                ov_n = len(prefixes_by_split[s1] & prefixes_by_split[s2])
-                checks.append(check_close(f"DATA_BDD_DISJOINT_{s1}_{s2}", src_rel, sha, f"shared prefixes({s1},{s2})", ov_n, 0, tol=0))
+            if s1 in raw_prefixes_by_split and s2 in raw_prefixes_by_split:
+                ov_n = len(raw_prefixes_by_split[s1] & raw_prefixes_by_split[s2])
+                checks.append(check_close(f"DATA_BDD_RAW_PREFIX_DISJOINT_{s1}_{s2}", src_rel, sha, f"shared raw prefixes({s1},{s2})", ov_n, 0, tol=0))
             else:
                 checks.append(make_check(f"DATA_BDD_SPLIT_PRESENT_{s1}_{s2}", src_rel, sha, f"both {s1} and {s2} present", False, True, "MISSING"))
+
+    for s_tr in train_derived:
+        for s_ev in eval_splits:
+            if s_tr in raw_prefixes_by_split and s_ev in raw_prefixes_by_split:
+                ov_n = len(raw_prefixes_by_split[s_tr] & raw_prefixes_by_split[s_ev])
+                checks.append(check_close(f"DATA_BDD_RAW_PREFIX_TR_EV_{s_tr}_{s_ev}", src_rel, sha, f"shared raw prefixes({s_tr},{s_ev})", ov_n, 0, tol=0))
+
+    val_day_night_shared = len(raw_prefixes_by_split.get("id_test", set()) & raw_prefixes_by_split.get("venue_night", set()))
 
     return {
         "status": "CHECKED",
         "n_rows": n_rows,
-        "n_cross_split_duplicate_ids": len(dup_cross),
-        "splits_prefix_counts": {k: len(v) for k, v in prefixes_by_split.items()},
-        "pairwise_prefix_overlap": pairwise,
+        "n_cross_split_duplicate_ids": len(dup_cross_ids),
+        "n_cross_split_group_id_overlaps": total_gid_ov,
+        "splits_raw_prefix_counts": {k: len(v) for k, v in raw_prefixes_by_split.items()},
+        "pairwise_raw_prefix_overlap": raw_prefix_pairwise,
+        "pairwise_group_id_overlap": group_id_pairwise,
+        "disclosed_official_val_day_night_shared_raw_prefixes": val_day_night_shared,
         "focus_prefix": focus_prefix,
         "focus_by_split": dict(Counter(h["split"] for h in focus_hits)),
         "focus_hits": focus_hits[:20],
@@ -781,13 +823,88 @@ def run_audit(root_dir: str = ROOT, verified_path: str = VERIFIED_DATA_PATH,
     return report, exit_code
 
 
+def verify_closure_artifacts(manuscript_dir: str = os.path.join(ROOT, "manuscript")) -> tuple[dict, int]:
+    """Verify SHA-256, schema, and key numerical invariants across all 5 desktop closure artifacts locally."""
+    checks = []
+    hashes = {}
+    required_files = [
+        "data/desktop_raw_audit.json",
+        "data/desktop_runtime_profile.json",
+        "data/bdd_suite_c_bootstrap_2000.json",
+        "data/exp5_dua_baseline_results.json",
+        "figures/fig2a_provenance.json",
+        "figures/fig2a_real_panel.png",
+    ]
+    for rel in required_files:
+        p = os.path.join(manuscript_dir, rel)
+        if not os.path.exists(p):
+            checks.append(make_check(f"CLOSURE_EXISTS_{os.path.basename(rel)}", rel, "", "exists", False, True, "MISSING"))
+            continue
+        hashes[rel] = {"bytes": os.path.getsize(p), "sha256": sha256_file(p)}
+        checks.append(make_check(f"CLOSURE_EXISTS_{os.path.basename(rel)}", rel, hashes[rel]["sha256"], "exists & non-empty", os.path.getsize(p) > 0, True, "PASS" if os.path.getsize(p) > 0 else "FAIL"))
+
+    def _load(rel):
+        p = os.path.join(manuscript_dir, rel)
+        return json.load(open(p, "r", encoding="utf-8")) if os.path.exists(p) else None
+
+    aud = _load("data/desktop_raw_audit.json")
+    if aud:
+        sha = hashes["data/desktop_raw_audit.json"]["sha256"]
+        s = aud["summary"]
+        checks.append(check_close("CLOSURE_AUDIT_FAILS", "data/desktop_raw_audit.json", sha, "checks_fail == 0", s["checks_fail"], 0, tol=0))
+        checks.append(check_close("CLOSURE_AUDIT_MISSING", "data/desktop_raw_audit.json", sha, "checks_missing == 0", s["checks_missing"], 0, tol=0))
+        a5 = aud["exp5_reconciliation"]["suites"]["A_yolov8n_cross_arch"]["analysis"]["all_instances"]["phys_only_a025"]
+        checks.append(check_close("CLOSURE_V8N_PHYS_A025_DTGT", "data/desktop_raw_audit.json", sha, "Suite A phys_only_a025 d_tgt", a5["d_tgt"], 2.8234, tol=1e-3))
+
+    rt = _load("data/desktop_runtime_profile.json")
+    if rt:
+        sha = hashes["data/desktop_runtime_profile.json"]["sha256"]
+        st = rt["stages"]
+        checks.append(make_check("CLOSURE_RT_CUDA", "data/desktop_runtime_profile.json", sha, "CUDA GPU profiled", "RTX" in rt.get("device", "") or "NVIDIA" in rt.get("device", ""), True, "PASS" if ("RTX" in rt.get("device", "") or "NVIDIA" in rt.get("device", "")) else "FAIL"))
+        checks.append(make_check("CLOSURE_RT_EARLY_FASTER", "data/desktop_runtime_profile.json", sha, "Stage-1 early exit < Stage-1+2", st["online_path_A_stage1_early_exit"]["wall_s"] < st["online_path_B_stage1_plus_stage2_full"]["total_wall_s"], True, "PASS" if st["online_path_A_stage1_early_exit"]["wall_s"] < st["online_path_B_stage1_plus_stage2_full"]["total_wall_s"] else "FAIL"))
+
+    bs = _load("data/bdd_suite_c_bootstrap_2000.json")
+    if bs:
+        sha = hashes["data/bdd_suite_c_bootstrap_2000.json"]["sha256"]
+        checks.append(check_close("CLOSURE_BDD_BOOT_REPS", "data/bdd_suite_c_bootstrap_2000.json", sha, "n_reps == 2000", bs["n_reps"], 2000, tol=0))
+        checks.append(make_check("CLOSURE_BDD_BOOT_PARITY", "data/bdd_suite_c_bootstrap_2000.json", sha, "max_cocoeval_parity_err <= 1e-12", bs["max_cocoeval_parity_err"] <= 1e-12, True, "PASS" if bs["max_cocoeval_parity_err"] <= 1e-12 else "FAIL"))
+        c50 = bs["suite_c_24_aggregate_source"]["pofa_minus_phys_a050"]
+        checks.append(make_check("CLOSURE_BDD_BOOT_EX0", "data/bdd_suite_c_bootstrap_2000.json", sha, "POFA - phys_a050 excludes 0", bool(c50["excludes_zero"]) and c50["n_sign_reversals"] == 0, True, "PASS" if (c50["excludes_zero"] and c50["n_sign_reversals"] == 0) else "FAIL"))
+
+    dua = _load("data/exp5_dua_baseline_results.json")
+    if dua:
+        sha = hashes["data/exp5_dua_baseline_results.json"]["sha256"]
+        sm = dua["summaries"]
+        checks.append(check_close("CLOSURE_DUA_BLIND_N", "data/exp5_dua_baseline_results.json", sha, "ALL_BLIND_41 n == 41", sm["ALL_BLIND_41"]["n"], 41, tol=0))
+        checks.append(check_close("CLOSURE_DUA_DEV_N", "data/exp5_dua_baseline_results.json", sha, "D_dev21_orig7 n == 21", sm["D_dev21_orig7"]["n"], 21, tol=0))
+        checks.append(check_close("CLOSURE_DUA_BLIND_DTGT", "data/exp5_dua_baseline_results.json", sha, "ALL_BLIND_41 d_tgt", sm["ALL_BLIND_41"]["d_tgt"], 1.7147, tol=1e-3))
+
+    f2 = _load("figures/fig2a_provenance.json")
+    if f2:
+        sha = hashes["figures/fig2a_provenance.json"]["sha256"]
+        ok_iface = f2.get("transform_interface") == "scripts/fg_bg_mask_controls.py:intervene_ctrl"
+        checks.append(make_check("CLOSURE_FIG2A_IFACE", "figures/fig2a_provenance.json", sha, "exact intervene_ctrl interface", ok_iface, True, "PASS" if ok_iface else "FAIL"))
+
+    counts = Counter(c["status"] for c in checks)
+    res = {"hashes": hashes, "checks": checks, "summary": {"pass": counts.get("PASS", 0), "fail": counts.get("FAIL", 0), "missing": counts.get("MISSING", 0)}}
+    code = 0 if (counts.get("FAIL", 0) == 0 and counts.get("MISSING", 0) == 0) else 2
+    return res, code
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Paper-grade VISAGE desktop raw-artifact numerical acceptance verifier (v2).")
+    ap = argparse.ArgumentParser(description="Paper-grade VISAGE desktop raw-artifact numerical acceptance verifier (v3).")
     ap.add_argument("--root", default=ROOT, help="Repository root containing runs/ and deliverables/.")
     ap.add_argument("--verified", default=VERIFIED_DATA_PATH, help="Path to verified_report_data.json.")
     ap.add_argument("--out", default=DEFAULT_OUT_JSON, help="Output JSON report path.")
     ap.add_argument("--strict", action="store_true", help="Exit non-zero if any artifact or check is MISSING or FAIL.")
+    ap.add_argument("--verify-closure", action="store_true", help="Verify all 5 desktop closure artifacts locally under manuscript/.")
     args = ap.parse_args()
+
+    if args.verify_closure:
+        res, code = verify_closure_artifacts(os.path.join(args.root, "manuscript"))
+        s = res["summary"]
+        print(f"Closure artifact verification: PASS={s['pass']}  FAIL={s['fail']}  MISSING={s['missing']}")
+        sys.exit(code)
 
     report, exit_code = run_audit(root_dir=args.root, verified_path=args.verified, out_path=args.out, strict=args.strict)
     s = report["summary"]

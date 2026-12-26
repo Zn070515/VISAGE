@@ -296,7 +296,12 @@ def main():
         _ = model(x_tcal_pass[:2].to(device))
     _sync_cuda(device)
 
-    # --- 1. Offline source setup (one-time per checkpoint) ---
+    # --- 1. Offline source setup (one-time per checkpoint; count actual image forwards via pre-hook) ---
+    fwd_counter = [0]
+    def _count_hook(_mod, inp):
+        if inp and hasattr(inp[0], "shape"):
+            fwd_counter[0] += int(inp[0].shape[0])
+    hk = model.register_forward_pre_hook(_count_hook)
     _reset_peak_vram(device)
     t0 = time.perf_counter()
     src_stats = exact_stats_multi_layer_single_pass(model, x_ref, device, E5.OBS_LAYERS, batch_size=args.batch_size)
@@ -304,11 +309,14 @@ def main():
     W_fisher = P._fisher_weights(src_stats, E5.OBS_LAYERS, "fisher")
     W_joint = P._stack_layers(W_fisher, E5.OBS_LAYERS)
     A_phys = P._compute_photometric_jacobian(model, x_ref, m_ref, device, E5.OBS_LAYERS, batch_size=args.batch_size)
+    fwd_after_A = fwd_counter[0]
     B_raw_phys, _, _ = P._compute_semantic_confounder_raw(model, x_ref, m_ref, src_ref_rows, gts_ref, classes, device, E5.OBS_LAYERS, batch_size=args.batch_size)
+    fwd_after_B = fwd_counter[0]
     A3_phys = {ln: A_phys[ln][:, E5.AX3] for ln in E5.OBS_LAYERS}
     A3_joint_w = W_joint[:, None] * P._stack_layers(A3_phys, E5.OBS_LAYERS)
     QB_joint, _ = P._orthonormal_basis(W_joint[:, None] * P._stack_layers(B_raw_phys, E5.OBS_LAYERS), energy=0.90, max_rank=8)
     _sync_cuda(device)
+    hk.remove()
     t_offline_s = time.perf_counter() - t0
     vram_offline = _peak_vram_mb(device)
 
@@ -399,7 +407,13 @@ def main():
         "n_fb": args.n_fb,
         "batch_size": args.batch_size,
         "stages": {
-            "offline_setup": {"wall_s": round(t_offline_s, 3), "peak_vram_mb": vram_offline, "forward_passes": 11 * n_ref},
+            "offline_setup": {
+                "wall_s": round(t_offline_s, 3),
+                "peak_vram_mb": vram_offline,
+                "forward_passes_src_and_A": fwd_after_A,
+                "forward_passes_nuisance_B": fwd_after_B - fwd_after_A,
+                "forward_passes_total": fwd_after_B,
+            },
             "online_path_A_stage1_early_exit": {
                 "wall_s": round(t_stage1_early_exit_s, 3),
                 "peak_vram_mb": vram_stage1,

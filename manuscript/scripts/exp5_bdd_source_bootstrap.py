@@ -215,7 +215,21 @@ def main():
             QB_joint, _ = P._orthonormal_basis(W_joint[:, None] * P._stack_layers(B_raw_phys, E5.OBS_LAYERS), energy=0.90, max_rank=8)
 
             deltas_cache = {}
+            import hashlib as _hl
+            ckpt_sha = _hl.sha256(open(ck_path, "rb").read()).hexdigest()
             for tname, aname, out_npz in missing_jobs:
+                prov_json = out_npz + ".prov.json"
+                expected_prov = {
+                    "mtag": mtag, "tname": tname, "aname": aname,
+                    "ckpt_sha256": ckpt_sha, "protocol_seed": args.protocol_seed,
+                    "n_eval_imgs": len(src_eval_imgs),
+                }
+                if os.path.exists(out_npz) and os.path.exists(prov_json):
+                    try:
+                        if json.load(open(prov_json, "r", encoding="utf-8")) == expected_prov:
+                            continue
+                    except Exception:
+                        pass
                 if aname == "keep":
                     P._restore_bn(model, ckpt_bn)
                 else:
@@ -227,6 +241,8 @@ def main():
                     P._apply_state_delta(model, ckpt_bn, deltas_cache[tname][aname])
                 dt = P._predict_dets_compact(model, src_eval_pack, src_id_map, 640, nc, device)
                 np.savez_compressed(out_npz, dets=dt.astype(np.float32))
+                with open(prov_json, "w", encoding="utf-8") as pf:
+                    json.dump(expected_prov, pf, indent=2)
                 P._restore_bn(model, ckpt_bn)
 
             del model

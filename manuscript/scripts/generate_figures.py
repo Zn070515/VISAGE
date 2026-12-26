@@ -560,115 +560,128 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
     d = data["pofa_exp4_exp5"]
     audit_path = os.path.join(ROOT, "manuscript", "data", "desktop_raw_audit.json")
     dua_path = os.path.join(ROOT, "manuscript", "data", "exp5_dua_baseline_results.json")
-    dev_rows = list(d["dev21"])
-    bld_rows = list(d["blind41"])
-    if os.path.exists(audit_path):
-        aud = json.load(open(audit_path, "r", encoding="utf-8"))
-        dev_rows.append({"code": "phys_only_a025", **aud["exp4_reconciliation"]["all_instances"]["phys_only_a025"]})
-        bld_rows.append({"code": "phys_only_a025", **aud["exp5_reconciliation"]["all_blind_41"]["all_instances"]["phys_only_a025"]})
-    if os.path.exists(dua_path):
-        dua = json.load(open(dua_path, "r", encoding="utf-8"))
-        dev_rows.append({"code": "dua_n64", **dua["summaries"]["D_dev21_orig7"]})
-        bld_rows.append({"code": "dua_n64", **dua["summaries"]["ALL_BLIND_41"]})
+    aud = json.load(open(audit_path, "r", encoding="utf-8"))
+    dua = json.load(open(dua_path, "r", encoding="utf-8"))
 
-    fig, axes = plt.subplots(1, 3, figsize=(11.8, 4.15), gridspec_kw={"width_ratios": [1.18, 1.22, 1.15]})
+    dev_rows = list(d["dev21"]) + [
+        {"code": "phys_only_a025", **aud["exp4_reconciliation"]["all_instances"]["phys_only_a025"]},
+        {"code": "dua_n64", **dua["summaries"]["D_dev21_orig7"]},
+    ]
+    bld_rows = list(d["blind41"]) + [
+        {"code": "phys_only_a025", **aud["exp5_reconciliation"]["all_blind_41"]["all_instances"]["phys_only_a025"]},
+        {"code": "dua_n64", **dua["summaries"]["ALL_BLIND_41"]},
+    ]
 
-    def plot_risk_gain(ax, rows, title, n_tot, xlim, ylim, callouts):
+    fig, axes = plt.subplots(1, 3, figsize=(12.2, 4.3), gridspec_kw={"width_ratios": [1.12, 1.15, 1.28]})
+
+    style_map = {
+        "pofa_v1":         (C_GREEN,   "*", 175, "POFA-v1"),
+        "phys_only_a025":  ("#0099CC", "d",  82, "phys_only_a025"),
+        "phys_only_a050":  (C_BLUE,    "D",  68, "phys_only_a050"),
+        "out_only_uncond": (C_PURPLE,  "s",  58, "out_only"),
+        "dua_n64":         ("#AA3377", "p",  92, "DUA-N64"),
+        "n64_a025":        (C_ORANGE,  "o",  62, "n64_a025"),
+        "n64_a050":        ("#B85D00", "^",  64, "n64_a050"),
+        "keep":            (C_DARK,    "o",  50, "keep"),
+    }
+
+    def plot_risk_gain(ax, rows, title, n_tot, xlim, ylim, callouts, offscale_note):
         ax.axhline(0, color=C_GRAY, linestyle="--", linewidth=0.9)
         ax.axvline(0, color=C_GRAY, linestyle="--", linewidth=0.9)
-        style_map = {
-            "pofa_v1": (C_GREEN, "*", 155, "POFA-v1"),
-            "lodo_cv": ("#005A40", "P", 76, "3-Fold LODO"),
-            "phys_only_a025": ("#0099CC", "d", 68, "phys_only_a025"),
-            "phys_only_a050": (C_BLUE, "D", 60, "phys_only_a050"),
-            "out_only_uncond": (C_PURPLE, "s", 54, "out_only"),
-            "dua_n64": ("#AA3377", "p", 78, "DUA (N=64)"),
-            "n64_a025": (C_ORANGE, "o", 54, "n64_a025"),
-            "n64_a050": ("#B85D00", "^", 54, "n64_a050"),
-            "n64_std_seq": ("#8C4A00", "v", 50, "n64_std_seq"),
-            "n64_prbn": (C_SKY, "h", 54, "n64_prbn"),
-            "n64_std_bn": (C_VERM, "X", 70, "n64_std_bn"),
-            "keep": (C_DARK, "o", 44, "keep"),
-        }
         for r in rows:
             c = r["code"]
             if c not in style_map or c not in callouts:
                 continue
             col, mk, sz, short = style_map[c]
+            bold = c in ("pofa_v1", "phys_only_a025", "dua_n64")
             ax.scatter([r["d_src"]], [r["d_tgt"]], color=col, marker=mk, s=sz,
-                       edgecolor=C_DARK, linewidth=0.6, zorder=5 if c in ("pofa_v1", "phys_only_a025", "dua_n64") else 4)
-            lbl = f"{short} ({r['neg']}/{n_tot} neg, {r['viol']}v)"
+                       edgecolor=C_DARK, linewidth=0.65, zorder=5 if bold else 4)
+            lbl = f"{short}\n({r['neg']}/{n_tot} neg, {r['viol']}v)"
             xy_t, ha = callouts[c]
             ax.annotate(lbl, xy=(r["d_src"], r["d_tgt"]), xytext=xy_t, ha=ha, va="center",
-                        fontsize=5.9, color=C_DARK, fontweight="bold" if c in ("pofa_v1", "phys_only_a025", "dua_n64") else "normal",
-                        arrowprops=dict(arrowstyle="-", color="#888888", lw=0.6, shrinkA=1, shrinkB=3))
+                        fontsize=6.4, color=C_DARK, fontweight="bold" if bold else "normal",
+                        linespacing=1.08,
+                        arrowprops=dict(arrowstyle="-", color="#777777", lw=0.65, shrinkA=1, shrinkB=3))
+        ax.text(0.03, 0.03, offscale_note, transform=ax.transAxes, fontsize=5.9, color=C_GRAY,
+                va="bottom", ha="left", bbox=dict(boxstyle="round,pad=0.22", fc="#F8F9FA", ec="#CCCCCC"))
         ax.set_xlim(*xlim); ax.set_ylim(*ylim)
         ax.set_xlabel("Mean source ΔAP50:95 [pp]")
         ax.set_ylabel("Mean target ΔAP50:95 [pp]")
-        ax.set_title(title)
+        ax.set_title(title, fontsize=9.1)
         ax.grid(True, linestyle=":", alpha=0.4)
 
     dev_callouts = {
-        "lodo_cv":         ((-7.1, 1.38), "left"),
-        "pofa_v1":         ((-7.1, 1.22), "left"),
-        "phys_only_a050":  ((-7.1, 1.06), "left"),
-        "out_only_uncond": ((-7.1, 0.90), "left"),
-        "dua_n64":         ((-7.1, 0.74), "left"),
-        "n64_a025":        ((-7.1, 0.58), "left"),
-        "phys_only_a025":  ((-7.1, 0.42), "left"),
-        "n64_a050":        ((-7.1, 0.26), "left"),
-        "n64_std_seq":     ((-7.1, 0.10), "left"),
-        "n64_prbn":        ((-7.1, -0.06), "left"),
-        "n64_std_bn":      ((-5.6, -0.34), "left"),
-        "keep":            ((-2.8, -0.22), "left"),
+        "pofa_v1":         ((-0.92, 1.33), "right"),
+        "phys_only_a050":  ((-1.15, 1.15), "right"),
+        "n64_a050":        ((-1.85, 1.32), "center"),
+        "dua_n64":         ((-1.88, 0.72), "center"),
+        "out_only_uncond": ((-0.92, 0.90), "right"),
+        "n64_a025":        ((-0.92, 0.65), "right"),
+        "phys_only_a025":  ((-0.78, 0.42), "right"),
+        "keep":            ((-0.45, 0.14), "right"),
     }
     blind_callouts = {
-        "dua_n64":         ((-5.4, 1.80), "left"),
-        "n64_a050":        ((-5.4, 1.61), "left"),
-        "n64_std_seq":     ((-5.4, 1.42), "left"),
-        "n64_a025":        ((-5.4, 1.23), "left"),
-        "phys_only_a050":  ((-5.4, 1.04), "left"),
-        "pofa_v1":         ((-5.4, 0.85), "left"),
-        "phys_only_a025":  ((-4.35, 0.68), "left"),
-        "n64_std_bn":      ((-4.35, 0.48), "left"),
-        "n64_prbn":        ((-5.4, 0.24), "left"),
-        "out_only_uncond": ((-5.4, 0.04), "left"),
-        "keep":            ((-2.4, -0.20), "left"),
+        "dua_n64":         ((-1.25, 1.76), "left"),
+        "n64_a050":        ((-1.65, 1.36), "right"),
+        "n64_a025":        ((-1.00, 1.13), "right"),
+        "phys_only_a050":  ((-1.32, 0.88), "right"),
+        "pofa_v1":         ((-1.18, 0.60), "right"),
+        "phys_only_a025":  ((-1.18, 0.34), "right"),
+        "out_only_uncond": ((-1.65, 0.16), "center"),
+        "keep":            ((-0.26, 0.16), "right"),
     }
-    plot_risk_gain(axes[0], dev_rows, "(a) Development Set (n=21)\nLODO, Pareto Frontier & N=64 / DUA", 21, (-7.4, 0.55), (-0.50, 1.50), dev_callouts)
-    plot_risk_gain(axes[1], bld_rows, "(b) Frozen Extension (n=41, Correlated)\n14 Active / 24 Stage-1 / 3 Stage-2 Keep", 41, (-5.6, 0.50), (-0.34, 1.92), blind_callouts)
+    plot_risk_gain(
+        axes[0], dev_rows,
+        "(a) Development Set (n=21)\nPrimary Risk–Gain Comparison", 21,
+        (-2.35, 0.22), (-0.18, 1.50), dev_callouts,
+        "Off-scale (Table 4): n64_std_bn (−6.52/−0.31, 16 neg, 18v);\nn64_std_seq, n64_prbn, 3-fold LODO in Table 4."
+    )
+    plot_risk_gain(
+        axes[1], bld_rows,
+        "(b) Frozen Extension (n=41, Correlated)\n14 Active / 24 Stage-1 / 3 Stage-2 Keep", 41,
+        (-2.25, 0.22), (-0.30, 1.94), blind_callouts,
+        "Off-scale (Table 4): n64_std_bn (−4.80/+0.58, 19 neg, 39v);\nn64_std_seq, n64_prbn, proxy baselines in Table 4."
+    )
 
-    # Panel C: Per-suite breakdown on blind 41 (Target & Source deltas for POFA vs phys_only vs n64_a025)
+    # Panel C: Per-suite extension breakdown INCLUDING phys_only_a025 & DUA-N64
     ax = axes[2]
     suites = [
-        ("Suite A: YOLOv8n\n(n=5, 5/5 act)", "suite_A_v8n_5"),
-        ("Suite B: TiROD\n(n=12, 0/12 act)", "suite_B_tirod_12"),
-        ("Suite C: BDD100K\n(n=24, 9/24 act)", "suite_C_bdd_24"),
+        ("Suite A: YOLOv8n\n(n=5, 5/5 act)", "A_yolov8n_cross_arch"),
+        ("Suite B: TiROD\n(n=12, 0/12 act)", "B_tirod_unseen_weather"),
+        ("Suite C: BDD100K\n(n=24, 9/24 act)", "C_bdd100k_unseen_regimes"),
     ]
-    x = np.arange(len(suites)); w = 0.24
+    x = np.arange(len(suites)); w = 0.19
     ax.axhline(0, color=C_GRAY, linestyle="--", linewidth=0.9)
-    for idx, (pol, col, lbl) in enumerate([("pofa_v1", C_GREEN, "POFA-v1"), ("phys_only_a050", C_BLUE, "phys_only_a050"), ("n64_a025", C_ORANGE, "n64_a025")]):
-        tvals = []
-        svals = []
+    series = [
+        ("phys_only_a025", "#0099CC", "phys_only_a025"),
+        ("pofa_v1",        C_GREEN,   "POFA-v1"),
+        ("phys_only_a050", C_BLUE,    "phys_only_a050"),
+        ("dua_n64",        "#AA3377", "DUA-N64"),
+    ]
+    for idx, (pol, col, lbl) in enumerate(series):
+        tvals, svals = [], []
         for _, sk in suites:
-            sd = d["blind_suites"][sk]
-            if pol in sd:
-                tvals.append(sd[pol]["d_tgt"]); svals.append(sd[pol]["d_src"])
+            if pol == "dua_n64":
+                r = dua["summaries"][sk]
             else:
-                tvals.append(0.0); svals.append(0.0)
-        off = (idx - 1) * w
-        ax.bar(x + off, tvals, w, color=col, label=f"{lbl} (Δtgt)")
-        ax.bar(x + off, svals, w, color=col, alpha=0.42, hatch="//", edgecolor=C_DARK, linewidth=0.4)
-    ax.annotate("BDD src: −0.122 vs −0.487\n95% CI [+0.334,+0.404]", xy=(2 - w, -0.12), xytext=(1.02, -1.38),
-                arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=1.0), fontsize=6.4, fontweight="bold", color="#00664B")
-    ax.annotate("TiROD opportunity\ncost vs. a025 (+1.18)", xy=(1 + w, 1.18), xytext=(0.68, 2.35),
-                arrowprops=dict(arrowstyle="->", color="#8C5B00", lw=1.0), fontsize=6.5, color="#8C5B00")
+                r = aud["exp5_reconciliation"]["suites"][sk]["analysis"]["all_instances"][pol]
+            tvals.append(r["d_tgt"]); svals.append(r["d_src"])
+        off = (idx - 1.5) * w
+        ax.bar(x + off, tvals, w, color=col, label=lbl)
+        ax.bar(x + off, svals, w, color=col, alpha=0.40, hatch="//", edgecolor=C_DARK, linewidth=0.4)
+
+    ax.annotate("Stage-2 Δ vs a025:\n+0.95 pp (all net gain)", xy=(0 - 0.5 * w, 3.78), xytext=(0.42, 5.20),
+                arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=0.95), fontsize=6.3, fontweight="bold", color="#00664B")
+    ax.annotate("DUA +1.82 / −1.35\n(7v); gated 0/12", xy=(1 + 1.5 * w, 1.85), xytext=(0.68, 3.10),
+                arrowprops=dict(arrowstyle="->", color="#AA3377", lw=0.95), fontsize=6.2, color="#7A1C54")
+    ax.annotate("BDD: vs a025 −0.04 tgt\nvs a050 +0.36 src\nCI [+0.33,+0.40]", xy=(2 - 0.5 * w, -0.14), xytext=(0.95, -2.55),
+                arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=0.95), fontsize=6.2, fontweight="bold", color="#00664B")
     ax.set_xticks(x); ax.set_xticklabels([s[0] for s in suites], fontsize=6.9)
-    ax.set_ylim(-1.75, 4.6)
+    ax.set_ylim(-3.35, 5.95)
     ax.set_ylabel("Mean ΔAP50:95 [pp] (solid=Tgt, hatched=Src)")
-    ax.set_title("(c) Extension Per-Suite Breakdown\n(Risk vs. Coverage Trade-Off)")
+    ax.set_title("(c) Per-Suite Breakdown: phys_only_a025,\nPOFA-v1, phys_only_a050 & DUA-N64", fontsize=9.1)
     ax.grid(axis="y", linestyle=":", alpha=0.4)
-    ax.legend(loc="upper right", fontsize=6.5, frameon=True)
+    ax.legend(loc="upper right", fontsize=6.4, frameon=True, framealpha=0.92)
 
     fig.tight_layout()
     save_fig(fig, "fig8_pofa_evaluation", manifest)

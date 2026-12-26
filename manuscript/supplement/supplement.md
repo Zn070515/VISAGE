@@ -154,13 +154,14 @@ $^\dagger$ denotes 95% paired group-bootstrap CI excludes zero.
 
 Exact fast COCOeval parity error vs. `pycocotools.COCOeval`: `<= 2.22e-16` across all 378 evaluated model-view pairs. $^\dagger$ denotes 95% paired group-bootstrap CI excludes zero (valid for $N=32$ development contrasts only, not extrapolated to $N=64$ extension aggregates).
 
-### S4.4 Verified Desktop Raw Audit (`144/144 PASS`), Stage-1/2 Split, Conditional Pareto Frontier, and Safe-Oracle Regret
+### S4.4 Verified Desktop Raw Audit (Scope-Distinguished), Stage-1/2 Split, Conditional Pareto Frontier, and Safe-Oracle Regret
 
-Strict automated reconciliation (`audit_desktop_raw.py --strict` -> `desktop_raw_audit.json`) audited all 21/21 raw artifacts (`PASS=144, FAIL=0, MISSING=0`), resolving AntMoving's 174 archive exclusions (`172 quarantined_cross_domain_weak_edge` + `2 excluded_invalid`, 0 duplicate/cross-split IDs) and confirming BDD100K clip prefix `fe189115` occurs exclusively in `id_test` (`4` frames, 0 overlap with `train`/`val`/`calib_day`/`calib_night`).
+Automated raw-artifact reconciliation (`audit_desktop_raw.py --strict` -> `desktop_raw_audit.json`) audited 21/21 prior repository artifacts (`PASS=144, FAIL=0, MISSING=0`, covering Exp 4/5 reconciliation and split integrity), complemented by local closure verification (`audit_desktop_raw.py --verify-closure`: `PASS=18, FAIL=0, MISSING=0`) covering SHA-256 and numerical invariants of the newly added DUA-N64, BDD bootstrap, RTX 4090 runtime, and Fig. 2(a) artifacts. Data-split reconciliation resolves AntMoving's 174 archive exclusions (`172 quarantined_cross_domain_weak_edge` + `2 excluded_invalid`, 0 duplicate/cross-split IDs) and, combined with `prepare_bdd100k.py`'s full 70k/10k official split audit (1 shared prefix `fe189115`), confirms `fe189115` appears exclusively in `id_test` (`4` frames, 0 overlap with `train`/`val`/`calib_day`/`calib_night`) while official `id_test` and `venue_night` share `209` raw 8-hex prefixes (disclosed benchmark correlation, zero training leakage).
 
 - **Exact Stage-1 vs. Stage-2 abstention split:** Dev 21 = `9` active (`42.9%`), `12` Stage-1 early exits (`57.1%`), `0` Stage-2 abstentions. Blind 41 = `14` active (`34.1%`), `24` Stage-1 early exits (`58.5%`), `3` Stage-2 feedback abstentions (`7.3%`, all on BDD100K `synth_dark055_blur_noise`).
-- **Stage-1 physics-gate confusion vs. offline Safe-Oracle positive indicator $Y_i$:** `100%` precision (`26/26` across all 62 instances: `9/9` dev, `17/17` blind, `0` false passes); conservative recall (`9/16` dev, `17/35` blind; rejecting `5/5` dev and `6/6` blind true negatives).
-- **Safe-Oracle taxonomy & safe-subset regret:** Dev 21 (`n=20` safe, `1` unsafe `antmoving_s44`): `8` captured, `7` missed, `5` correct abstentions, `1` unsafe, `0` unproductive; mean safe-subset regret `0.4853 pp` (`max 5.157 pp`). Blind 41 (`n=39` safe, `2` unsafe YOLOv8n `s43`/`s46`): `12` captured, `21` missed, `6` correct abstentions, `2` unsafe, `0` unproductive; mean safe-subset regret `0.7954 pp` (`max 5.251 pp`).
+- **Stage-1 physics-gate confusion vs. offline Safe-Oracle positive indicator $Y_i$ (base prevalence `51/62`):** `100%` precision (`26/26`: `9/9` dev, `17/17` blind, `0` false passes—meaning at least one safe positive candidate exists in $\mathcal{A}_5$, not that the chosen action is guaranteed safe), `100%` specificity (`11/11` true negatives rejected), and conservative recall (`51.0%` overall `26/51`; `48.6%` blind `17/35`).
+- **Safe-Oracle taxonomy, missed opportunities (`21/27 = 77.8%` of Blind-41 abstentions), & per-suite safe-subset regret:** Dev 21 (`n=20` safe, `1` unsafe `antmoving_s44`): `8` captured, `7` missed, `5` correct abstentions, `1` unsafe, `0` unproductive; mean safe-subset regret `0.4853 pp` (`max 5.157 pp`). Blind 41 (`n=39` safe, `2` unsafe YOLOv8n `s43`/`s46`): `12` captured, `21` missed (`18` Stage-1 + `3` Stage-2), `6` correct abstentions, `2` unsafe, `0` unproductive; mean safe-subset regret `0.7954 pp` (`max 5.251 pp`). Per-suite Blind-41 breakdown: **TiROD** (`11` missed, `1` correct, regret `1.842 pp`), **BDD100K** (`9` captured, `10` missed, `5` correct, regret `0.300 pp`), **AntMoving YOLOv8n** (`3` captured, `0` missed, `2` unsafe, safe regret `0.572 pp`).
+- **Stage-2 incremental target AP over post-hoc `phys_only_a025` (Blind 41):** Net `+0.095 pp` mean (`+3.887 pp`-sum) originates **100% from private AntMoving YOLOv8n** (`+3.774` vs. `+2.823 pp` = `+0.951 pp` mean / `+4.753 pp`-sum over 5 instances), vs. `0.000 pp` on TiROD (`12` inst.) and `-0.036 pp` (`+0.276` vs. `+0.312 pp` = `-0.866 pp`-sum) on public BDD100K (`24` inst.).
 
 | Conditional Stage-1 Passed Subset | Dev ($n=9$): `ΔTgt / ΔSrc / wc` | Dev Neg / Viol | Blind ($n=17$): `ΔTgt / ΔSrc / wc` | Blind Neg / Viol |
 |---|---:|---:|---:|---:|
@@ -188,16 +189,16 @@ Conditional on the 6 fixed checkpoints and frozen action choices (`exp5_bdd_sour
 
 All four real rainy regimes (`day_rainy`, `night_rainy` for `none` and `bright`) exit at Stage 1 (`0.0000 pp` diff across all three Stage-1 gated rules).
 
-### S4.6 Measured RTX 4090 Runtime/VRAM Profile and Fair-Protocol DUA ($N=64$) Suite Breakdown
+### S4.6 Measured RTX 4090 Runtime/VRAM Profile and Fixed-Budget `DUA-N64` Suite Breakdown
 
-**CUDA runtime & per-stage peak VRAM (`BDD100K R=640`, `pre640_none_s42`, batch 32, NVIDIA RTX 4090):**
-- Offline setup ($N_{\mathrm{ref}}=192$, 2,112 fwd): **`10.221 s`**, peak VRAM **`1,380.1 MB`**.
+**CUDA runtime & per-stage peak VRAM (single representative BDD100K $R=640$ checkpoint `pre640_none_s42`, batch 32, cached tensors, NVIDIA RTX 4090; not a 41-instance measured average):**
+- Offline setup ($N_{\mathrm{ref}}=192$; covers $11\times 192=2{,}112$ forwards for source stats & 5-axis Jacobian $A$ plus additional subgroup forwards for nuisance basis $B$): **`10.221 s`**, peak VRAM **`1,380.1 MB`**.
 - Online Path A — Stage-1 early exit (`calib_night`, 32 fwd): **`0.031 s` (31 ms)**, **`1,368.3 MB`** (2x faster than fixed $N=64$).
-- Online Path B — Stage-1 pass + full Stage-2 (`synth_dark035_warm` -> `a025`, 384 fwd): **`1.371 s`** (`0.041 s` Stage-1 + `0.032 s` cand/`std_seq` + `1.299 s` Stage-2 feedback/select), **`1,368.3 MB`**.
+- Online Path B — Stage-1 pass + full Stage-2 (`synth_dark035_warm` -> `a025`, 384 fwd): **`1.371 s`** (`0.041 s` Stage-1 + `0.032 s` cand/`std_seq` + `1.299 s` Stage-2 feedback/select), **`1,368.3 MB`**. (Applying Blind-41's 24/41 early-exit rate gives an illustrative BDD100K rate-weighted estimate of $\approx 0.59\text{ s}$/instance.)
 - Online Path C — Fixed $N=64$ `a025` (64 fwd): **`0.063 s` (63 ms)**, **`1,373.4 MB`**.
-- Post-adaptation single-frame inference (active `a025` buffers, 100 reps): **`4.211 ms`** raw forward / **`4.623 ms`** forward+NMS (~216 FPS), **`48.4 MB`** peak VRAM.
+- Post-adaptation single-frame inference (active `a025` buffers, 100 reps; no additional architectural ops/parameters vs. `keep`, though paired `keep` timing was not separately repeated): **`4.211 ms`** raw forward / **`4.623 ms`** forward+NMS, **`48.4 MB`** peak VRAM.
 
-**External BN-only baseline — Fair-protocol DUA (Mirza et al., CVPR 2022) ($N=64$, `mom_init=0.1`, `decay=0.94`, `min_mom=0.005`, bs$=4$, all BN layers):**
+**External BN-only baseline — `DUA-N64` (DUA, Mirza et al., CVPR 2022, adapted to VISAGE's fixed-budget one-shot protocol: 64 raw target images in 16 mini-batches of 4, no per-sample TTA aug., $m_t = 0.1\cdot 0.94^{t-1}+0.005$, all BN layers):**
 
 | Suite (`n`) | DUA `ΔTgt / ΔSrc / wc` (pp) | Min T / Min S (pp) | Neg / Viol | Mean Adapt Time (RTX 4090) |
 |---|---:|---:|---:|---:|

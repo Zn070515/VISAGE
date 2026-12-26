@@ -187,7 +187,36 @@ def test_strict_audit_adversarial_counterexample_fails():
         assert by_id.get("C32_blind41_n64_a025_presence") == "MISSING"
         assert by_id.get("DATA_ANTM_MANIFEST_DUPLICATES") == "FAIL"
         assert by_id.get("DATA_ANTM_CROSS_SPLIT_IDS") == "FAIL"
-        assert by_id.get("DATA_BDD_DISJOINT_train_val") == "FAIL"
+        assert by_id.get("DATA_BDD_RAW_PREFIX_DISJOINT_train_val") == "FAIL"
+
+
+def test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug():
+    """Exact Round-5 P0 regression test: namespaced group_id ('train/abcd1234' vs 'val/daytime/abcd1234')
+    MUST NOT mask shared underlying 8-hex clip prefix; official val day/night shared prefix MUST be counted."""
+    with tempfile.TemporaryDirectory() as tmp:
+        sp_csv = os.path.join(tmp, "bdd100k_split.csv")
+        with open(sp_csv, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["image_id", "split", "group_id", "prefix"])
+            w.writerow(["bdd_train_abcd1234-0001", "train", "train/abcd1234", "abcd1234"])
+            w.writerow(["bdd_val_abcd1234-0002", "id_test", "val/daytime/abcd1234", "abcd1234"])
+            w.writerow(["bdd_train_v0000001-0001", "val", "train/v0000001", "v0000001"])
+            w.writerow(["bdd_train_cday0001-0001", "calib_day", "train/cday0001", "cday0001"])
+            w.writerow(["bdd_train_cnig0001-0001", "calib_night", "train/cnig0001", "cnig0001"])
+            w.writerow(["bdd_val_efgh5678-0001", "id_test", "val/daytime/efgh5678", "efgh5678"])
+            w.writerow(["bdd_val_efgh5678-0002", "venue_night", "val/night/efgh5678", "efgh5678"])
+        res, checks = ADR.audit_bdd_all_splits_overlap(sp_csv)
+        by_id = {c["claim_id"]: c["status"] for c in checks}
+        assert by_id["DATA_BDD_RAW_PREFIX_TR_EV_train_id_test"] == "FAIL", "Failed to catch train/id_test raw prefix leak!"
+        assert res["pairwise_raw_prefix_overlap"]["id_test__vs__train"]["n_shared_raw_prefixes"] == 1
+        assert res["pairwise_raw_prefix_overlap"]["id_test__vs__venue_night"]["n_shared_raw_prefixes"] == 1
+        assert res["disclosed_official_val_day_night_shared_raw_prefixes"] == 1
+
+
+def test_closure_artifacts_local_verification():
+    res, code = ADR.verify_closure_artifacts(os.path.join(ROOT, "manuscript"))
+    assert code == 0, f"Local closure verification failed: {res['summary']}"
+    assert res["summary"]["fail"] == 0 and res["summary"]["missing"] == 0
 
 
 def test_dua_adaptation_freezes_weights_and_decays_momentum():
@@ -245,6 +274,8 @@ if __name__ == "__main__":
     test_fig2a_strict_counterfactual_modifies_pixels()
     test_safe_oracle_and_simple_proxy_baselines()
     test_strict_audit_adversarial_counterexample_fails()
+    test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug()
+    test_closure_artifacts_local_verification()
     test_dua_adaptation_freezes_weights_and_decays_momentum()
     test_desktop_script_imports_and_bootstrap_ci_math()
-    print("ALL ROUND-4 ADVERSARIAL, DUA, BOOTSTRAP & IMPORT UNIT TESTS PASSED")
+    print("ALL ROUND-5 ADVERSARIAL, BDD-PREFIX, CLOSURE, DUA, BOOTSTRAP & IMPORT UNIT TESTS PASSED")

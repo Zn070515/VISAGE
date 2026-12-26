@@ -2,6 +2,6 @@
 
 * Pre-NMS diagnostics separate detector localization collapse and score suppression.
 * Early BN drift mixes photometry and scene nuisances (14-25 deg principal angles).
-* Four structured BN and logit operators fail to beat uniform scalar BN shrinkage.
+* Four structured BN/logit operators fail to consistently beat scalar baselines.
 * POFA-v1 couples physical gating and output feedback with explicit keep abstention.
-* Frozen POFA-v1 observes 0/62 target regressions and cuts BDD100K source loss 75%.
+* Photometric gating sees 0/62 target regressions; POFA cuts BDD source loss 75%.

@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Build the clean, standalone Elsevier Image and Vision Computing (IVC) submission
+package under `submission_ivc/` strictly from the frozen `manuscript/` artifacts.
+"""
+from __future__ import annotations
+import os
+import re
+import shutil
+import zipfile
+from docx import Document
+from docx.shared import Pt, Inches
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MS_DIR = os.path.join(ROOT, "manuscript")
+OUT_DIR = os.path.join(ROOT, "submission_ivc")
+
+FIGURE_MAP = [
+    ("Figure_1.pdf", "fig1_overview.pdf"),
+    ("Figure_2.pdf", "fig2_color_counterfactuals.pdf"),
+    ("Figure_3.pdf", "fig3_prenms.pdf"),
+    ("Figure_4.pdf", "fig4_bn_cross_domain.pdf"),
+    ("Figure_5.pdf", "fig5_geometry_concept.pdf"),
+    ("Figure_6.pdf", "fig5_geometry_oblique.pdf"),
+    ("Figure_7.pdf", "fig6_falsification.pdf"),
+    ("Figure_8.pdf", "fig7_pofa_pipeline.pdf"),
+    ("Figure_9.pdf", "fig8_pofa_evaluation.pdf"),
+]
+
+TITLE = "When Should a Frozen Object Detector Adapt? Photometric Consistency and Constrained Output Feedback under Domain Shift"
+
+
+def _set_doc_defaults(doc: Document):
+    style = doc.styles["Normal"]
+    style.font.name = "Times New Roman"
+    style.font.size = Pt(11)
+    for sec in doc.sections:
+        sec.top_margin = Inches(1.0)
+        sec.bottom_margin = Inches(1.0)
+        sec.left_margin = Inches(1.0)
+        sec.right_margin = Inches(1.0)
+
+
+def build_highlights_docx(md_path: str, out_path: str) -> list[str]:
+    bullets = []
+    for ln in open(md_path, "r", encoding="utf-8"):
+        m = re.match(r"^\*\s+(.+)$", ln.strip())
+        if m:
+            txt = m.group(1).strip()
+            assert len(txt) <= 85, f"Highlight exceeds 85 chars ({len(txt)}): {txt}"
+            bullets.append(txt)
+    assert 3 <= len(bullets) <= 5, f"IVC requires 3-5 highlights, got {len(bullets)}"
+
+    doc = Document()
+    _set_doc_defaults(doc)
+    h = doc.add_heading("Highlights", level=1)
+    h.runs[0].font.name = "Times New Roman"
+    for b in bullets:
+        p = doc.add_paragraph(b, style="List Bullet")
+        p.paragraph_format.space_after = Pt(4)
+    doc.save(out_path)
+    return bullets
+
+
+def build_cover_letter_docx(out_path: str):
+    doc = Document()
+    _set_doc_defaults(doc)
+
+    p = doc.add_paragraph("December 26, 2026")
+    p.paragraph_format.space_after = Pt(10)
+
+    p = doc.add_paragraph("Dear Editors of Image and Vision Computing,")
+    p.paragraph_format.space_after = Pt(8)
+
+    paragraphs = [
+        f'I submit my original research manuscript titled "{TITLE}" for consideration for publication as a Research Article in Image and Vision Computing.',
+        "Test-time Batch Normalization (BN) recalibration is widely used to adapt deployed vision models without backpropagation, yet unconditional BN updates frequently induce negative transfer or source-domain degradation in frozen object detectors. Rather than proposing another always-on update operator, this manuscript investigates the white-box mechanisms governing frozen object detectors across three benchmarks (AntMoving, TiROD, and BDD100K Day-to-Night) and demonstrates that environmental shift identifiability, normalization-statistic repairability, and downstream detection utility are empirically distinct.",
+        "Specifically, the study makes three contributions: (1) cross-benchmark failure anatomy linking spatial chromatic shortcuts and pre-NMS localization/score decoupling directly to early-BN modulation—revealing that early-BN recalibration rescues AntMoving targets (+12.36 pp) at severe source cost (-38.25 pp), induces consistent negative transfer on TiROD (-5.80 pp), and raises raw pre-NMS scores on BDD100K night scenes while still lowering post-NMS Average Precision (-0.37 pp); (2) local diagonal-Gaussian Fisher geometry quantifying narrow principal angles (14.1–25.5 degrees) between photometric drift and luminance-matched scene nuisances, alongside a unified falsification showing that four structured BN and logit operators fail to consistently outperform their respective strong scalar or global baselines; and (3) POFA-v1, a frozen, source-assisted, gradient-free, one-shot selector pairing photometric consistency gating with unlabeled output-feedback constraints over five BN actions (including abstention).",
+        "Across 62 correlated model-target evaluations (21 development and 41 frozen extension across YOLO11n and YOLOv8n), photometric gating—shared by conservative PhysGate-0.25 and POFA-v1—observes no target-domain AP regressions. POFA-v1 attains +0.622 pp mean extension target AP (34.1% active rate, 2/41 safety-threshold violations), reduces BDD100K source loss by 74.9% relative to PhysGate-0.50 (+0.3643 pp, 95% paired group-bootstrap CI [+0.3344, +0.4038]), and transparently quantifies measured RTX 4090 deployment latency (Table 4) and Safe-Oracle abstention opportunity cost (21/27 missed safe opportunities) against Fixed-0.25 and fixed-budget DUA-N64.",
+        "Given Image and Vision Computing's strong coverage of visual domain shift, detector diagnostics, and test-time object detection adaptation (including Zhang et al., IVC 2025), I believe this manuscript aligns closely with the journal's scope and readership. This manuscript is original, has not been published previously, and is not under consideration by any other journal. I declare no competing financial or personal interests, confirm that this research received no specific grant from funding agencies, and have transparently disclosed the use of generative AI tools in accordance with Elsevier policy.",
+    ]
+    for body in paragraphs:
+        p = doc.add_paragraph(body)
+        p.paragraph_format.space_after = Pt(8)
+
+    sig = doc.add_paragraph(
+        "Sincerely,\n\n"
+        "Xin Xu (Corresponding Author)\n"
+        "College of Information Engineering\n"
+        "Zhejiang University of Technology\n"
+        "Hangzhou, China\n"
+        "Email: 302025510036@zjut.edu.cn"
+    )
+    sig.paragraph_format.space_before = Pt(6)
+    doc.save(out_path)
+
+
+def build_declaration_of_interest_docx(out_path: str):
+    doc = Document()
+    _set_doc_defaults(doc)
+    h = doc.add_heading("Declaration of Competing Interest", level=1)
+    h.runs[0].font.name = "Times New Roman"
+
+    p1 = doc.add_paragraph(f"Manuscript Title: {TITLE}")
+    p1.paragraph_format.space_after = Pt(6)
+    p2 = doc.add_paragraph("Author: Xin Xu (College of Information Engineering, Zhejiang University of Technology, Hangzhou, China; 302025510036@zjut.edu.cn)")
+    p2.paragraph_format.space_after = Pt(10)
+
+    p3 = doc.add_paragraph(
+        "The author declares that he has no known competing financial interests or personal relationships "
+        "that could have appeared to influence the work reported in this paper."
+    )
+    p3.paragraph_format.space_after = Pt(10)
+
+    p4 = doc.add_paragraph(
+        "Note for Editorial Manager upload: If the Elsevier submission portal provides its built-in "
+        "Declaration of Interest tool during submission, generate and confirm the official declaration "
+        "directly through the portal using the same no-competing-interests statement above."
+    )
+    p4.runs[0].italic = True
+    doc.save(out_path)
+
+
+def build_latex_source_zip(out_zip: str):
+    main_tex = os.path.join(MS_DIR, "main.tex")
+    tex_txt = open(main_tex, "r", encoding="utf-8").read()
+
+    # Collect exact referenced tables and figures from main.tex so zip is 100% self-contained
+    req_tables = re.findall(r"\\input\{(tables/[^}]+)\}", tex_txt)
+    req_figs = re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{(figures/[^}]+)\}", tex_txt)
+
+    files_to_zip = ["main.tex", "references.bib"] + sorted(set(req_tables)) + sorted(set(req_figs))
+    with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for rel in files_to_zip:
+            src = os.path.join(MS_DIR, rel.replace("/", os.sep))
+            assert os.path.exists(src), f"Missing source file referenced by main.tex: {src}"
+            zf.write(src, arcname=rel)
+    return files_to_zip
+
+
+def build_alt_texts_txt(md_path: str, out_path: str):
+    lines = []
+    for ln in open(md_path, "r", encoding="utf-8"):
+        m = re.match(r"^-\s+\*\*(.+?):\*\*\s+(.+)$", ln.strip())
+        if m:
+            lbl, desc = m.group(1).strip(), m.group(2).strip()
+            assert len(desc) <= 200, f"Alt text exceeds 200 chars ({len(desc)}): {lbl}"
+            lines.append(f"{lbl} ({len(desc)} chars):\n{desc}\n")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+
+def build_upload_checklist(out_path: str, bullets: list[str], zip_files: list[str]):
+    content = f"""# Elsevier *Image and Vision Computing* (IVC) Upload Checklist
+
+**Portal:** https://submit.elsevier.com/IMAVIS  
+**Article Type:** Research Article (Full Length Article)  
+**Publishing Model:** **Subscription ($0 APC)** — do NOT select Open Access ($2,470 APC)  
+**Author / Corresponding:** Xin Xu · `302025510036@zjut.edu.cn` · College of Information Engineering, Zhejiang University of Technology, Hangzhou, China
+
+## Files Ready in `submission_ivc/`
+
+1. `main.pdf` — Compiled 18-page manuscript PDF (9 figures, 5 tables, formal Algorithm 1, Funding + AI disclosure).
+2. `manuscript_source.zip` — Self-contained LaTeX source bundle ({len(zip_files)} files: `main.tex`, `references.bib`, 5 tables, 9 vector PDF figures).
+3. `supplement.pdf` — 7-page Supplementary Material (`S0–S4`).
+4. `cover_letter.docx` — Formal Cover Letter synced with the frozen manuscript.
+5. `highlights.docx` — 5 mandatory IVC Highlights (every bullet strictly <= 85 chars: {", ".join(str(len(b)) for b in bullets)} chars).
+6. `graphical_abstract.pdf` (and `graphical_abstract.png`) — Mandatory landscape Graphical Abstract (`2655 x 1062 px @ 300 DPI`).
+7. `figures/Figure_1.pdf` through `figures/Figure_9.pdf` — Standalone high-resolution vector figures in exact manuscript numbering order.
+8. `figure_alt_texts.txt` — Copy-paste accessibility alt texts (<= 200 chars each) for Graphical Abstract and Figures 1–9.
+9. `declaration_of_interest_template.docx` — Pre-filled Declaration of Interest (or confirm directly via Elsevier's online Declaration Tool).
+"""
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
+def main():
+    if os.path.exists(OUT_DIR):
+        shutil.rmtree(OUT_DIR)
+    fig_out = os.path.join(OUT_DIR, "figures")
+    os.makedirs(fig_out, exist_ok=True)
+
+    # 1. Copy compiled PDFs & Graphical Abstract
+    shutil.copy2(os.path.join(MS_DIR, "main.pdf"), os.path.join(OUT_DIR, "main.pdf"))
+    shutil.copy2(os.path.join(MS_DIR, "supplement", "supplement.pdf"), os.path.join(OUT_DIR, "supplement.pdf"))
+    shutil.copy2(os.path.join(MS_DIR, "figures", "graphical_abstract.pdf"), os.path.join(OUT_DIR, "graphical_abstract.pdf"))
+    shutil.copy2(os.path.join(MS_DIR, "figures", "graphical_abstract.png"), os.path.join(OUT_DIR, "graphical_abstract.png"))
+
+    # 2. Copy cleanly numbered standalone figures Figure_1.pdf .. Figure_9.pdf
+    for dst_name, src_name in FIGURE_MAP:
+        shutil.copy2(os.path.join(MS_DIR, "figures", src_name), os.path.join(fig_out, dst_name))
+
+    # 3. Generate Word deliverables, LaTeX source zip, alt texts, and checklist
+    bullets = build_highlights_docx(os.path.join(MS_DIR, "highlights.md"), os.path.join(OUT_DIR, "highlights.docx"))
+    build_cover_letter_docx(os.path.join(OUT_DIR, "cover_letter.docx"))
+    build_declaration_of_interest_docx(os.path.join(OUT_DIR, "declaration_of_interest_template.docx"))
+    zip_files = build_latex_source_zip(os.path.join(OUT_DIR, "manuscript_source.zip"))
+    build_alt_texts_txt(os.path.join(MS_DIR, "figure_alt_texts.md"), os.path.join(OUT_DIR, "figure_alt_texts.txt"))
+    build_upload_checklist(os.path.join(OUT_DIR, "README_UPLOAD_CHECKLIST.md"), bullets, zip_files)
+
+    print(f"Built standalone IVC submission package -> {OUT_DIR}")
+    print(f"  Highlights ({len(bullets)} bullets, char lengths): {[len(b) for b in bullets]}")
+    print(f"  LaTeX source zip: {len(zip_files)} files")
+    print(f"  Standalone figures: {len(FIGURE_MAP)} PDFs (Figure_1.pdf .. Figure_9.pdf)")
+
+
+if __name__ == "__main__":
+    main()

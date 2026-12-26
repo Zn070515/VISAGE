@@ -6,12 +6,13 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{xcolor}
 \usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 
 \title{\textbf{Supplementary Material: When Should a Frozen Object Detector Adapt?\\Photometric Consistency and Constrained Output Feedback under Domain Shift}}
 \author{Xin Xu --- College of Information Engineering, Zhejiang University of Technology}
-\date{\small Companion to \textit{Image and Vision Computing} Submission --- Commit Lock \texttt{1c0690b} (2026-12-26)}
+\date{\small Companion to \textit{Image and Vision Computing} Submission --- Experimental Freeze \texttt{1c0690b}}
 
 \begin{document}
 \sloppy
@@ -37,7 +38,7 @@ All five AntMoving conditions emit an identical $3\times 160\times 160$ \texttt{
 
 \subsection*{S1.2 Full Multi-Seed AntMoving Grid (20 \& 40 Epochs: 10 Seeds \texttt{42-51}; 80 Epochs: 5 Seeds \texttt{42-46})}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllllll@{}}
@@ -109,7 +110,7 @@ All models use explicit-tensor YOLO11n (or YOLOv8n) via \texttt{scripts/train\_p
 
 \subsection*{S3.1 Gate 0 Scale-Invariant Metric \& Regularization Audit ($N=32$ Held-Out Source Recovery, Mean $L_2$ Error)}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lllll@{}}
@@ -128,7 +129,7 @@ All models use explicit-tensor YOLO11n (or YOLOv8n) via \texttt{scripts/train\_p
 
 \subsection*{S3.2 P0 3-Seed Paired Group-Bootstrap Contrasts (2,000 Replicates, Dual-Layer 3-Axis PR-BN v2, pp)}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llll@{}}
@@ -150,7 +151,7 @@ $^\dagger$ denotes 95\% paired group-bootstrap CI excludes zero.
 
 \subsection*{S3.3 Exp 1-3 Complete 7-Regime Stop-Gate Falsification Matrices (Seed 42, Target $\Delta\mathrm{AP}_{50:95}$ vs. \texttt{keep}, pp)}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llll@{}}
@@ -174,7 +175,7 @@ BDD \texttt{bright night} & -0.23 / -0.24 / -2.81 / -8.88 & -0.22 / -0.61 / -1.0
 
 \subsection*{S4.1 Exp 4 Mean Per-Instance Rank Correlations (11 Actions x 21 Development Instances)}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lllll@{}}
@@ -196,7 +197,7 @@ BDD \texttt{bright night} & -0.23 / -0.24 / -2.81 / -8.88 & -0.22 / -0.61 / -1.0
 
 \subsection*{S4.2 Suite C Per-Regime Behavior on BDD100K Unseen Extension (24 Instances, 3-Seed Mean \texttt{dtgt / dsrc}, pp)}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllll@{}}
@@ -217,7 +218,7 @@ BDD \texttt{bright night} & -0.23 / -0.24 / -2.81 / -8.88 & -0.22 / -0.61 / -1.0
 
 \subsection*{S4.3 Exact 2,000-Replicate Paired Group-Bootstrap CIs on Original 7 Regimes (POFA-v1 vs. $N=32$ Comparators, 3-Seed Mean, pp)}
 
-\begin{table}[ht]
+\begin{table}[H]
 \centering\scriptsize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllll@{}}

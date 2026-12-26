@@ -71,9 +71,20 @@
 
 ---
 
-## 5. Pending Desktop Workstation Upgrades (Zero Retraining Required)
+## 5. Round-3 Adversarial Audit Fixes (Post-`d94ece5` Audit)
 
-Because raw `runs/`, `data/`, and `*.pt` artifacts reside on the author's desktop workstation rather than this laptop, all 36 claims in `manuscript/evidence_ledger.csv` remain stamped `verified_report_and_code` until the two verified desktop scripts are run:
+| Finding | Fix Applied & Verified |
+|---|---|
+| **P0-1: Strict audit silently skipped missing Suite D / N=64 and ignored split/manifest corruption** | Hardened `audit_desktop_raw.py` (v2): builds explicit expected acceptance sets (`41` blind + `21` Suite D across all 5 `REQUIRED_N64_MAP` actions + POFA/phys/out), enforces exact counts & all 7 metrics per policy, validates JSON/CSV parseability, and turns AntMoving duplicate/cross-split IDs and BDD100K train/val/calib prefix leaks into hard `FAIL` checks. Verified with the exact Round-3 adversarial counterexample in `test_manuscript_audit.py`. |
+| **P0-2: Safe oracle counted unsafe positive actions as safe capture and produced negative regret** | Rewrote `_compute_decision_analysis` with mutually exclusive taxonomy checking safety FIRST (`unsafe_intervention` vs. `safe_opportunity_captured` / `safe_opportunity_missed` / `correct_abstention` / `unproductive_intervention`); computes safe-subset regret strictly over safe instances ($R_i \ge 0$). Verified with the exact Round-3 `keep / a025(+1,-3) / a050(+0.5,0)` counterexample. |
+| **Round-3 §3.1–3.2: Conditional Stage-2 evaluation & physics-gate opportunity confusion matrix** | Added 3-subset comparison (`all_instances`, `stage1_passed_subset`, `disagreement_vs_phys_a050` & `disagreement_vs_phys_a025`) and physics-gate confusion matrix against $Y_i = \mathbf{1}[\exists a \in \mathcal{A}_5 : \Delta\mathrm{AP}_t(a) > 0 \land \text{is\_safe}(a)]$ directly into `audit_desktop_raw.py` (zero GPU needed on desktop). |
+| **Priority 1C: Actual RTX 4090 runtime/VRAM profiling script** | Added `manuscript/scripts/benchmark_pofa_runtime_desktop.py` separating offline setup, Stage-1 physics gate, Stage-2 pool $\mathcal{A}_5$ feedback, single-frame inference latency, and peak VRAM. |
+| **P2: Conclusion & `Monitoring Risks` wording, Fig. 2(a) provenance gate, contact/version hygiene, Supplement float hole** | Converged Conclusion (Sec. 8.4) and Sec. 2.3/8.2 to *"empirically risk-sensitive selective normalization policy"* (contrasting with formal confidence-sequence monitoring); removed desktop-script placeholder text from Fig. 2(a) & caption and added `--submission-mode` provenance gate to `generate_figures.py`; moved institutional `\ead` to frontmatter and separated experimental freeze `1c0690b` from manuscript archive in Data Availability; switched Supplement tables to `\begin{table}[H]` (`float` package) eliminating the Page-5 whitespace hole. |
 
-1. `python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json` — verifies all 62 instances numerically (`PASS/FAIL`), computes exact Stage-1 vs. Stage-2 abstention split, evaluates offline `phys_only_a025` & safe-oracle regret, resolves AntMoving's 174 excluded images, and audits all BDD100K split-pair clip prefixes.
-2. `python manuscript/scripts/render_fig2a_desktop.py && python manuscript/scripts/generate_figures.py` — replaces the Fig. 2(a) schematic panel with a deterministically chosen median-area AntMoving `val` sample via exact `intervene_ctrl` (zero fabricated imagery, full provenance JSON).
+---
+
+## 6. Pending Desktop Workstation Verification (Zero Retraining Required)
+
+1. `python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json`
+2. `python manuscript/scripts/render_fig2a_desktop.py && python manuscript/scripts/generate_figures.py --submission-mode`
+3. `python manuscript/scripts/benchmark_pofa_runtime_desktop.py --dataset bdd100k --run-dir runs/p2_bdd100k_r640/none_s42`

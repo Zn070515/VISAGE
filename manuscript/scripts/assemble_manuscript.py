@@ -217,7 +217,7 @@ def main():
     fig1 = figure_block("fig1_overview", "fig:overview",
                         "Three-question scientific architecture of VISAGE linking representation failure anatomy (Q1, Section~4), photometric identifiability and operator falsification (Q2, Section~5), and risk-sensitive selective adaptation (Q3, Sections~6--7). Conceptual diagram only.")
     fig2 = figure_block("fig2_color_counterfactuals", "fig:color_cf",
-                        "Local chromatic context dependence on AntMoving \\texttt{val} (849 images, scratch \\texttt{rgb\\_full} seed~42). (a) Counterfactual mask protocol using GT bounding boxes (not segmentation masks); running \\texttt{render\\_fig2a\\_desktop.py} on the desktop workstation embeds a deterministically selected median-area real sample via \\texttt{intervene\\_ctrl} with GT vs.\\ predicted boxes (display threshold 0.25 vs.\\ COCOeval 0.001). (b) Dataset-level \\texttt{bear\\_white} and overall $\\mathrm{AP}_{50:95}$ across eight deterministic color interventions.")
+                        "Local chromatic context dependence on AntMoving \\texttt{val} (849 images, scratch \\texttt{rgb\\_full} seed~42). (a) Spatial chromatic counterfactual design using ground-truth bounding-box masks (not segmentation masks) applied prior to letterboxing. (b) Dataset-level \\texttt{bear\\_white} and overall $\\mathrm{AP}_{50:95}$ across eight deterministic color interventions.")
     fig3 = figure_block("fig3_prenms", "fig:prenms",
                         "Pre-NMS raw detection-head diagnostics before confidence thresholding and NMS. (a) AntMoving \\texttt{bear\\_white} raw coverage (\\texttt{raw IoU$\\ge$0.5}) vs.\\ unconditional joint coverage (\\texttt{IoU$\\ge$0.5} and $s\\ge 0.25$) across 5 seeds, keeping full-1{,}124 and fixed-606 subsets explicitly separated. (b) Conditional target-class score median $\\mathrm{score}_{\\mathrm{med}}$ on a log scale, illustrating $\\sim 40\\times$ recovery after single-layer \\texttt{model.1.bn} recalibration ($N=128$, $\\alpha=1.0$). (c) BDD100K $R=640$ (3 seeds, all classes) replicating class-score suppression and raw-head BN lift.")
     fig4 = figure_block("fig4_bn_cross_domain", "fig:bn_cost",
@@ -255,7 +255,9 @@ def main():
 \title{{When Should a Frozen Object Detector Adapt? Photometric Consistency and Constrained Output Feedback under Domain Shift}}
 
 \author[zjut]{{Xin Xu\corref{{cor1}}}}
-\cortext[cor1]{{Corresponding author. Repository commit lock: \texttt{{1c0690b}} (2026-12-26).}}
+% TODO: confirm official institutional corresponding email prior to Editorial Manager upload
+\ead{{xuxin@zjut.edu.cn}}
+\cortext[cor1]{{Corresponding author.}}
 \affiliation[zjut]{{organization={{College of Information Engineering, Zhejiang University of Technology}},
             city={{Hangzhou}},
             country={{China}}}}
@@ -308,7 +310,7 @@ The author declares that there are no known competing financial interests or per
 During the preparation of this work, the author used large language models for code auditing, statistical verification scripting, literature verification, and English language editing. After using these tools, the author reviewed and edited all content as needed and takes full responsibility for the content of the published article.
 
 \section*{{Data availability}}
-Complete training, diagnostic, bootstrap, table-generation, and figure-generation code is maintained in the VISAGE repository (commit \texttt{{1c0690b}}). Public benchmarks TiROD~\cite{{pasti2026tirod}} and BDD100K~\cite{{yu2020bdd100k}} are used under their respective public research licenses. The private AntMoving robotic dataset is retained internally and is not publicly released without explicit authorization.
+All experimental training, diagnostic, bootstrap, and frozen POFA-v1 evaluation scripts correspond to the frozen experimental code release (\texttt{{1c0690b}}) in the VISAGE repository, while the reproducible manuscript-generation, table/figure, and raw-artifact verification scripts reside under \texttt{{manuscript/}} in the final publication archive. Public benchmarks TiROD~\cite{{pasti2026tirod}} and BDD100K~\cite{{yu2020bdd100k}} are used under their respective public research licenses. The private AntMoving robotic dataset is retained internally and is not publicly released without explicit authorization.
 
 \section*{{Appendix A. Supplementary data}}
 Supplementary material associated with this article—including complete training recipes, exact mathematical formulations for local Fisher coordinates and oblique projection, extended per-regime bootstrap tables, and the full 36-claim traceability ledger—is provided in the accompanying Supplementary Material (\texttt{{supplement.pdf}}).

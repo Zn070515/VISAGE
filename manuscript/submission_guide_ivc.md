@@ -54,17 +54,22 @@
 Before uploading to Editorial Manager, run these two verification scripts on your desktop where `runs/` and `data/` reside:
 
 ```powershell
-# 1. Paper-grade raw numerical acceptance verifier (PASS/FAIL/MISSING, --strict exits non-zero on gaps;
-#    also computes Stage-1 vs Stage-2 abstention split, offline phys_only_a025, safe-oracle regret,
-#    exact AntMoving 174-image exclusions, and full BDD100K pairwise prefix overlap):
+# 1. Paper-grade raw numerical acceptance verifier (v2, zero silent skips):
+#    Verifies all 62 instances (Exp 4 dev 21 + Exp 5 blind 41 + Suite D N=64), dataset disjointness,
+#    Stage-1 vs Stage-2 abstention split, safe-oracle taxonomy & safe-subset regret, physics-gate
+#    opportunity confusion matrix, and 3-subset conditional comparison vs phys_only_a025/a050:
 python manuscript/scripts/audit_desktop_raw.py --strict --out manuscript/data/desktop_raw_audit.json
 
 # 2. Populate Fig. 2(a) with a deterministically chosen median-area AntMoving val sample
-#    using exact fg_bg_mask_controls.intervene_ctrl (zero silent fallback, pixel-diff assert, provenance JSON):
+#    via exact intervene_ctrl + verify provenance in --submission-mode:
 python manuscript/scripts/render_fig2a_desktop.py
-python manuscript/scripts/generate_figures.py
+python manuscript/scripts/generate_figures.py --submission-mode
+
+# 3. Profile actual RTX 4090 wall-clock latency & peak VRAM (offline vs Stage-1 vs Stage-2 vs 1-frame):
+python manuscript/scripts/benchmark_pofa_runtime_desktop.py --dataset bdd100k --run-dir runs/p2_bdd100k_r640/none_s42
 ```
 
-Also verify before submission:
+Also verify before Editorial Manager upload:
+- Confirm official institutional corresponding email in `manuscript/main.tex` (`\ead{...}`).
 - Institutional journal-ranking list (2025/2026 CAS partition & school graduation/postgraduate recognition rules) and traditional subscription (zero-APC) vs. OA option.
 - Remove any temporary LaTeX build artifacts if uploading source `.tex` bundle (`main.tex`, `references.bib`, `tables/*.tex`, `figures/*.pdf`, `highlights.md`, `supplement/supplement.pdf`).

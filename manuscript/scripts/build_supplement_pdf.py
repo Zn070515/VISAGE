@@ -118,7 +118,7 @@ def md_to_latex_with_tables(md_text: str) -> str:
                 rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
                 i += 1
             col_spec = "l" + "l" * (ncols - 1)
-            out.append(r"\begin{table}[ht]")
+            out.append(r"\begin{table}[H]")
             out.append(r"\centering\scriptsize")
             out.append(r"\resizebox{\textwidth}{!}{%")
             out.append(rf"\begin{{tabular}}{{@{{}}{col_spec}@{{}}}}")
@@ -190,12 +190,13 @@ def main():
 \usepackage{{amsmath,amssymb}}
 \usepackage{{graphicx}}
 \usepackage{{booktabs}}
+\usepackage{{float}}
 \usepackage{{xcolor}}
 \usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{{hyperref}}
 
 \title{{\textbf{{Supplementary Material: When Should a Frozen Object Detector Adapt?\\Photometric Consistency and Constrained Output Feedback under Domain Shift}}}}
 \author{{Xin Xu --- College of Information Engineering, Zhejiang University of Technology}}
-\date{{\small Companion to \textit{{Image and Vision Computing}} Submission --- Commit Lock \texttt{{1c0690b}} (2026-12-26)}}
+\date{{\small Companion to \textit{{Image and Vision Computing}} Submission --- Experimental Freeze \texttt{{1c0690b}}}}
 
 \begin{{document}}
 \sloppy

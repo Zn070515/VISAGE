@@ -128,19 +128,42 @@ def fig1_overview(manifest: dict):
     save_fig(fig, "fig1_overview", manifest)
 
 
-def fig2_color_counterfactuals(data: dict, manifest: dict):
+def _validate_fig2a_provenance(real_img_path: str, prov_path: str) -> tuple[bool, str]:
+    if not (os.path.exists(real_img_path) and os.path.exists(prov_path)):
+        return False, "Missing fig2a_real_panel.png or fig2a_provenance.json"
+    try:
+        meta = json.load(open(prov_path, "r", encoding="utf-8"))
+        if not meta.get("image_id") or not meta.get("checkpoint_sha256"):
+            return False, "Provenance missing image_id or checkpoint_sha256"
+        if meta.get("transform_interface") != "scripts/fg_bg_mask_controls.py:intervene_ctrl":
+            return False, f"Unexpected transform_interface: {meta.get('transform_interface')}"
+        vmap = meta.get("variants", {})
+        for v in ("bg_gray", "bg_gray_soft", "bg_gray_dilate", "gray_random_boxes"):
+            if v not in vmap or float(vmap[v].get("mean_abs_bgr_diff", 0.0)) <= 1.0:
+                return False, f"Variant '{v}' missing or negligible pixel diff in provenance"
+        return True, f"Verified real sample id={meta['image_id']} (ckpt={meta['checkpoint_sha256'][:10]}...)"
+    except Exception as e:
+        return False, f"Invalid provenance JSON: {e}"
+
+
+def fig2_color_counterfactuals(data: dict, manifest: dict, submission_mode: bool = False):
     conds = data["fig2_color_counterfactuals"]["conditions"]
     fig = plt.figure(figsize=(11.2, 4.4))
     gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.35], wspace=0.46)
 
-    # Panel A: embed real desktop render if available, else explicit clean protocol schematic
     axA = fig.add_subplot(gs[0, 0])
     real_img_path = os.path.join(OUT_DIR, "fig2a_real_panel.png")
-    if os.path.exists(real_img_path):
+    prov_path = os.path.join(OUT_DIR, "fig2a_provenance.json")
+    prov_ok, prov_msg = _validate_fig2a_provenance(real_img_path, prov_path)
+    if submission_mode and not prov_ok:
+        raise RuntimeError(f"--submission-mode requires verified real Fig. 2(a): {prov_msg}")
+
+    if prov_ok:
         im = plt.imread(real_img_path)
         axA.imshow(im)
         axA.axis("off")
         axA.set_title("(a) Single AntMoving val Example (Deterministic Selection)", pad=6)
+        manifest["fig2a_mode"] = prov_msg
     else:
         axA.set_xlim(0, 1); axA.set_ylim(0, 1); axA.axis("off")
         axA.set_title("(a) Spatial Chromatic Counterfactual Design (GT Boxes)", pad=6)
@@ -151,17 +174,17 @@ def fig2_color_counterfactuals(data: dict, manifest: dict):
             ("gray_random_boxes", "Size-matched desaturated boxes at random non-GT sites", "#FEF9E7", C_ORANGE),
             ("bg_mean / fg_gray", "BG replaced by channel mean vs. FG desaturated", "#F4ECF7", C_PURPLE),
         ]
-        y = 0.80
+        y = 0.81
         for t, b, fc, ec in specs:
             p = FancyBboxPatch((0.02, y), 0.96, 0.145, boxstyle="round,pad=0.01,rounding_size=0.02",
                                facecolor=fc, edgecolor=ec, linewidth=1.1)
             axA.add_patch(p)
             axA.text(0.05, y + 0.105, t, ha="left", va="center", fontsize=7.6, fontweight="bold", color=C_DARK)
             axA.text(0.05, y + 0.042, b, ha="left", va="center", fontsize=6.9, color="#333333")
-            y -= 0.175
-        axA.text(0.5, 0.005, "Desktop script `render_fig2a_desktop.py` populates real sample boxes\n"
-                             "(GT vs. detections visually separated; zero fabricated imagery).",
-                 ha="center", va="bottom", fontsize=6.7, style="italic", color=C_GRAY)
+            y -= 0.185
+        axA.text(0.5, 0.015, "All masks apply deterministically prior to letterboxing using GT bounding boxes.",
+                 ha="center", va="bottom", fontsize=6.8, style="italic", color=C_GRAY)
+        manifest["fig2a_mode"] = "design_schematic"
 
     # Panel B: exact quantitative dataset-level AP on val (849 imgs, s42)
     axB = fig.add_subplot(gs[0, 1])
@@ -629,6 +652,12 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser(description="Generate all 8 VISAGE publication figures.")
+    ap.add_argument("--submission-mode", action="store_true",
+                    help="Require verified real Fig. 2(a) panel + valid fig2a_provenance.json.")
+    args = ap.parse_args()
+
     data = json.load(open(DATA_PATH, "r", encoding="utf-8"))
     manifest = {
         "source_data": "manuscript/data/verified_report_data.json",
@@ -636,7 +665,7 @@ def main():
         "figures": {},
     }
     fig1_overview(manifest)
-    fig2_color_counterfactuals(data, manifest)
+    fig2_color_counterfactuals(data, manifest, submission_mode=args.submission_mode)
     fig3_prenms(data, manifest)
     fig4_bn_cross_domain(data, manifest)
     fig5_geometry_and_oblique(data, manifest)

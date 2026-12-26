@@ -41,6 +41,39 @@ def _set_doc_defaults(doc: Document):
         sec.right_margin = Inches(1.0)
 
 
+def build_abstract_docx(md_path: str, out_path: str):
+    lines = [l.strip() for l in open(md_path, "r", encoding="utf-8") if l.strip() and not l.startswith("##")]
+    body_parts = []
+    kw = ""
+    for l in lines:
+        if l.startswith("**Keywords:**"):
+            kw = l.replace("**Keywords:**", "").strip()
+        else:
+            body_parts.append(l)
+    txt = " ".join(body_parts)
+    # Convert clean markdown/LaTeX math to readable plain Word text
+    txt = txt.replace("*when*", "when")
+    txt = txt.replace("$14.1^\\circ$--$25.5^\\circ$", "14.1–25.5°")
+    txt = txt.replace("model--target", "model–target")
+    txt = txt.replace("$+0.62\\text{ pp}$", "+0.62 pp")
+    txt = txt.replace("$34.1\\%$", "34.1%")
+    txt = txt.replace("$74.9\\%$", "74.9%")
+
+    doc = Document()
+    _set_doc_defaults(doc)
+    h = doc.add_heading("Abstract", level=1)
+    h.runs[0].font.name = "Times New Roman"
+    p = doc.add_paragraph(txt)
+    p.paragraph_format.space_after = Pt(10)
+    if kw:
+        pk = doc.add_paragraph()
+        r1 = pk.add_run("Keywords: ")
+        r1.bold = True
+        pk.add_run(kw)
+    doc.save(out_path)
+    return txt
+
+
 def build_highlights_docx(md_path: str, out_path: str) -> list[str]:
     bullets = []
     for ln in open(md_path, "r", encoding="utf-8"):
@@ -216,6 +249,7 @@ def main():
         shutil.copy2(os.path.join(MS_DIR, "figures", src_name), os.path.join(fig_out, dst_name))
 
     # 3. Generate Word deliverables, LaTeX source zip, alt texts, and checklist
+    build_abstract_docx(os.path.join(MS_DIR, "sections", "sec0_abstract.md"), os.path.join(OUT_DIR, "abstract.docx"))
     bullets = build_highlights_docx(os.path.join(MS_DIR, "highlights.md"), os.path.join(OUT_DIR, "highlights.docx"))
     build_cover_letter_docx(os.path.join(OUT_DIR, "cover_letter.docx"))
     build_declaration_of_interest_docx(os.path.join(OUT_DIR, "declaration_of_interest.docx"))

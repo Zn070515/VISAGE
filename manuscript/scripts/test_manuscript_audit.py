@@ -208,13 +208,13 @@ def test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug():
             w.writerow(["bdd_train_cc000001-0001", "calib_night", "train/cc000001", "cc000001"])
             w.writerow(["bdd_val_ef005678-0001", "id_test", "val/daytime/ef005678", "ef005678"])
             w.writerow(["bdd_val_ef005678-0002", "venue_night", "val/night/ef005678", "ef005678"])
-        res1, checks1 = ADR.audit_bdd_all_splits_overlap(sp1)
+        res1, checks1 = ADR.audit_bdd_all_splits_overlap(sp1, expected_counts=None, expected_val_day_night_shared=None)
         by_id1 = {c["claim_id"]: c["status"] for c in checks1}
         assert by_id1["DATA_BDD_RAW_PREFIX_TR_EV_train_id_test"] == "FAIL"
         assert res1["pairwise_raw_prefix_overlap"]["id_test__vs__train"]["n_shared_raw_prefixes"] == 1
         assert res1["disclosed_official_val_day_night_shared_raw_prefixes"] == 1
 
-        # Case 2: missing both eval splits -> MUST emit MISSING (never 8 PASS, 0 FAIL/MISSING!)
+        # Case 2: missing both eval splits -> MUST emit MISSING
         sp2 = os.path.join(tmp, "bdd2.csv")
         with open(sp2, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
@@ -223,12 +223,12 @@ def test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug():
             w.writerow(["bdd_train_bb000001-0001", "val", "train/bb000001", "bb000001"])
             w.writerow(["bdd_train_cc000001-0001", "calib_day", "train/cc000001", "cc000001"])
             w.writerow(["bdd_train_dd000001-0001", "calib_night", "train/dd000001", "dd000001"])
-        _, checks2 = ADR.audit_bdd_all_splits_overlap(sp2)
+        _, checks2 = ADR.audit_bdd_all_splits_overlap(sp2, expected_counts=None, expected_val_day_night_shared=None)
         by_id2 = {c["claim_id"]: c["status"] for c in checks2}
         assert by_id2["DATA_BDD_REQUIRED_SPLIT_id_test"] == "MISSING"
         assert by_id2["DATA_BDD_REQUIRED_SPLIT_venue_night"] == "MISSING"
 
-        # Case 3: forged prefix column disagreeing with image_id/group_id to mask real overlap -> MUST FAIL!
+        # Case 3: forged prefix column disagreeing with image_id/group_id -> MUST FAIL!
         sp3 = os.path.join(tmp, "bdd3.csv")
         with open(sp3, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)
@@ -239,30 +239,61 @@ def test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug():
             w.writerow(["bdd_train_bb000001-0001", "calib_day", "train/bb000001", "bb000001"])
             w.writerow(["bdd_train_cc000001-0001", "calib_night", "train/cc000001", "cc000001"])
             w.writerow(["bdd_val_ef005678-0002", "venue_night", "val/night/ef005678", "ef005678"])
-        _, checks3 = ADR.audit_bdd_all_splits_overlap(sp3)
+        _, checks3 = ADR.audit_bdd_all_splits_overlap(sp3, expected_counts=None, expected_val_day_night_shared=None)
         by_id3 = {c["claim_id"]: c["status"] for c in checks3}
         assert by_id3["DATA_BDD_PREFIX_FIELD_CONFLICTS"] == "FAIL"
         assert by_id3["DATA_BDD_RAW_PREFIX_TR_EV_train_id_test"] == "FAIL"
 
+        # Case 4 (Round-7 P1-2): 6-row toy CSV with disjoint prefixes MUST FAIL full locked-split count check!
+        sp4 = os.path.join(tmp, "bdd4_toy6.csv")
+        with open(sp4, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["image_id", "split", "group_id", "prefix"])
+            w.writerow(["bdd_train_11111111-0001", "train", "train/11111111", "11111111"])
+            w.writerow(["bdd_train_22222222-0001", "val", "train/22222222", "22222222"])
+            w.writerow(["bdd_train_33333333-0001", "calib_day", "train/33333333", "33333333"])
+            w.writerow(["bdd_train_44444444-0001", "calib_night", "train/44444444", "44444444"])
+            w.writerow(["bdd_val_55555555-0001", "id_test", "val/daytime/55555555", "55555555"])
+            w.writerow(["bdd_val_66666666-0001", "venue_night", "val/night/66666666", "66666666"])
+        _, checks4 = ADR.audit_bdd_all_splits_overlap(sp4)
+        by_id4 = {c["claim_id"]: c["status"] for c in checks4}
+        assert by_id4["DATA_BDD_LOCKED_TOTAL_ROWS"] == "FAIL"
+        assert by_id4["DATA_BDD_LOCKED_SPLIT_COUNT_train"] == "FAIL"
+        # Also verify failure formatter NEVER raises KeyError (Round-7 P1-1)
+        fail_lines = ADR.format_failed_checks(checks4)
+        assert len(fail_lines) > 0 and all("[FAIL]" in ln for ln in fail_lines)
+
 
 def test_bootstrap_stale_cache_must_recompute():
-    """P1-1 regression test: existing .npz without matching provenance sidecar MUST NOT be reused."""
+    """P1-1 / P2 regression test: existing .npz without matching provenance OR with corrupted payload MUST fail."""
     with tempfile.TemporaryDirectory() as tmp:
         npz_p = os.path.join(tmp, "m__t__a__src.npz")
-        np.savez_compressed(npz_p, dets=np.zeros((1, 7), dtype=np.float32))
         prov = BSB.build_pred_provenance(
             mtag="m", tname="t", aname="a",
             ckpt_sha256="ck1", split_sha256="sp1", exp5_sha256="e51", eval_ids_sha256="ev1",
             protocol_seed=20261218, n_src_ref=192, n_tgt_calib=32, n_eval_imgs=5258,
         )
-        # 1. Missing .prov.json -> stale!
+        # 1. Raw npz without sidecar -> stale
+        np.savez_compressed(npz_p, dets=np.zeros((1, 7), dtype=np.float32))
         assert BSB.is_pred_cache_valid(npz_p, prov) is False
-        # 2. Matching .prov.json -> valid!
-        json.dump(prov, open(npz_p + ".prov.json", "w", encoding="utf-8"))
+        # 2. Atomic write with matching sidecar + npz_sha256 -> valid
+        BSB.save_pred_cache_atomic(npz_p, np.zeros((2, 7), dtype=np.float32), prov)
         assert BSB.is_pred_cache_valid(npz_p, prov) is True
-        # 3. Changed checkpoint hash -> stale (must recompute)!
-        prov_new = dict(prov, ckpt_sha256="ck2_updated")
-        assert BSB.is_pred_cache_valid(npz_p, prov_new) is False
+        # 3. Changed checkpoint hash -> stale
+        assert BSB.is_pred_cache_valid(npz_p, dict(prov, ckpt_sha256="ck2_updated")) is False
+        # 4. Corrupted .npz bytes with untouched sidecar -> MUST fail SHA/payload validation!
+        with open(npz_p, "wb") as f:
+            f.write(b"CORRUPTED_NOT_A_ZIP")
+        assert BSB.is_pred_cache_valid(npz_p, prov) is False
+
+
+def test_cross_platform_lf_sha256_invariance():
+    with tempfile.TemporaryDirectory() as tmp:
+        p_lf = os.path.join(tmp, "a.json")
+        p_crlf = os.path.join(tmp, "b.json")
+        open(p_lf, "wb").write(b'{"a": 1}\n{"b": 2}\n')
+        open(p_crlf, "wb").write(b'{"a": 1}\r\n{"b": 2}\r\n')
+        assert ADR.sha256_canonical(p_lf) == ADR.sha256_canonical(p_crlf)
 
 
 def test_closure_artifacts_local_verification():
@@ -328,7 +359,8 @@ if __name__ == "__main__":
     test_strict_audit_adversarial_counterexample_fails()
     test_bdd_raw_prefix_overlap_catches_namespaced_group_id_bug()
     test_bootstrap_stale_cache_must_recompute()
+    test_cross_platform_lf_sha256_invariance()
     test_closure_artifacts_local_verification()
     test_dua_adaptation_freezes_weights_and_decays_momentum()
     test_desktop_script_imports_and_bootstrap_ci_math()
-    print("ALL ROUND-6 ADVERSARIAL, BDD-PREFIX, CACHE-PROV, CLOSURE, DUA, BOOTSTRAP & IMPORT UNIT TESTS PASSED")
+    print("ALL ROUND-7 ADVERSARIAL, BDD-V4, CACHE-SHA, LF-HASH, CLOSURE, DUA & IMPORT UNIT TESTS PASSED")

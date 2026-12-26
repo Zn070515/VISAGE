@@ -76,15 +76,40 @@ def build_pred_provenance(
 
 
 def is_pred_cache_valid(npz_path: str, expected_prov: dict) -> bool:
-    """Return True iff cached .npz AND matching provenance sidecar both exist and match exactly."""
+    """Return True iff cached .npz AND provenance sidecar exist, match expected provenance,
+    match the recorded .npz SHA-256 digest, and contain a valid (N, 7) `dets` array."""
     prov_path = npz_path + ".prov.json"
     if not (os.path.exists(npz_path) and os.path.exists(prov_path)):
         return False
     try:
         stored = json.load(open(prov_path, "r", encoding="utf-8"))
-        return stored == expected_prov
+        npz_sha_stored = stored.pop("npz_sha256", None)
+        if stored != expected_prov:
+            return False
+        if not npz_sha_stored or _file_sha256(npz_path) != npz_sha_stored:
+            return False
+        with np.load(npz_path) as z:
+            if "dets" not in z:
+                return False
+            arr = z["dets"]
+            if arr.ndim != 2 or arr.shape[1] != 7:
+                return False
+        return True
     except Exception:
         return False
+
+
+def save_pred_cache_atomic(npz_path: str, dets: np.ndarray, expected_prov: dict) -> None:
+    """Atomically write compact prediction .npz and matching provenance sidecar with .npz SHA-256."""
+    tmp_npz = npz_path + ".tmp.npz"
+    np.savez_compressed(tmp_npz, dets=dets.astype(np.float32))
+    os.replace(tmp_npz, npz_path)
+    prov = dict(expected_prov)
+    prov["npz_sha256"] = _file_sha256(npz_path)
+    tmp_prov = npz_path + ".prov.tmp.json"
+    with open(tmp_prov, "w", encoding="utf-8", newline="\n") as pf:
+        json.dump(prov, pf, indent=2)
+    os.replace(tmp_prov, npz_path + ".prov.json")
 
 
 def _compute_ci_summary(diffs_pp: np.ndarray) -> dict:
@@ -290,9 +315,7 @@ def main():
                         )
                     P._apply_state_delta(model, ckpt_bn, deltas_cache[tname][aname])
                 dt = P._predict_dets_compact(model, src_eval_pack, src_id_map, 640, nc, device)
-                np.savez_compressed(out_npz, dets=dt.astype(np.float32))
-                with open(out_npz + ".prov.json", "w", encoding="utf-8") as pf:
-                    json.dump(expected_prov, pf, indent=2)
+                save_pred_cache_atomic(out_npz, dt, expected_prov)
                 P._restore_bn(model, ckpt_bn)
 
             del model

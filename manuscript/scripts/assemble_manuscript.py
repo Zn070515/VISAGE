@@ -336,9 +336,9 @@ def main():
 \renewcommand{{\textfraction}}{{0.06}}
 \renewcommand{{\floatpagefraction}}{{0.75}}
 \renewcommand{{\dblfloatpagefraction}}{{0.75}}
-\setcounter{{topnumber}}{{3}}
+\setcounter{{topnumber}}{{2}}
 \setcounter{{dbltopnumber}}{{2}}
-\setcounter{{totalnumber}}{{4}}
+\setcounter{{totalnumber}}{{2}}
 
 \journal{{Image and Vision Computing}}
 

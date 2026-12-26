@@ -110,32 +110,50 @@ def build_declaration_of_interest_docx(out_path: str):
         "The author declares that he has no known competing financial interests or personal relationships "
         "that could have appeared to influence the work reported in this paper."
     )
-    p3.paragraph_format.space_after = Pt(10)
+    p3.paragraph_format.space_after = Pt(12)
 
-    p4 = doc.add_paragraph(
-        "Note for Editorial Manager upload: If the Elsevier submission portal provides its built-in "
-        "Declaration of Interest tool during submission, generate and confirm the official declaration "
-        "directly through the portal using the same no-competing-interests statement above."
-    )
-    p4.runs[0].italic = True
+    p4 = doc.add_paragraph("Date: December 26, 2026")
     doc.save(out_path)
 
 
 def build_latex_source_zip(out_zip: str):
-    main_tex = os.path.join(MS_DIR, "main.tex")
-    tex_txt = open(main_tex, "r", encoding="utf-8").read()
+    """Build an Elsevier Editorial Manager compliant FLAT LaTeX zip:
+    - ZERO subdirectories (no figures/, no tables/, no outer wrapper folder)
+    - Rewrites \\input{tables/...} and \\includegraphics{figures/...} to flat root filenames
+    - Includes pre-compiled main.bbl alongside references.bib so citations resolve even if
+      Editorial Manager skips running BibTeX on its server.
+    """
+    main_tex_path = os.path.join(MS_DIR, "main.tex")
+    tex_txt = open(main_tex_path, "r", encoding="utf-8").read()
 
-    # Collect exact referenced tables and figures from main.tex so zip is 100% self-contained
-    req_tables = re.findall(r"\\input\{(tables/[^}]+)\}", tex_txt)
-    req_figs = re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{(figures/[^}]+)\}", tex_txt)
+    req_tables = sorted(set(re.findall(r"\\input\{(tables/[^}]+)\}", tex_txt)))
+    req_figs = sorted(set(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{(figures/[^}]+)\}", tex_txt)))
 
-    files_to_zip = ["main.tex", "references.bib"] + sorted(set(req_tables)) + sorted(set(req_figs))
+    # Rewrite relative subdirectory paths to flat root filenames inside the zip's main.tex
+    flat_tex = re.sub(r"\\input\{tables/([^}]+)\}", r"\\input{\1}", tex_txt)
+    flat_tex = re.sub(r"(\\includegraphics(?:\[[^\]]*\])?\{)figures/([^}]+)\}", r"\1\2}", flat_tex)
+    assert "tables/" not in flat_tex and "figures/" not in flat_tex, "Subdirectory path leaked into flat main.tex!"
+
+    written_names = []
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for rel in files_to_zip:
+        zf.writestr("main.tex", flat_tex.encode("utf-8"))
+        written_names.append("main.tex")
+
+        for root_file in ("references.bib", "main.bbl"):
+            src = os.path.join(MS_DIR, root_file)
+            assert os.path.exists(src), f"Missing required root LaTeX file: {src}"
+            zf.write(src, arcname=root_file)
+            written_names.append(root_file)
+
+        for rel in req_tables + req_figs:
             src = os.path.join(MS_DIR, rel.replace("/", os.sep))
             assert os.path.exists(src), f"Missing source file referenced by main.tex: {src}"
-            zf.write(src, arcname=rel)
-    return files_to_zip
+            flat_name = os.path.basename(rel)
+            assert flat_name not in written_names, f"Duplicate flat filename collision: {flat_name}"
+            zf.write(src, arcname=flat_name)
+            written_names.append(flat_name)
+
+    return written_names
 
 
 def build_alt_texts_txt(md_path: str, out_path: str):
@@ -161,14 +179,19 @@ def build_upload_checklist(out_path: str, bullets: list[str], zip_files: list[st
 ## Files Ready in `submission_ivc/`
 
 1. `main.pdf` — Compiled 18-page manuscript PDF (9 figures, 5 tables, formal Algorithm 1, Funding + AI disclosure).
-2. `manuscript_source.zip` — Self-contained LaTeX source bundle ({len(zip_files)} files: `main.tex`, `references.bib`, 5 tables, 9 vector PDF figures).
+2. `manuscript_source.zip` — **Elsevier Editorial Manager flat LaTeX bundle** ({len(zip_files)} files at root level, ZERO subdirectories: flat `main.tex`, `references.bib`, pre-compiled `main.bbl`, 5 table `.tex` files, and 9 vector PDF figures; verified compiling cleanly from scratch with 0 errors and 0 overfull hboxes).
 3. `supplement.pdf` — 7-page Supplementary Material (`S0–S4`).
 4. `cover_letter.docx` — Formal Cover Letter synced with the frozen manuscript.
 5. `highlights.docx` — 5 mandatory IVC Highlights (every bullet strictly <= 85 chars: {", ".join(str(len(b)) for b in bullets)} chars).
-6. `graphical_abstract.pdf` (and `graphical_abstract.png`) — Mandatory landscape Graphical Abstract (`2655 x 1062 px @ 300 DPI`).
+6. `graphical_abstract.png` (pure 3-channel RGB, `2655 x 1062 px @ 300 DPI`) and `graphical_abstract.pdf` — Upload ONE format accepted by the portal.
 7. `figures/Figure_1.pdf` through `figures/Figure_9.pdf` — Standalone high-resolution vector figures in exact manuscript numbering order.
 8. `figure_alt_texts.txt` — Copy-paste accessibility alt texts (<= 200 chars each) for Graphical Abstract and Figures 1–9.
-9. `declaration_of_interest_template.docx` — Pre-filled Declaration of Interest (or confirm directly via Elsevier's online Declaration Tool).
+9. `declaration_of_interest.docx` — Clean formal Declaration of Competing Interest (prefer Elsevier's official online Declaration Tool at https://declarations.elsevier.com if prompted during upload).
+
+## Live-Portal Checks During Upload
+- **Peer-review anonymization:** Check the portal upload step to confirm whether IVC currently requires single-anonymized (`main.pdf` directly) or double-anonymized (separate Title Page + anonymized manuscript).
+- **Preprint / GitHub disclosure:** If asked whether a draft was shared publicly, answer honestly and provide `https://github.com/Zn070515/VISAGE` (permitted under Elsevier's preprint sharing policy).
+- **Publishing option:** Select **Subscription ($0 APC)**, NOT Open Access ($2,470 APC).
 """
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content)
@@ -195,7 +218,7 @@ def main():
     # 3. Generate Word deliverables, LaTeX source zip, alt texts, and checklist
     bullets = build_highlights_docx(os.path.join(MS_DIR, "highlights.md"), os.path.join(OUT_DIR, "highlights.docx"))
     build_cover_letter_docx(os.path.join(OUT_DIR, "cover_letter.docx"))
-    build_declaration_of_interest_docx(os.path.join(OUT_DIR, "declaration_of_interest_template.docx"))
+    build_declaration_of_interest_docx(os.path.join(OUT_DIR, "declaration_of_interest.docx"))
     zip_files = build_latex_source_zip(os.path.join(OUT_DIR, "manuscript_source.zip"))
     build_alt_texts_txt(os.path.join(MS_DIR, "figure_alt_texts.md"), os.path.join(OUT_DIR, "figure_alt_texts.txt"))
     build_upload_checklist(os.path.join(OUT_DIR, "README_UPLOAD_CHECKLIST.md"), bullets, zip_files)

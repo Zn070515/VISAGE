@@ -23,6 +23,36 @@
 
 \medskip\hrule\medskip
 
+\section*{S0. Academic Name to Repository Code-Key Traceability Map}
+
+To maintain clean journal prose while keeping 100\% traceability to executable scripts and JSON artifacts, the table below maps every main-text policy, action, and stage label to its exact repository key (note: executable \texttt{POFA\_V1\_CFG} enforces \texttt{sret\_min = 0.92}, superseding an outdated \texttt{0.90} header comment in \texttt{scripts/exp5\_blind\_validation.py}).
+
+\begin{table}[H]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Main-Text Label} & \textbf{Repository / JSON Code Key} & \textbf{Primary Script Anchor} \\
+\midrule
+POFA-v1 & \texttt{pofa\_v1} (\texttt{POFA\_V1\_CFG}) & \texttt{scripts/exp5\_blind\_validation.py} \\
+PhysGate-0.25 / PhysGate-0.50 & \texttt{phys\_only\_a025} / \texttt{phys\_only\_a050} & \texttt{manuscript/scripts/audit\_desktop\_raw.py} / \texttt{exp5\_blind\_validation.py} \\
+OutputOnly & \texttt{out\_only\_uncond} & \texttt{scripts/exp5\_blind\_validation.py} \\
+PhysGate+Score / PhysGate+Ret & \texttt{posthoc\_phys\_score\_only} / \texttt{posthoc\_phys\_ret\_only} & \texttt{manuscript/scripts/audit\_desktop\_raw.py} \\
+DUA-N64 & \texttt{dua\_n64} (\texttt{ALL\_BLIND\_41}, \texttt{D\_dev21\_orig7}) & \texttt{manuscript/scripts/exp5\_dua\_baseline.py} \\
+Fixed-0.25 / Fixed-0.50 & \texttt{n64\_a025} / \texttt{n64\_a050} & \texttt{scripts/exp5\_blind\_validation.py} \\
+Fixed-SeqBN / Fixed-PRBN / Fixed-StdBN & \texttt{n64\_std\_seq} / \texttt{n64\_prbn\_3ax} / \texttt{n64\_std\_bn} & \texttt{scripts/exp5\_blind\_validation.py} \\
+Action pool $\mathcal{A}_5$: Keep, Interp-0.25, Interp-0.50, SeqBN, PRBN-3ax & \texttt{keep}, \texttt{m1\_m2\_interp\_a025}, \texttt{m1\_m2\_interp\_a050}, \texttt{m1\_m2\_std\_seq}, \texttt{m1\_m2\_prbn\_3ax\_obl} & \texttt{scripts/exp4\_output\_feedback.py} / \texttt{exp5\_blind\_validation.py} \\
+Counterfactual mask transform (\texttt{bg\_gray} etc.) & \texttt{intervene\_ctrl} & \texttt{scripts/fg\_bg\_mask\_controls.py} \\
+Stage-1 arithmetic-variance BN interp. & \texttt{bn\_interpolation.py} & \texttt{scripts/bn\_interpolation.py} \\
+Parameter-recovery / downstream benchmarks & \texttt{Gate 0} (\texttt{prbn\_gate0.py}) / \texttt{P0} (\texttt{prbn\_v2\_confirm.py}) & \texttt{scripts/prbn\_gate0.py}, \texttt{scripts/prbn\_v2\_confirm.py} \\
+Three structured-operator ablations & \texttt{Exp 1} (logit/CFAR), \texttt{Exp 2} (fg BN), \texttt{Exp 3} (purity) & \texttt{scripts/bc\_gate0\_probes.py} \\
+Development LODO / Frozen Extension & \texttt{Exp 4} (\texttt{exp4\_output\_feedback.py}) / \texttt{Exp 5} (\texttt{Suites A-D}) & \texttt{scripts/exp4\_output\_feedback.py}, \texttt{scripts/exp5\_blind\_validation.py} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\medskip\hrule\medskip
+
 \section*{S1. Complete Sampling Grid, Horizon Extensions (20/40/80 Epochs), and Workstation Throughput}
 
 \subsection*{S1.1 Pre-Resampling Scalar Budgets (\texttt{src/visage/sampling.py})}

@@ -5,6 +5,28 @@
 
 ---
 
+## S0. Academic Name to Repository Code-Key Traceability Map
+
+To maintain clean journal prose while keeping 100% traceability to executable scripts and JSON artifacts, the table below maps every main-text policy, action, and stage label to its exact repository key (note: executable `POFA_V1_CFG` enforces `sret_min = 0.92`, superseding an outdated `0.90` header comment in `scripts/exp5_blind_validation.py`).
+
+| Main-Text Label | Repository / JSON Code Key | Primary Script Anchor |
+|---|---|---|
+| POFA-v1 | `pofa_v1` (`POFA_V1_CFG`) | `scripts/exp5_blind_validation.py` |
+| PhysGate-0.25 / PhysGate-0.50 | `phys_only_a025` / `phys_only_a050` | `manuscript/scripts/audit_desktop_raw.py` / `exp5_blind_validation.py` |
+| OutputOnly | `out_only_uncond` | `scripts/exp5_blind_validation.py` |
+| PhysGate+Score / PhysGate+Ret | `posthoc_phys_score_only` / `posthoc_phys_ret_only` | `manuscript/scripts/audit_desktop_raw.py` |
+| DUA-N64 | `dua_n64` (`ALL_BLIND_41`, `D_dev21_orig7`) | `manuscript/scripts/exp5_dua_baseline.py` |
+| Fixed-0.25 / Fixed-0.50 | `n64_a025` / `n64_a050` | `scripts/exp5_blind_validation.py` |
+| Fixed-SeqBN / Fixed-PRBN / Fixed-StdBN | `n64_std_seq` / `n64_prbn_3ax` / `n64_std_bn` | `scripts/exp5_blind_validation.py` |
+| Action pool $\mathcal{A}_5$: Keep, Interp-0.25, Interp-0.50, SeqBN, PRBN-3ax | `keep`, `m1_m2_interp_a025`, `m1_m2_interp_a050`, `m1_m2_std_seq`, `m1_m2_prbn_3ax_obl` | `scripts/exp4_output_feedback.py` / `exp5_blind_validation.py` |
+| Counterfactual mask transform (`bg_gray` etc.) | `intervene_ctrl` | `scripts/fg_bg_mask_controls.py` |
+| Stage-1 arithmetic-variance BN interp. | `bn_interpolation.py` | `scripts/bn_interpolation.py` |
+| Parameter-recovery / downstream benchmarks | `Gate 0` (`prbn_gate0.py`) / `P0` (`prbn_v2_confirm.py`) | `scripts/prbn_gate0.py`, `scripts/prbn_v2_confirm.py` |
+| Three structured-operator ablations | `Exp 1` (logit/CFAR), `Exp 2` (fg BN), `Exp 3` (purity) | `scripts/bc_gate0_probes.py` |
+| Development LODO / Frozen Extension | `Exp 4` (`exp4_output_feedback.py`) / `Exp 5` (`Suites A-D`) | `scripts/exp4_output_feedback.py`, `scripts/exp5_blind_validation.py` |
+
+---
+
 ## S1. Complete Sampling Grid, Horizon Extensions (20/40/80 Epochs), and Workstation Throughput
 
 ### S1.1 Pre-Resampling Scalar Budgets (`src/visage/sampling.py`)

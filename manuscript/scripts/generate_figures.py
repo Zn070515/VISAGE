@@ -525,11 +525,11 @@ def fig7_pofa_pipeline(manifest: dict):
 
     draw_box(ax, 0.59, 0.46, 0.39, 0.38,
              "Stage 2: Pool A5 & Output Proxy Constraints",
-             "Pool A5 = {keep, a025, a050, std_seq, prbn_3ax} (dual uncapped)\n"
+             "Pool A5 = {Keep, Interp-0.25, Interp-0.50, SeqBN, PRBN-3ax}\n"
              "If Stage 1 passes: 384 fwd | 1.37 s (RTX 4090; 0 backprop)\n"
              "• tgt_ret_eff ≥ 0.80  (ret@0.25 if n≥5 else ret@0.10; IoU≥0.5)\n"
-             "• src_ret_025 ≥ 0.92  (executable config, not stale 0.90 header)\n"
-             "• det_ratio_005 ≤ 1.35  ((N_act+1)/(N_base+1); count ratio)",
+             "• src_ret_025 ≥ 0.92  (unlabeled source feedback retention)\n"
+             "• det_ratio_005 ≤ 1.35  ((N_act+1)/(N_base+1); count guard)",
              "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=6.7)
 
     draw_box(ax, 0.59, 0.06, 0.39, 0.30,
@@ -576,13 +576,13 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
 
     style_map = {
         "pofa_v1":         (C_GREEN,   "*", 175, "POFA-v1"),
-        "phys_only_a025":  ("#0099CC", "d",  82, "phys_only_a025"),
-        "phys_only_a050":  (C_BLUE,    "D",  68, "phys_only_a050"),
-        "out_only_uncond": (C_PURPLE,  "s",  58, "out_only"),
+        "phys_only_a025":  ("#0099CC", "d",  82, "PhysGate-0.25"),
+        "phys_only_a050":  (C_BLUE,    "D",  68, "PhysGate-0.50"),
+        "out_only_uncond": (C_PURPLE,  "s",  58, "OutputOnly"),
         "dua_n64":         ("#AA3377", "p",  92, "DUA-N64"),
-        "n64_a025":        (C_ORANGE,  "o",  62, "n64_a025"),
-        "n64_a050":        ("#B85D00", "^",  64, "n64_a050"),
-        "keep":            (C_DARK,    "o",  50, "keep"),
+        "n64_a025":        (C_ORANGE,  "o",  62, "Fixed-0.25"),
+        "n64_a050":        ("#B85D00", "^",  64, "Fixed-0.50"),
+        "keep":            (C_DARK,    "o",  50, "Keep"),
     }
 
     def plot_risk_gain(ax, rows, title, n_tot, xlim, ylim, callouts, offscale_note):
@@ -634,16 +634,16 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
         axes[0], dev_rows,
         "(a) Development Set (n=21)\nPrimary Risk–Gain Comparison", 21,
         (-2.35, 0.22), (-0.18, 1.50), dev_callouts,
-        "Off-scale (Table 4): n64_std_bn (−6.52/−0.31, 16 neg, 18v);\nn64_std_seq, n64_prbn, 3-fold LODO in Table 4."
+        "Off-scale (Table 4): Fixed-StdBN (−6.52/−0.31, 16 neg, 18v);\nFixed-SeqBN, Fixed-PRBN, 3-fold LODO in Table 4."
     )
     plot_risk_gain(
         axes[1], bld_rows,
         "(b) Frozen Extension (n=41, Correlated)\n14 Active / 24 Stage-1 / 3 Stage-2 Keep", 41,
         (-2.25, 0.22), (-0.30, 1.94), blind_callouts,
-        "Off-scale (Table 4): n64_std_bn (−4.80/+0.58, 19 neg, 39v);\nn64_std_seq, n64_prbn, proxy baselines in Table 4."
+        "Off-scale (Table 4): Fixed-StdBN (−4.80/+0.58, 19 neg, 39v);\nFixed-SeqBN, Fixed-PRBN, proxy baselines in Table 4."
     )
 
-    # Panel C: Per-suite extension breakdown INCLUDING phys_only_a025 & DUA-N64
+    # Panel C: Per-suite extension breakdown INCLUDING PhysGate-0.25 & DUA-N64
     ax = axes[2]
     suites = [
         ("Suite A: YOLOv8n\n(n=5, 5/5 act)", "A_yolov8n_cross_arch"),
@@ -653,9 +653,9 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
     x = np.arange(len(suites)); w = 0.19
     ax.axhline(0, color=C_GRAY, linestyle="--", linewidth=0.9)
     series = [
-        ("phys_only_a025", "#0099CC", "phys_only_a025"),
+        ("phys_only_a025", "#0099CC", "PhysGate-0.25"),
         ("pofa_v1",        C_GREEN,   "POFA-v1"),
-        ("phys_only_a050", C_BLUE,    "phys_only_a050"),
+        ("phys_only_a050", C_BLUE,    "PhysGate-0.50"),
         ("dua_n64",        "#AA3377", "DUA-N64"),
     ]
     for idx, (pol, col, lbl) in enumerate(series):
@@ -670,21 +670,104 @@ def fig8_pofa_evaluation(data: dict, manifest: dict):
         ax.bar(x + off, tvals, w, color=col, label=lbl)
         ax.bar(x + off, svals, w, color=col, alpha=0.40, hatch="//", edgecolor=C_DARK, linewidth=0.4)
 
-    ax.annotate("Stage-2 Δ vs a025:\n+0.95 pp (all net gain)", xy=(0 - 0.5 * w, 3.78), xytext=(0.42, 5.20),
+    ax.annotate("Stage-2 Δ vs PG-0.25:\n+0.95 pp (all net gain)", xy=(0 - 0.5 * w, 3.78), xytext=(0.42, 5.20),
                 arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=0.95), fontsize=6.3, fontweight="bold", color="#00664B")
     ax.annotate("DUA +1.82 / −1.35\n(7v); gated 0/12", xy=(1 + 1.5 * w, 1.85), xytext=(0.68, 3.10),
                 arrowprops=dict(arrowstyle="->", color="#AA3377", lw=0.95), fontsize=6.2, color="#7A1C54")
-    ax.annotate("BDD: vs a025 −0.04 tgt\nvs a050 +0.36 src\nCI [+0.33,+0.40]", xy=(2 - 0.5 * w, -0.14), xytext=(0.95, -2.55),
+    ax.annotate("BDD: vs PG-0.25 −0.04 tgt\nvs PG-0.50 +0.36 src\nCI [+0.33,+0.40]", xy=(2 - 0.5 * w, -0.14), xytext=(0.95, -2.55),
                 arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=0.95), fontsize=6.2, fontweight="bold", color="#00664B")
     ax.set_xticks(x); ax.set_xticklabels([s[0] for s in suites], fontsize=6.9)
     ax.set_ylim(-3.35, 5.95)
     ax.set_ylabel("Mean ΔAP50:95 [pp] (solid=Tgt, hatched=Src)")
-    ax.set_title("(c) Per-Suite Breakdown: phys_only_a025,\nPOFA-v1, phys_only_a050 & DUA-N64", fontsize=9.1)
+    ax.set_title("(c) Per-Suite Breakdown: PhysGate-0.25,\nPOFA-v1, PhysGate-0.50 & DUA-N64", fontsize=9.1)
     ax.grid(axis="y", linestyle=":", alpha=0.4)
     ax.legend(loc="upper right", fontsize=6.4, frameon=True, framealpha=0.92)
 
     fig.tight_layout()
     save_fig(fig, "fig8_pofa_evaluation", manifest)
+
+
+def graphical_abstract(data: dict, manifest: dict):
+    """Elsevier IVC Graphical Abstract (2.5:1 landscape, 2656x1062 px at 300 DPI >= 1328x531 minimum)."""
+    audit_path = os.path.join(ROOT, "manuscript", "data", "desktop_raw_audit.json")
+    dua_path = os.path.join(ROOT, "manuscript", "data", "exp5_dua_baseline_results.json")
+    aud = json.load(open(audit_path, "r", encoding="utf-8"))
+    dua = json.load(open(dua_path, "r", encoding="utf-8"))
+    d = data["pofa_exp4_exp5"]
+
+    fig = plt.figure(figsize=(8.853, 3.54), dpi=300)
+    fig.patch.set_facecolor("white")
+
+    # Full-width centered title banner (never clips on left/right!)
+    fig.text(0.50, 0.965, "When Should a Frozen Object Detector Adapt? Selective Normalization Trade-Offs",
+             ha="center", va="top", fontsize=9.8, fontweight="bold", color=C_DARK)
+    fig.text(0.50, 0.895, "Shift identifiability  ≠  Statistical repairability  ≠  Downstream detection utility",
+             ha="center", va="top", fontsize=7.6, style="italic", color=C_GRAY)
+
+    # Left & Center schematic canvas (61% width), Right real extension Pareto plot (34% width)
+    axL = fig.add_axes([0.015, 0.03, 0.595, 0.82])
+    axL.set_xlim(-0.025, 1.015); axL.set_ylim(-0.01, 1.00); axL.axis("off")
+
+    draw_box(axL, 0.01, 0.14, 0.44, 0.78,
+             "1. White-Box Diagnosis\n(AntMoving · TiROD · BDD100K)",
+             "• Pre-NMS decouples localization\n  collapse vs. score suppression\n"
+             "• Early BN lifts raw scores yet\n  harms TiROD & BDD night AP\n"
+             "• Fisher overlap θ_min = 14°–25°\n"
+             "• 4 structured operators fail to\n  beat uniform scalar shrinkage",
+             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=6.8)
+
+    draw_box(axL, 0.51, 0.14, 0.47, 0.78,
+             "2. Selective Normalization\n(Frozen POFA-v1 · Zero Target Labels)",
+             "• Stage 1: Photometric Consistency Gate\n"
+             "  (LOLO cos, log-var, exposure)\n"
+             "  → 31 ms early exit (24/41 extension)\n"
+             "• Stage 2: Unlabeled Output Feedback\n"
+             "  over A5 = {Keep, Interp, SeqBN, PRBN}\n"
+             "  → −74.9% BDD loss vs. PhysGate-0.50\n"
+             "  (95% CI [+0.334, +0.404] pp)",
+             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=6.6)
+
+    axL.add_patch(FancyArrowPatch((0.455, 0.53), (0.505, 0.53),
+                                  arrowstyle="-|>,head_width=4.5,head_length=5.5", color=C_DARK, linewidth=1.4))
+    axL.text(0.50, 0.03, "Safe-Oracle Audit: 100% Stage-1 precision (26/26), 51% recall → 21/27 abstentions miss safe gain",
+             ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#5B2C6F")
+
+    # Right panel: real 41-instance extension risk-gain frontier
+    axR = fig.add_axes([0.665, 0.16, 0.315, 0.62])
+    axR.axhline(0, color=C_GRAY, linestyle="--", linewidth=0.8)
+    axR.axvline(0, color=C_GRAY, linestyle="--", linewidth=0.8)
+    bld_map = {r["code"]: r for r in d["blind41"]}
+    bld_map["phys_only_a025"] = aud["exp5_reconciliation"]["all_blind_41"]["all_instances"]["phys_only_a025"]
+    bld_map["dua_n64"] = dua["summaries"]["ALL_BLIND_41"]
+    pts = [
+        ("phys_only_a025", "#0099CC", "d",  62, "PhysGate-0.25\n(0 neg, 0v)", (-0.75, 0.28), "right"),
+        ("pofa_v1",        C_GREEN,   "*", 130, "POFA-v1\n(0 neg, 2v)",       (-0.85, 0.65), "right"),
+        ("phys_only_a050", C_BLUE,    "D",  52, "PhysGate-0.50\n(0 neg, 1v)", (-1.05, 1.05), "right"),
+        ("n64_a025",       C_ORANGE,  "o",  52, "Fixed-0.25\n(5 neg, 4v)",    (-0.75, 1.38), "right"),
+        ("dua_n64",        "#AA3377", "p",  72, "DUA-N64\n(10 neg, 25v)",     (-1.35, 1.72), "left"),
+        ("keep",           C_DARK,    "o",  38, "Keep",                       (-0.22, -0.16), "right"),
+    ]
+    for code, col, mk, sz, lbl, xy_t, ha in pts:
+        r = bld_map[code]
+        axR.scatter([r["d_src"]], [r["d_tgt"]], color=col, marker=mk, s=sz, edgecolor=C_DARK, linewidth=0.6, zorder=5)
+        axR.annotate(lbl, xy=(r["d_src"], r["d_tgt"]), xytext=xy_t, ha=ha, va="center",
+                     fontsize=5.8, fontweight="bold" if code in ("pofa_v1", "phys_only_a025", "dua_n64") else "normal",
+                     color=C_DARK, linespacing=1.05,
+                     arrowprops=dict(arrowstyle="-", color="#888888", lw=0.6, shrinkA=1, shrinkB=2.5))
+    axR.set_xlim(-2.15, 0.20); axR.set_ylim(-0.30, 1.98)
+    axR.set_xlabel("Mean Source ΔAP [pp]", fontsize=7.2)
+    axR.set_ylabel("Mean Target ΔAP [pp]", fontsize=7.2)
+    axR.set_title("3. Extension Trade-Off (n=41)", fontsize=8.3, fontweight="bold", pad=4)
+    axR.tick_params(labelsize=6.5)
+    axR.grid(True, linestyle=":", alpha=0.4)
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    for ext in ("png", "pdf"):
+        p = os.path.join(OUT_DIR, f"graphical_abstract.{ext}")
+        kw = {"dpi": 300} if ext == "png" else {}
+        fig.savefig(p, **kw)
+        manifest["figures"].setdefault("graphical_abstract", {})[ext] = sha256_file(p)
+    plt.close(fig)
 
 
 def main():
@@ -708,6 +791,7 @@ def main():
     fig6_falsification(data, manifest)
     fig7_pofa_pipeline(manifest)
     fig8_pofa_evaluation(data, manifest)
+    graphical_abstract(data, manifest)
 
     man_path = os.path.join(OUT_DIR, "fig_manifest.json")
     with open(man_path, "w", encoding="utf-8") as f:

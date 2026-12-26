@@ -68,12 +68,12 @@ def build_table2_protocol_tex(data_sha: str) -> str:
 \textbf{Stage} & \textbf{Scope} & \textbf{Source Access} & \textbf{Target Cal / Fb} & \textbf{Target Labels} & \textbf{Coordinates \& Statistical Scope} \\
 \midrule
 Sampling \& probes & AntMoving ($R=160$, 128--320) & \texttt{train}/\texttt{val} (labeled) & 0 / 0 & Diagnostic / eval only & 10 seeds (20/40\,ep), 5 seeds (80\,ep); s42 color/deg.\ controls. \\
-Pre-NMS \& Stage-1 BN & AntMoving, TiROD, BDD100K & Source \texttt{val}/\texttt{calib\_day} & $N\!\in\![8,518]$ / 0 (224 obs) & Eval only & \textbf{Arithmetic variance} interp.\ (\texttt{bn\_interpolation.py}); separate $N=32/224$ count probe ($\neq$ FP). \\
-PR-BN Gate~0 \& P0 & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=192$ (\textbf{labeled} $B$) & 32 / 0 & Eval only & \textbf{Log-variance} $s_\ell=[\mu_\ell;\log(v_\ell+\epsilon)]$; dual PR-BN uncapped; 2{,}000-rep $N=32$ group bootstrap. \\
-Exp 1--3 falsification & 4 s42 models $\times$ 7 regimes & $N_{\mathrm{ref}}=192$ ($B$ in Exp~3) & 32 / 0 & Eval only (Exp~2 GT diag.) & Pre-registered stop-gates vs.\ scalar \& inverted controls. \\
-Exp 4 POFA-v1 LODO & 21 dev inst.\ (3 datasets $\times$ 3s) & $N_{\mathrm{ref}}=192$ + 32 unlab.\ fb & 32 / 32 disjoint & Eval + 2-fold LODO & 3-fold LODO (72-cfg grid); TiROD cal/fb share 7--8 blocks (eval 100\% disjoint). \\
-Exp 5 frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as Exp~4 & 32 / 32 disjoint & Eval only (zero tuning) & Frozen \texttt{POFA\_V1\_CFG} (\texttt{sret}$\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
-Equal-budget ($N=64$) & Suite~D (21) + Suites~A--C (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ \texttt{DUA-N64} \cite{mirza2022dua} bs$=4$), not forward compute (BDD100K $R=640$ ckpt on RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms fixed $N=64$). \\
+Pre-NMS \& Stage-1 BN & AntMoving, TiROD, BDD100K & Source \texttt{val}/\texttt{calib\_day} & $N\!\in\![8,518]$ / 0 (224 obs) & Eval only & \textbf{Arithmetic variance} interp.\ (Sec.\,4.3); separate $N=32/224$ count probe ($\neq$ FP). \\
+Identifiability \& P0 & 4 tracks $\times$ 7 regimes (21 inst.) & $N_{\mathrm{ref}}=192$ (\textbf{labeled} $\mathbf{B}$) & 32 / 0 & Eval only & \textbf{Log-variance} $\mathbf{s}_\ell=[\boldsymbol{\mu}_\ell;\log(\mathbf{v}_\ell+\epsilon)]$; dual PR-BN uncapped; 2{,}000-rep $N=32$ group bootstrap. \\
+Operator ablations & 4 s42 models $\times$ 7 regimes & $N_{\mathrm{ref}}=192$ ($\mathbf{B}$ in Abl.\,3) & 32 / 0 & Eval only (Abl.\,2 GT diag.) & Pre-registered stop-gates vs.\ scalar \& inverted controls (Sec.\,5.3). \\
+LODO calibration & 21 dev inst.\ (3 datasets $\times$ 3s) & $N_{\mathrm{ref}}=192$ + 32 unlab.\ fb & 32 / 32 disjoint & Eval + 2-fold LODO & 3-fold LODO (72-cfg grid); TiROD cal/fb share 7--8 blocks (eval 100\% disjoint). \\
+Frozen extension & 41 unseen inst.\ (5 v8n, 12 TiROD, 24 BDD) & Same as LODO & 32 / 32 disjoint & Eval only (zero tuning) & Frozen POFA-v1 (\texttt{sret}$\ge 0.92$); correlated lineages; 6/32 \texttt{day\_rainy} overlap \texttt{src\_ref} (0 eval). \\
+Equal-budget ($N=64$) & Dev (21) + Extension (41) & Method-dependent & 64 (cal$\cup$fb) / 0 & Eval only & Matches target image count (64, incl.\ DUA-N64 \cite{mirza2022dua} bs$=4$), not forward compute (BDD100K $R=640$ ckpt on RTX~4090: 31\,ms early exit vs.\ 1.37\,s Stage-1+2 vs.\ 63\,ms Fixed-0.25). \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -140,18 +140,18 @@ def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data
 
     order = [
         ("lodo_cv", "True 3-Fold LODO (fold-specific)", "64"),
-        ("pofa_v1", "\\textbf{Frozen POFA-v1 (\\texttt{sret}$\\ge 0.92$)}", "64"),
-        ("phys_only_a025", "Post-hoc: Physics-only (\\texttt{a025})", "32"),
-        ("phys_only_a050", "Ablation: Physics-only (\\texttt{a050})", "32"),
-        ("out_only_uncond", "Ablation: Output-only (\\texttt{uncond})", "64"),
-        ("posthoc_phys_score_only", "Post-hoc: Physics + score-only", "64"),
-        ("posthoc_phys_ret_only", "Post-hoc: Physics + retention-only", "64"),
-        ("dua_n64", "External: \\texttt{DUA-N64} (bs$=4$) \\cite{mirza2022dua}", "64"),
-        ("n64_a025", "Fixed equal-budget \\texttt{n64\\_a025}", "64"),
-        ("n64_a050", "Fixed equal-budget \\texttt{n64\\_a050}", "64"),
-        ("n64_std_seq", "Fixed equal-budget \\texttt{n64\\_std\\_seq}", "64"),
-        ("n64_prbn", "Fixed equal-budget \\texttt{n64\\_prbn\\_3ax}", "64"),
-        ("n64_std_bn", "Fixed equal-budget \\texttt{n64\\_std\\_bn}", "64"),
+        ("pofa_v1", "\\textbf{Frozen POFA-v1}", "64"),
+        ("phys_only_a025", "Post-hoc: PhysGate-0.25", "32"),
+        ("phys_only_a050", "Ablation: PhysGate-0.50", "32"),
+        ("out_only_uncond", "Ablation: OutputOnly", "64"),
+        ("posthoc_phys_score_only", "Post-hoc: PhysGate+Score", "64"),
+        ("posthoc_phys_ret_only", "Post-hoc: PhysGate+Ret", "64"),
+        ("dua_n64", "External: DUA-N64 (bs$=4$) \\cite{mirza2022dua}", "64"),
+        ("n64_a025", "Unconditional Fixed-0.25", "64"),
+        ("n64_a050", "Unconditional Fixed-0.50", "64"),
+        ("n64_std_seq", "Unconditional Fixed-SeqBN", "64"),
+        ("n64_prbn", "Unconditional Fixed-PRBN", "64"),
+        ("n64_std_bn", "Unconditional Fixed-StdBN", "64"),
         ("keep", "Keep (unadapted baseline)", "0"),
         ("oracle_safe", "\\textit{Safe Oracle ($\\mathcal{A}_5$, reference)}", "32"),
     ]
@@ -161,7 +161,7 @@ def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data
         f"% Source data SHA-256: {data_sha}",
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{Multi-objective evaluation of frozen POFA-v1 versus ablations, post-hoc low-cost \texttt{phys\_only\_a025} and single-proxy selectors, fixed-budget \texttt{DUA-N64} \cite{mirza2022dua}, and equal-target-budget ($N=64$) fixed baselines on 21 development instances (Exp~4 + Suite~D) and 41 frozen extension instances (Exp~5 Suites~A--C). Deltas are in percentage points (pp) relative to \texttt{keep}; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp.}",
+        r"\caption{Multi-objective evaluation of frozen POFA-v1 versus ablations, post-hoc low-cost PhysGate-0.25 and single-proxy selectors, fixed-budget DUA-N64 \cite{mirza2022dua}, and equal-target-budget ($N=64$) unconditional baselines on 21 development instances and 41 frozen extension instances (Suites~A--C). Deltas are in percentage points (pp) relative to Keep; \texttt{wc} is mean worst supported-class $\Delta$AP; safety violation is $\Delta\mathrm{src} < -1.5$\,pp or $\Delta\mathrm{wc} < -1.5$\,pp. Code-key mappings appear in Supplement S0.}",
         r"\label{tab:pofa_main}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4pt}",
@@ -195,7 +195,7 @@ def build_table4_pofa_tex(data: dict, audit: dict | None, dua: dict | None, data
         r"\end{tabular}}",
         r"\vspace{2pt}",
         r"\begin{minipage}{\textwidth}\scriptsize",
-        r"The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Under Stage-1 physics gating, post-hoc \texttt{phys\_only\_a025} (0/62 violations), frozen POFA-v1 (1 dev / 2 ext.\ violations on YOLOv8n), and \texttt{phys\_only\_a050} (0/1 violations) all observe 0/62 negative target regressions and trace a risk--gain--cost trade-off; POFA-v1's net Stage-2 extension target gain over \texttt{phys\_only\_a025} ($+0.095$\,pp) comes entirely from private AntMoving YOLOv8n ($+0.951$\,pp), with $0.000$\,pp on TiROD and $-0.036$\,pp on BDD100K. On BDD100K Suite~C ($n=24$), POFA-v1 cuts source loss by 74.9\% vs.\ \texttt{phys\_only\_a050} ($+0.3643$\,pp, exact 2{,}000-rep paired group-bootstrap 95\% CI $[+0.3344,+0.4038]$\,pp, 0/2{,}000 reversals), while no reliable additional source advantage over \texttt{phys\_only\_a025} is detected ($+0.0057$\,pp, $[-0.0058,+0.0182]$). Blind~41 split: 14 active (34.1\%), 24 Stage-1 early exits (58.5\%), 3 Stage-2 abstentions (7.3\%); 21/27 abstentions (77.8\%) miss a safe positive opportunity. \texttt{DUA-N64} adapts DUA \cite{mirza2022dua} to our fixed-budget one-shot protocol (16 raw mini-batches of 4, no per-sample TTA aug., $m_t=0.1\cdot 0.94^{t-1}+0.005$, all BN layers; 0.163\,s mean adaptation on RTX~4090).",
+        r"The 62 total instances share base checkpoints, source evaluation splits, and scene lineages and are not independent random trials. Under Stage-1 physics gating, post-hoc PhysGate-0.25 (0/62 violations), frozen POFA-v1 (1 dev / 2 ext.\ violations on YOLOv8n), and PhysGate-0.50 (0/1 violations) all observe 0/62 negative target regressions and trace a risk--gain--cost trade-off; POFA-v1's net Stage-2 extension target gain over PhysGate-0.25 ($+0.095$\,pp) comes entirely from private AntMoving YOLOv8n ($+0.951$\,pp), with $0.000$\,pp on TiROD and $-0.036$\,pp on BDD100K. On BDD100K Suite~C ($n=24$), POFA-v1 cuts source loss by 74.9\% vs.\ PhysGate-0.50 ($+0.3643$\,pp, exact 2{,}000-rep paired group-bootstrap 95\% CI $[+0.3344,+0.4038]$\,pp, 0/2{,}000 reversals), while no reliable additional source advantage over PhysGate-0.25 is detected ($+0.0057$\,pp, $[-0.0058,+0.0182]$). Extension split: 14 active (34.1\%), 24 Stage-1 early exits (58.5\%), 3 Stage-2 abstentions (7.3\%); 21/27 abstentions (77.8\%) miss a safe positive opportunity. DUA-N64 adapts DUA \cite{mirza2022dua} to our fixed-budget one-shot protocol (16 raw mini-batches of 4, no per-sample TTA aug., $m_t=0.1\cdot 0.94^{t-1}+0.005$, all BN layers; 0.163\,s mean adaptation on RTX~4090).",
         r"\end{minipage}",
         r"\end{table*}",
     ]

@@ -1,0 +1,11 @@
+# Figure Alt Texts for Elsevier *Image and Vision Computing* (Short Descriptions <= 200 chars)
+
+- **Graphical Abstract (`graphical_abstract.png`, 2656x1062 px, 300 DPI):** Three-panel visual summary linking white-box BN failure diagnosis, two-stage POFA-v1 selective normalization, and the 41-instance extension risk-gain frontier against PhysGate-0.25 and DUA-N64.
+- **Fig. 1 (`fig1_overview.pdf`):** Conceptual flowchart of the three-question VISAGE study connecting representation failure anatomy (Sec. 4), photometric identifiability and operator falsification (Sec. 5), and selective adaptation (Secs. 6-7).
+- **Fig. 2 (`fig2_color_counterfactuals.pdf`):** Real median-area AntMoving white-bear counterfactual image strip across five color masks above a horizontal bar chart comparing white-bear and overall AP across eight chromatic interventions.
+- **Fig. 3 (`fig3_prenms.pdf`):** Three-panel pre-NMS diagnostic plot showing AntMoving raw vs. joint coverage, log-scale conditional class-score recovery after early BN, and BDD100K night score suppression.
+- **Fig. 4 (`fig4_bn_cross_domain.pdf`):** Three-panel plot of cross-domain BN target vs. source AP trade-offs, disjoint unlabeled safety observables across three benchmarks, and BDD100K night detection-count expansion ratios.
+- **Fig. 5 (`fig5_geometry_oblique.pdf`):** Three-panel Fisher-geometry plot showing 5-axis vs. 3-axis condition numbers and subspace angles, cross-layer LOLO cosine separation, and oblique minus orthogonal bootstrap AP CIs.
+- **Fig. 6 (`fig6_falsification.pdf`):** Four-panel operator falsification summary comparing PR-BN v2 win counts against scalar controls and seed-42 stop-gate ablations for logit CFAR, foreground BN, and channel-purity weighting.
+- **Fig. 7 (`fig7_pofa_pipeline.pdf`):** Two-stage decision flowchart of frozen POFA-v1 showing offline source setup, Stage-1 physical gate with 31 ms early exit, Stage-2 output-feedback selection in 1.37 s, and dual abstention paths.
+- **Fig. 8 (`fig8_pofa_evaluation.pdf`):** Three-panel risk-gain comparison of POFA-v1, PhysGate-0.25, PhysGate-0.50, Fixed baselines, and DUA-N64 on development (n=21), extension (n=41), and per-suite target/source bars.

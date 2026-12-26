@@ -1,6 +1,6 @@
 ## 6. Physics-Guided Constrained Output-Feedback Adaptation (POFA-v1)
 
-Because structured single-step operators rarely beat uniform scalar shrinkage while unconditional updates risk negative transfer, we formulate POFA-v1, a source-assisted, gradient-free, one-shot selective normalization policy over five two-site BN actions with explicit abstention (Fig. 7). Learned detector weights remain frozen throughout. Offline setup uses $N_{\mathrm{ref}}=192$ labeled source images to construct $(\mathbf{A}, \mathbf{Q}_B)$, while online deployment reads unlabeled source feedback ($N_{\mathrm{sfb}}=32$) alongside disjoint unlabeled target calibration ($N_{\mathrm{cal}}=32$) and target feedback ($N_{\mathrm{fb}}=32$) sets, requiring zero target labels.
+Because structured single-step operators rarely beat uniform scalar shrinkage while unconditional updates risk negative transfer, we formulate POFA-v1, a source-assisted, gradient-free, one-shot selective normalization policy over five two-site BN actions with explicit abstention (Fig. 8). Learned detector weights remain frozen throughout. Offline setup uses $N_{\mathrm{ref}}=192$ labeled source images to construct $(\mathbf{A}, \mathbf{Q}_B)$, while online deployment reads unlabeled source feedback ($N_{\mathrm{sfb}}=32$) alongside disjoint unlabeled target calibration ($N_{\mathrm{cal}}=32$) and target feedback ($N_{\mathrm{fb}}=32$) sets, requiring zero target labels.
 
 ### 6.1 Predefined Sites, State Coordinates, and Compact Action Pool
 

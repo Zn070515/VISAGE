@@ -22,7 +22,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle, Polygon, Arc, Ellipse, Circle
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_PATH = os.path.join(ROOT, "manuscript", "data", "verified_report_data.json")
@@ -85,45 +85,183 @@ def draw_box(ax, x, y, w, h, title, body, fc, ec, title_color=C_DARK, fontsize=7
 
 
 def fig1_overview(manifest: dict):
-    fig, ax = plt.subplots(figsize=(10.5, 3.65))
+    """White-box frozen detector schematic & visual three-question roadmap (replaces text-bullet boxes)."""
+    fig = plt.figure(figsize=(11.4, 4.45))
+    ax = fig.add_axes([0.005, 0.01, 0.99, 0.98])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    ax.text(0.5, 0.96, "Three-Question Scientific Architecture: When Should a Frozen Object Detector Adapt?",
-            ha="center", va="top", fontsize=10.8, fontweight="bold", color=C_DARK)
-    ax.text(0.5, 0.885, "Core thesis:  Shift identifiability   ≠   Normalization repairability   ≠   Downstream detection utility",
-            ha="center", va="top", fontsize=8.3, style="italic", color=C_GRAY)
+    # Banner
+    ax.text(0.50, 0.975, "White-Box Frozen Detector Map & Three-Stage VISAGE Framework",
+            ha="center", va="top", fontsize=11.0, fontweight="bold", color=C_DARK)
+    ax.text(0.50, 0.915, "Core thesis:   Shift identifiability   ≠   Normalization repairability   ≠   Downstream detection utility",
+            ha="center", va="top", fontsize=8.4, style="italic", color=C_GRAY)
 
-    draw_box(ax, 0.025, 0.14, 0.29, 0.65,
-             "Q1: Representation (Sec. 4)\nWhy category-specific OOD collapse?",
-             "• Chroma-budget reallocation:\n  no reliable gain (10 seeds)\n"
-             "• Local chromatic shortcuts\n  (bg_gray: −92% bear_white AP)\n"
-             "• Pre-NMS dual failure regimes:\n  localization vs. score suppression\n"
-             "• Early BN lifts raw scores yet\n  triggers source & external harm",
-             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=7.2)
+    # ---- TOP STRIP: Frozen Single-Stage Detector Pipeline (y = 0.56 .. 0.84) ----
+    # Outer light-gray container for the detector pipeline
+    ax.add_patch(FancyBboxPatch((0.018, 0.565), 0.964, 0.285,
+                                boxstyle="round,pad=0.008,rounding_size=0.018",
+                                facecolor="#F8FAFC", edgecolor="#CBD5E1", linewidth=1.0, linestyle="--"))
+    ax.text(0.030, 0.835, r"Frozen Single-Stage Detector  $f_\theta$  (Learned Weights Locked · Zero Backpropagation)",
+            ha="left", va="top", fontsize=7.5, fontweight="bold", color="#334155")
 
-    draw_box(ax, 0.355, 0.14, 0.29, 0.65,
-             "Q2: Intervention (Sec. 5)\nWhy drift ID ≠ effective control?",
-             "• Fisher-weighted early BN geometry\n"
-             "• Photometric A & luminance-\n  matched nuisance B overlap\n  (θ_min = 14.1°–25.5°)\n"
-             "• Counterexample: oblique beats\n  orthogonal in 6/7 AP regimes\n  despite higher 5-ax L2 error\n"
-             "• 4 structured operators fail to\n  beat uniform scalar shrinkage",
-             "#FEF5E7", C_ORANGE, title_color="#8C5B00", fontsize=7.2)
+    # 1) Input Image visual icon
+    ax.add_patch(FancyBboxPatch((0.032, 0.605), 0.088, 0.175,
+                                boxstyle="round,pad=0.005,rounding_size=0.012",
+                                facecolor="#1E3A8A", edgecolor=C_DARK, linewidth=1.0))
+    # Mini stylized scene inside input frame (floor + white target + dark overlay hint)
+    ax.add_patch(Circle((0.076, 0.675), 0.020, facecolor="#E2E8F0", edgecolor="#94A3B8", lw=0.7))
+    ax.add_patch(Rectangle((0.058, 0.648), 0.036, 0.052, fill=False, edgecolor="#22C55E", lw=1.0, ls="--"))
+    ax.text(0.076, 0.618, r"Shifted $\mathbf{x}$", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color="white")
+    ax.text(0.076, 0.583, "Input Frame", ha="center", va="center", fontsize=6.8, fontweight="bold", color=C_DARK)
 
-    draw_box(ax, 0.685, 0.14, 0.29, 0.65,
-             "Q3: Decision (Secs. 6–7)\nWhen to adapt vs. abstain?",
-             "• Pivot from complex actuators\n  to risk-sensitive selection\n"
-             "• POFA-v1: physical gating +\n  output feedback + explicit keep\n"
-             "• Multi-objective trade-off across\n  62 correlated instances:\n  0/62 target regressions, −74.9%\n  BDD source loss vs. phys-only,\n  quantified coverage & cost",
-             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=7.2)
+    # 2) Early Backbone BN Sites (Highlighted Observation & Actuation Zone)
+    ax.add_patch(FancyBboxPatch((0.155, 0.592), 0.235, 0.205,
+                                boxstyle="round,pad=0.006,rounding_size=0.015",
+                                facecolor="#E8F8F5", edgecolor=C_GREEN, linewidth=1.3))
+    ax.text(0.2725, 0.785, "Early Backbone BN Sites", ha="center", va="top",
+            fontsize=7.3, fontweight="bold", color="#00664B")
+    bn_specs = [
+        (0.167, "m0", "model.0.bn", "Obs", "#D6EAF8", C_BLUE, "#004C7A"),
+        (0.242, "m1", "model.1.bn", "Obs+Act", "#D1F2EB", C_GREEN, "#00664B"),
+        (0.317, "m2", "m2.cv1.bn",  "Obs+Act", "#D1F2EB", C_GREEN, "#00664B"),
+    ]
+    for bx, short, full, role, fc, ec, tc in bn_specs:
+        ax.add_patch(FancyBboxPatch((bx, 0.612), 0.062, 0.132,
+                                    boxstyle="round,pad=0.004,rounding_size=0.010",
+                                    facecolor=fc, edgecolor=ec, linewidth=1.1))
+        ax.text(bx + 0.031, 0.728, short, ha="center", va="top", fontsize=7.6, fontweight="bold", color=tc)
+        ax.text(bx + 0.031, 0.678, full, ha="center", va="center", fontsize=5.7, color=C_DARK)
+        ax.text(bx + 0.031, 0.630, role, ha="center", va="center", fontsize=6.0, fontweight="bold", color=tc)
 
-    for x0, x1 in [(0.320, 0.350), (0.650, 0.680)]:
-        arr = FancyArrowPatch((x0, 0.46), (x1, 0.46), arrowstyle="-|>,head_width=5,head_length=6",
-                              color=C_DARK, linewidth=1.5)
-        ax.add_patch(arr)
+    # 3) Deep Frozen Backbone & Neck (70+ locked BN blocks)
+    ax.add_patch(FancyBboxPatch((0.425, 0.605), 0.165, 0.175,
+                                boxstyle="round,pad=0.005,rounding_size=0.012",
+                                facecolor="#E5E7EB", edgecolor="#6B7280", linewidth=1.1))
+    # Stacked mini layer bars inside
+    for i in range(6):
+        ax.add_patch(Rectangle((0.438 + i * 0.023, 0.660), 0.015, 0.080 - i * 0.006,
+                               facecolor="#9CA3AF", edgecolor="#4B5563", lw=0.5))
+    ax.text(0.5075, 0.766, "Frozen Deep Backbone & Neck", ha="center", va="top",
+            fontsize=6.8, fontweight="bold", color="#374151")
+    ax.text(0.5075, 0.625, "70 deeper BN layers locked\n(zero OOD rescue effect)", ha="center", va="center",
+            fontsize=6.0, color="#4B5563", linespacing=1.15)
 
-    ax.text(0.170, 0.055, "Evidence: Figs. 2–4 & Table 3", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#004C7A")
-    ax.text(0.500, 0.055, "Evidence: Figs. 5–6 & Supplement S3", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#8C5B00")
-    ax.text(0.830, 0.055, "Evidence: Figs. 7–8 & Table 4", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#00664B")
+    # 4) Pre-NMS Raw Detection Head
+    ax.add_patch(FancyBboxPatch((0.625, 0.605), 0.135, 0.175,
+                                boxstyle="round,pad=0.005,rounding_size=0.012",
+                                facecolor="#FEF5E7", edgecolor=C_ORANGE, linewidth=1.2))
+    ax.text(0.6925, 0.766, "Pre-NMS Raw Head", ha="center", va="top",
+            fontsize=7.0, fontweight="bold", color="#8C5B00")
+    # Mini anchor grid visualization
+    for gx in (0.645, 0.672, 0.699, 0.726):
+        for gy in (0.652, 0.692):
+            ax.add_patch(Rectangle((gx, gy), 0.020, 0.028, fill=False, edgecolor="#D97706", lw=0.6, alpha=0.65))
+    ax.add_patch(Rectangle((0.670, 0.650), 0.028, 0.044, fill=False, edgecolor=C_BLUE, lw=1.2))
+    ax.text(0.6925, 0.622, r"Anchors $b_j$ & raw $p_j(c)$", ha="center", va="center", fontsize=6.1, color=C_DARK)
+
+    # 5) Threshold & NMS funnel
+    funnel = Polygon([[0.790, 0.760], [0.858, 0.760], [0.840, 0.625], [0.808, 0.625]],
+                     closed=True, facecolor="#F3E8FF", edgecolor=C_PURPLE, linewidth=1.1)
+    ax.add_patch(funnel)
+    ax.text(0.824, 0.708, "Conf ≥ 0.25\n+ NMS", ha="center", va="center",
+            fontsize=6.5, fontweight="bold", color="#5B2C6F", linespacing=1.18)
+
+    # 6) Post-NMS AP output
+    ax.add_patch(FancyBboxPatch((0.888, 0.618), 0.080, 0.150,
+                                boxstyle="round,pad=0.005,rounding_size=0.012",
+                                facecolor="#EBF5FB", edgecolor=C_BLUE, linewidth=1.2))
+    ax.text(0.928, 0.726, "Post-NMS", ha="center", va="center", fontsize=7.0, fontweight="bold", color="#004C7A")
+    ax.text(0.928, 0.674, "Target &\nSource AP", ha="center", va="center", fontsize=6.6, color=C_DARK, linespacing=1.15)
+
+    # Pipeline arrows
+    for x0, x1 in [(0.123, 0.150), (0.394, 0.420), (0.594, 0.620), (0.764, 0.788), (0.858, 0.883)]:
+        ax.add_patch(FancyArrowPatch((x0, 0.692), (x1, 0.692),
+                                     arrowstyle="-|>,head_width=4,head_length=5", color=C_DARK, lw=1.25))
+
+    # ---- BOTTOM STRIP: Three Visual Conceptual Insets (Q1, Q2, Q3) (y = 0.04 .. 0.49) ----
+    # Dashed vertical connectors from detector pipeline to Q1, Q2, Q3
+    ax.plot([0.692, 0.692, 0.175, 0.175], [0.598, 0.530, 0.530, 0.492], ls=":", color=C_BLUE, lw=1.0, alpha=0.8)
+    ax.plot([0.272, 0.272, 0.500, 0.500], [0.588, 0.542, 0.542, 0.492], ls=":", color=C_ORANGE, lw=1.0, alpha=0.85)
+    ax.plot([0.272, 0.830, 0.830], [0.542, 0.542, 0.492], ls=":", color=C_GREEN, lw=1.0, alpha=0.85)
+
+    # --- Q1 Inset (Left): Pre-NMS Dual Failure Decoupling ---
+    ax.add_patch(FancyBboxPatch((0.018, 0.045), 0.308, 0.440,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#EBF5FB", edgecolor=C_BLUE, linewidth=1.2))
+    ax.text(0.172, 0.468, "Q1: Pre-NMS Failure Decoupling (Sec. 4)",
+            ha="center", va="top", fontsize=7.8, fontweight="bold", color="#004C7A")
+
+    # Mini box A: Localization collapse
+    ax.add_patch(Rectangle((0.036, 0.215), 0.125, 0.195, facecolor="#FFFFFF", edgecolor="#94A3B8", lw=0.9))
+    ax.add_patch(Rectangle((0.072, 0.265), 0.052, 0.095, fill=False, edgecolor="#16A34A", lw=1.4, ls="--"))
+    ax.text(0.098, 0.375, "GT", ha="center", va="center", fontsize=6.0, fontweight="bold", color="#16A34A")
+    ax.text(0.098, 0.242, "No anchor (IoU<0.5)", ha="center", va="center", fontsize=5.7, color=C_VERM, fontweight="bold")
+    ax.text(0.098, 0.190, "Mode A: Loc. Collapse\n(fixed by pretraining)", ha="center", va="top",
+            fontsize=6.0, color=C_DARK, linespacing=1.15)
+
+    # Mini box B: Score suppression
+    ax.add_patch(Rectangle((0.184, 0.215), 0.125, 0.195, facecolor="#FFFFFF", edgecolor="#94A3B8", lw=0.9))
+    ax.add_patch(Rectangle((0.218, 0.265), 0.052, 0.095, fill=False, edgecolor="#16A34A", lw=1.4, ls="--"))
+    ax.add_patch(Rectangle((0.223, 0.270), 0.048, 0.090, fill=False, edgecolor=C_ORANGE, lw=1.4))
+    ax.text(0.246, 0.378, r"$s_g = 0.004 < 0.25$", ha="center", va="center", fontsize=5.7, fontweight="bold", color="#B45309")
+    ax.text(0.246, 0.242, "Killed by threshold!", ha="center", va="center", fontsize=5.7, color=C_VERM, fontweight="bold")
+    ax.text(0.246, 0.190, "Mode B: Score Suppr.\n(BN lifts $s_g$, may hurt AP)", ha="center", va="top",
+            fontsize=6.0, color=C_DARK, linespacing=1.15)
+    ax.text(0.172, 0.068, "Evidence: Figs. 2–4 & Table 3", ha="center", va="center", fontsize=6.6, fontweight="bold", color="#004C7A")
+
+    # --- Q2 Inset (Center): Fisher Subspace Overlap & Operator Falsification ---
+    ax.add_patch(FancyBboxPatch((0.346, 0.045), 0.308, 0.440,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#FEF5E7", edgecolor=C_ORANGE, linewidth=1.2))
+    ax.text(0.500, 0.468, "Q2: Fisher Overlap & Limits (Sec. 5)",
+            ha="center", va="top", fontsize=7.8, fontweight="bold", color="#8C5B00")
+
+    # Mini geometric vector diagram inside Q2
+    ox, oy = 0.378, 0.185
+    ax.add_patch(FancyArrowPatch((ox, oy), (ox + 0.190, oy + 0.042),
+                                 arrowstyle="-|>,head_width=4,head_length=5", color=C_BLUE, lw=1.6))
+    ax.text(ox + 0.194, oy + 0.040, r"Photometric $\mathbf{A}_w$", ha="left", va="center", fontsize=6.1, fontweight="bold", color=C_BLUE)
+    ax.add_patch(FancyArrowPatch((ox, oy), (ox + 0.165, oy + 0.135),
+                                 arrowstyle="-|>,head_width=4,head_length=5", color=C_VERM, lw=1.6))
+    ax.text(ox + 0.165, oy + 0.150, r"Nuisance $\mathbf{B}$", ha="center", va="bottom", fontsize=6.1, fontweight="bold", color=C_VERM)
+    ax.add_patch(FancyArrowPatch((ox, oy), (ox + 0.152, oy + 0.092),
+                                 arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_DARK, lw=1.2, ls="--"))
+    ax.text(ox + 0.095, oy + 0.055, "$\u03b8_{\\min}$\n14°–25°", ha="center", va="center",
+            fontsize=5.9, fontweight="bold", color="#8C5B00",
+            bbox=dict(boxstyle="round,pad=0.12", fc="#FFFBEB", ec=C_ORANGE, lw=0.6))
+    ax.text(0.500, 0.122, "4 structured operators fail to consistently\nbeat uniform scalar shrinkage",
+            ha="center", va="center", fontsize=6.1, color=C_DARK, linespacing=1.18)
+    ax.text(0.500, 0.068, "Evidence: Figs. 5–7 & Supplement S3", ha="center", va="center", fontsize=6.6, fontweight="bold", color="#8C5B00")
+
+    # --- Q3 Inset (Right): Selective Normalization Decision ---
+    ax.add_patch(FancyBboxPatch((0.674, 0.045), 0.308, 0.440,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#E8F8F5", edgecolor=C_GREEN, linewidth=1.2))
+    ax.text(0.828, 0.468, "Q3: Selective Normalization (Secs. 6–7)",
+            ha="center", va="top", fontsize=7.8, fontweight="bold", color="#00664B")
+
+    # Mini flow inside Q3
+    ax.add_patch(FancyBboxPatch((0.728, 0.352), 0.200, 0.068,
+                                boxstyle="round,pad=0.005,rounding_size=0.012",
+                                facecolor="#FEF9E7", edgecolor=C_ORANGE, lw=1.0))
+    ax.text(0.828, 0.386, "Stage 1: Photometric Gate", ha="center", va="center", fontsize=6.4, fontweight="bold", color="#7E5109")
+    # Fail -> Abstain
+    ax.add_patch(FancyArrowPatch((0.775, 0.348), (0.742, 0.278),
+                                 arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_VERM, lw=1.1))
+    ax.add_patch(FancyBboxPatch((0.690, 0.205), 0.112, 0.068,
+                                boxstyle="round,pad=0.004,rounding_size=0.010",
+                                facecolor="#FDEDEC", edgecolor=C_VERM, lw=1.0))
+    ax.text(0.746, 0.239, "Abstain (Keep)\nZero update", ha="center", va="center", fontsize=5.9, fontweight="bold", color="#8E2800")
+    # Pass -> Stage 2
+    ax.add_patch(FancyArrowPatch((0.880, 0.348), (0.898, 0.278),
+                                 arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_GREEN, lw=1.1))
+    ax.add_patch(FancyBboxPatch((0.822, 0.205), 0.145, 0.068,
+                                boxstyle="round,pad=0.004,rounding_size=0.010",
+                                facecolor="#D1F2EB", edgecolor=C_GREEN, lw=1.0))
+    ax.text(0.8945, 0.239, "Stage 2: Output FB\nPool A5 → m1, m2", ha="center", va="center", fontsize=5.9, fontweight="bold", color="#00664B")
+    ax.text(0.828, 0.125, "0/62 target regressions · explicit trade-off\nvs. safety, coverage & forgone opportunity",
+            ha="center", va="center", fontsize=6.1, color=C_DARK, linespacing=1.18)
+    ax.text(0.828, 0.068, "Evidence: Figs. 8–9 & Table 4", ha="center", va="center", fontsize=6.6, fontweight="bold", color="#00664B")
 
     save_fig(fig, "fig1_overview", manifest)
 
@@ -490,68 +628,369 @@ def fig6_falsification(data: dict, manifest: dict):
     save_fig(fig, "fig6_falsification", manifest)
 
 
+def fig5_geometry_concept(manifest: dict):
+    """Conceptual 3-panel geometric schematic for Section 5:
+    (a) Fisher-whitened subspace overlap (theta_min),
+    (b) Orthogonal vs. oblique projection (M_B = I - Q_B Q_B^T) & regularization,
+    (c) Cross-layer LOLO consistency check (pure photometric vs. confounded night).
+    """
+    fig = plt.figure(figsize=(12.0, 4.10))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 1.12, 1.13], wspace=0.12,
+                          left=0.02, right=0.985, top=0.87, bottom=0.05)
+
+    fig.text(0.50, 0.965, "Geometric Mechanism of Photometric Identifiability, Oblique Deconfounding & LOLO Consistency",
+             ha="center", va="top", fontsize=10.3, fontweight="bold", color=C_DARK)
+
+    # ===== (a) Fisher-Whitened Subspace Overlap =====
+    ax = fig.add_subplot(gs[0])
+    ax.set_xlim(-0.18, 1.24); ax.set_ylim(-0.28, 1.05); ax.set_aspect("equal"); ax.axis("off")
+    ax.set_title("(a) Early-BN Fisher Subspace Overlap", fontsize=8.8, fontweight="bold", color="#004C7A", pad=4)
+
+    # Light background coordinate axes
+    ax.annotate("", xy=(1.14, 0.0), xytext=(-0.08, 0.0),
+                arrowprops=dict(arrowstyle="->", color="#CBD5E1", lw=1.0))
+    ax.annotate("", xy=(0.0, 0.96), xytext=(0.0, -0.06),
+                arrowprops=dict(arrowstyle="->", color="#CBD5E1", lw=1.0))
+    ax.text(1.14, -0.04, r"Whitened $\mathbf{\mu}$", ha="right", va="top", fontsize=6.5, color=C_GRAY)
+    ax.text(-0.04, 0.96, r"$\log \mathbf{v} / \sqrt{2}$", ha="right", va="top", fontsize=6.5, color=C_GRAY)
+
+    # Shaded photometric & nuisance cones
+    ang_A = np.deg2rad(15)
+    ang_B = np.deg2rad(44)
+    eA = np.array([np.cos(ang_A), np.sin(ang_A)])
+    eB = np.array([np.cos(ang_B), np.sin(ang_B)])
+
+    cone_A = Polygon([[0, 0], [1.08 * np.cos(ang_A - 0.08), 1.08 * np.sin(ang_A - 0.08)],
+                      [1.08 * np.cos(ang_A + 0.08), 1.08 * np.sin(ang_A + 0.08)]],
+                     closed=True, facecolor="#DBEAFE", edgecolor="none", alpha=0.65)
+    cone_B = Polygon([[0, 0], [1.02 * np.cos(ang_B - 0.08), 1.02 * np.sin(ang_B - 0.08)],
+                      [1.02 * np.cos(ang_B + 0.08), 1.02 * np.sin(ang_B + 0.08)]],
+                     closed=True, facecolor="#FFEDD5", edgecolor="none", alpha=0.65)
+    ax.add_patch(cone_A); ax.add_patch(cone_B)
+
+    # Subspace rays
+    ax.annotate("", xy=1.08 * eA, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42", color=C_BLUE, lw=1.9))
+    ax.annotate("", xy=1.02 * eB, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42", color=C_VERM, lw=1.9))
+    ax.text(1.10 * eA[0], 1.02 * eA[1] - 0.10, "Photometric $\\mathcal{R}(\\mathbf{A}_w)$\n(exposure, WB, $\\gamma$)",
+            ha="right", va="top", fontsize=6.4, fontweight="bold", color="#004C7A", linespacing=1.12)
+    ax.text(0.80 * eB[0] - 0.04, 1.00 * eB[1] + 0.02, "Nuisance $\\mathcal{R}(\\mathbf{B})$\n(class, density, texture;\n$\\Delta\\mathrm{lum}\\leq 0.01$)",
+            ha="center", va="bottom", fontsize=6.3, fontweight="bold", color="#9A3412", linespacing=1.12)
+
+    # Principal angle arc (cleanly inside before parallelogram!)
+    arc = Arc((0, 0), 0.54, 0.54, angle=0, theta1=15, theta2=44, color="#8C5B00", lw=1.6)
+    ax.add_patch(arc)
+    ax.text(0.36 * np.cos(np.deg2rad(30)), 0.36 * np.sin(np.deg2rad(30)) + 0.02,
+            "$\\theta_{\\min}$\n$14^\\circ$–$25^\\circ$", ha="left", va="center", fontsize=6.4, fontweight="bold", color="#8C5B00",
+            bbox=dict(boxstyle="round,pad=0.14", fc="#FFFBEB", ec=C_ORANGE, lw=0.7), zorder=8)
+
+    # Observed drift vector d_w = u*eA + v*eB (placed further out so zero clash with arc!)
+    pt_u = 0.62 * eA
+    pt_v = 0.44 * eB
+    pt_d = pt_u + pt_v
+    ax.plot([pt_u[0], pt_d[0]], [pt_u[1], pt_d[1]], ls=":", color=C_VERM, lw=1.1)
+    ax.plot([pt_v[0], pt_d[0]], [pt_v[1], pt_d[1]], ls=":", color=C_BLUE, lw=1.1)
+    ax.annotate("", xy=pt_d, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42", color=C_DARK, lw=1.9))
+    ax.text(pt_d[0] + 0.02, pt_d[1] + 0.04, r"$\mathbf{d}_w = \mathbf{W}(\mathbf{s}_{\mathrm{tgt}}-\mathbf{s}_{\mathrm{src}})$",
+            ha="right", va="bottom", fontsize=6.5, fontweight="bold", color=C_DARK)
+    ax.scatter([0], [0], color=C_DARK, s=22, zorder=6)
+    ax.text(-0.04, -0.04, r"$\mathbf{s}_{\mathrm{src}}$", ha="right", va="top", fontsize=6.6, fontweight="bold", color=C_DARK)
+
+    ax.text(0.52, -0.24, r"Narrow $\theta_{\min} \to \mathbf{B}$ absorbs $R^2_B = 0.81$–$0.85$ even on pure darkening",
+            ha="center", va="center", fontsize=6.2, style="italic", color=C_GRAY)
+
+    # ===== (b) Orthogonal vs. Oblique Projection (M_B) =====
+    ax = fig.add_subplot(gs[1])
+    ax.set_xlim(-0.14, 1.28); ax.set_ylim(-0.28, 1.05); ax.set_aspect("equal"); ax.axis("off")
+    ax.set_title("(b) Orthogonal vs. Oblique Deconfounding", fontsize=8.8, fontweight="bold", color="#00664B", pad=4)
+
+    # Rays A_w and B
+    ax.annotate("", xy=1.16 * eA, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42", color=C_BLUE, lw=1.7))
+    ax.annotate("", xy=0.98 * eB, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42", color=C_VERM, lw=1.7))
+    ax.text(1.18 * eA[0], 1.18 * eA[1] - 0.03, r"$\mathcal{R}(\mathbf{A}_w)$", ha="right", va="top", fontsize=6.8, fontweight="bold", color=C_BLUE)
+    ax.text(0.95 * eB[0] - 0.03, 0.99 * eB[1] + 0.02, r"$\mathcal{R}(\mathbf{B})$", ha="right", va="bottom", fontsize=6.8, fontweight="bold", color=C_VERM)
+
+    # Observed vector d_w = true_phot (0.48*eA) + nuisance (0.50*eB)
+    p_true = 0.48 * eA
+    p_d = p_true + 0.50 * eB
+    p_orth = float(np.dot(p_d, eA)) * eA
+
+    # Finite-sample noise ellipse around d_w (N=32)
+    ell = Ellipse(p_d, width=0.14, height=0.14, facecolor="#F3E8FF", edgecolor=C_PURPLE, lw=0.9, ls="--", alpha=0.65)
+    ax.add_patch(ell)
+    ax.text(p_d[0] + 0.09, p_d[1] + 0.03, "$N=32$\nnoise", ha="left", va="center", fontsize=6.0, color="#6B21A8")
+
+    # Observed vector
+    ax.annotate("", xy=p_d, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.26,head_length=0.42", color=C_DARK, lw=1.8))
+    ax.text(p_d[0] - 0.05, p_d[1] + 0.07, r"Observed $\mathbf{d}_w$", ha="right", va="bottom", fontsize=6.7, fontweight="bold", color=C_DARK)
+
+    # Orthogonal drop (red dashed perpendicular to eA)
+    ax.plot([p_d[0], p_orth[0]], [p_d[1], p_orth[1]], ls="--", color=C_VERM, lw=1.4)
+    eA_perp = np.array([-eA[1], eA[0]])
+    sq = np.array([p_orth, p_orth - 0.05 * eA, p_orth - 0.05 * eA + 0.05 * eA_perp, p_orth + 0.05 * eA_perp])
+    ax.plot(sq[:, 0], sq[:, 1], color=C_VERM, lw=0.9)
+    ax.scatter([p_orth[0]], [p_orth[1]], color=C_VERM, s=36, zorder=6)
+    ax.annotate("Orthogonal $\\hat{\\mathbf{d}}_{\\mathrm{orth}}$\n(leaks $\\mathbf{B}$ along $\\mathbf{A}_w$)",
+                xy=p_orth, xytext=(p_orth[0] + 0.04, -0.02),
+                ha="center", va="top", fontsize=6.2, fontweight="bold", color=C_VERM, linespacing=1.1,
+                arrowprops=dict(arrowstyle="->", color=C_VERM, lw=0.9))
+
+    # Oblique drop (green solid parallel to eB -> hits p_true!)
+    ax.plot([p_d[0], p_true[0]], [p_d[1], p_true[1]], ls="-", color=C_GREEN, lw=1.7)
+    ax.scatter([p_true[0]], [p_true[1]], color=C_GREEN, s=42, zorder=7)
+    ax.annotate("Oblique $\\hat{\\mathbf{d}}_{\\mathrm{obl}}$ ($\\mathbf{M}_B$)\n(annihilates $\\mathbf{B}$)",
+                xy=p_true, xytext=(p_true[0] - 0.14, -0.02),
+                ha="center", va="top", fontsize=6.2, fontweight="bold", color="#00664B", linespacing=1.1,
+                arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=0.9))
+    ax.text(0.5 * (p_d[0] + p_true[0]) - 0.04, 0.5 * (p_d[1] + p_true[1]) + 0.04, r"$\parallel \mathbf{B}$",
+            ha="right", va="center", fontsize=6.5, fontweight="bold", color="#00664B",
+            bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.85))
+
+    ax.scatter([0], [0], color=C_DARK, s=22, zorder=6)
+    ax.text(0.56, -0.24, r"Small $\theta_{\min}$ amplifies oblique noise $\to$ Tikhonov $\lambda_{\mathrm{rel}} = 0.05$",
+            ha="center", va="center", fontsize=6.2, style="italic", color=C_GRAY)
+
+    # ===== (c) Cross-Layer LOLO Consistency Check =====
+    ax = fig.add_subplot(gs[2])
+    ax.set_xlim(0, 1.15); ax.set_ylim(-0.10, 1.02); ax.axis("off")
+    ax.set_title("(c) Cross-Layer LOLO Consistency (Label-Free)", fontsize=8.8, fontweight="bold", color="#5B2C6F", pad=4)
+
+    lyrs = [
+        (0.74, "m0 (model.0.bn)", r"Fit $\hat{\mathbf{u}}_{-\mathrm{m1}}$", "#D6EAF8", C_BLUE, "#004C7A"),
+        (0.42, "m1 (model.1.bn)", r"Held-out $\ell$",  "#FEF5E7", C_ORANGE, "#8C5B00"),
+        (0.10, "m2 (m2.cv1.bn)",  r"Fit $\hat{\mathbf{u}}_{-\mathrm{m1}}$", "#D6EAF8", C_BLUE, "#004C7A"),
+    ]
+    for ly, name, role, fc, ec, tc in lyrs:
+        ax.add_patch(FancyBboxPatch((0.02, ly), 0.42, 0.20,
+                                    boxstyle="round,pad=0.012,rounding_size=0.022",
+                                    facecolor=fc, edgecolor=ec, lw=1.2))
+        ax.text(0.23, ly + 0.135, name, ha="center", va="center", fontsize=6.6, fontweight="bold", color=tc)
+        ax.text(0.23, ly + 0.055, role, ha="center", va="center", fontsize=6.3, color=C_DARK)
+
+    ax.add_patch(FancyArrowPatch((0.45, 0.84), (0.45, 0.56), connectionstyle="arc3,rad=-0.45",
+                                 arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_BLUE, lw=1.25))
+    ax.add_patch(FancyArrowPatch((0.45, 0.20), (0.45, 0.48), connectionstyle="arc3,rad=0.45",
+                                 arrowstyle="-|>,head_width=3.5,head_length=4.5", color=C_BLUE, lw=1.25))
+    ax.text(0.56, 0.52, "Predict\n$\\mathbf{A}_\\ell \\hat{\\mathbf{u}}_{-\\ell}$", ha="center", va="center",
+            fontsize=6.3, fontweight="bold", color=C_BLUE,
+            bbox=dict(boxstyle="round,pad=0.14", fc="#F0F9FF", ec=C_BLUE, lw=0.7))
+
+    # Card 1: Pure Photometric (high cosine)
+    ax.add_patch(FancyBboxPatch((0.68, 0.55), 0.45, 0.39,
+                                boxstyle="round,pad=0.012,rounding_size=0.022",
+                                facecolor="#E8F8F5", edgecolor=C_GREEN, lw=1.2))
+    ax.text(0.905, 0.910, "Photometric Shift ✓", ha="center", va="top", fontsize=6.8, fontweight="bold", color="#00664B")
+    cx1, cy1 = 0.74, 0.65
+    ax.annotate("", xy=(cx1 + 0.28, cy1 + 0.10), xytext=(cx1, cy1),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.35", color=C_DARK, lw=1.5))
+    ax.annotate("", xy=(cx1 + 0.27, cy1 + 0.15), xytext=(cx1, cy1),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.35", color=C_BLUE, lw=1.5))
+    ax.text(cx1 + 0.29, cy1 + 0.15, "pred", fontsize=5.8, color=C_BLUE, fontweight="bold")
+    ax.text(cx1 + 0.29, cy1 + 0.08, "obs", fontsize=5.8, color=C_DARK, fontweight="bold")
+    ax.text(0.905, 0.585, r"$\cos \approx 0.96$  (Pass $\geq 0.45$)", ha="center", va="center",
+            fontsize=6.2, fontweight="bold", color="#00664B")
+
+    # Card 2: Confounded Night (low cosine)
+    ax.add_patch(FancyBboxPatch((0.68, 0.07), 0.45, 0.39,
+                                boxstyle="round,pad=0.012,rounding_size=0.022",
+                                facecolor="#FDEDEC", edgecolor=C_VERM, lw=1.2))
+    ax.text(0.905, 0.432, "Confounded Night ✗", ha="center", va="top", fontsize=6.8, fontweight="bold", color="#8E2800")
+    cx2, cy2 = 0.74, 0.16
+    ax.annotate("", xy=(cx2 + 0.27, cy2 + 0.04), xytext=(cx2, cy2),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.35", color=C_DARK, lw=1.5))
+    ax.annotate("", xy=(cx2 + 0.10, cy2 + 0.18), xytext=(cx2, cy2),
+                arrowprops=dict(arrowstyle="-|>,head_width=0.22,head_length=0.35", color=C_BLUE, lw=1.5))
+    ax.text(cx2 + 0.12, cy2 + 0.175, "pred", fontsize=5.8, color=C_BLUE, fontweight="bold")
+    ax.text(cx2 + 0.28, cy2 + 0.03, "obs", fontsize=5.8, color=C_DARK, fontweight="bold")
+    ax.text(0.905, 0.105, r"$\cos \approx 0.35$  (Reject $< 0.45$)", ha="center", va="center",
+            fontsize=6.2, fontweight="bold", color="#8E2800")
+
+    ax.text(0.58, -0.06, r"Compare $\min_\ell\,\mathrm{LOLO\ cos}(\ell)$ across $\{\mathrm{m0},\mathrm{m1},\mathrm{m2}\}$ without target labels",
+            ha="center", va="center", fontsize=6.2, style="italic", color=C_GRAY)
+
+    save_fig(fig, "fig5_geometry_concept", manifest)
+
+
 def fig7_pofa_pipeline(manifest: dict):
-    fig, ax = plt.subplots(figsize=(10.6, 4.35))
+    """Visual system architecture of frozen POFA-v1:
+    Left: BN sites + disjoint unlabeled inputs; Center: 3-gauge Stage-1 gate + early exit;
+    Right: 5-action candidate bank A5 + visual box-matching feedback diagram + selector.
+    """
+    fig = plt.figure(figsize=(12.0, 4.55))
+    ax = fig.add_axes([0.005, 0.01, 0.99, 0.98])
     ax.set_xlim(0, 1); ax.set_ylim(0, 1); ax.axis("off")
 
-    ax.text(0.5, 0.97, "Executable POFA-v1 Decision Flowchart (Short-Circuiting Deployment View)",
-            ha="center", va="top", fontsize=10.5, fontweight="bold", color=C_DARK)
-    ax.text(0.5, 0.905, "Sites: model.1.bn + model.2.cv1.bn  |  Log-var state s = [μ; log(v+ε)]  |  Two distinct keep pathways (Stage-1 early exit vs. Stage-2 fallback)",
+    ax.text(0.50, 0.975, "Visual Architecture of Frozen POFA-v1 (Short-Circuiting Selective Normalization)",
+            ha="center", va="top", fontsize=10.6, fontweight="bold", color=C_DARK)
+    ax.text(0.50, 0.915, "Sites: m0 (observe) + m1, m2 (observe & adapt)  |  Log-variance state s = [μ; log(v+ε)]  |  Two abstention pathways (Stage-1 exit vs. Stage-2 fallback)",
             ha="center", va="top", fontsize=7.5, color=C_GRAY)
 
-    draw_box(ax, 0.02, 0.56, 0.24, 0.28,
-             "Offline Source Setup\n(N_ref = 192, Labeled for B)",
-             "• Frozen ckpt BN state s_ckpt\n• Empirical source (s_src, W_F)\n• 5-ax & 3-ax Jacobians A, A3\n• Luma-matched nuisance Q_B",
-             "#F4F6F8", C_GRAY, fontsize=7.0)
+    # ===== LEFT COLUMN (x=0.015..0.245): Offline Cache + Disjoint Unlabeled Batches =====
+    # Top: Offline source cache + BN site mini-diagram
+    ax.add_patch(FancyBboxPatch((0.015, 0.52), 0.225, 0.34,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#F8FAFC", edgecolor="#64748B", lw=1.15))
+    ax.text(0.1275, 0.845, r"Offline Source Cache ($N_{\mathrm{ref}}=192$)", ha="center", va="top",
+            fontsize=7.2, fontweight="bold", color="#334155")
+    # 3 mini BN chips
+    for bx, lbl, col, fc in [(0.028, "m0\nObs", C_BLUE, "#DBEAFE"),
+                             (0.097, "m1\nObs+Act", C_GREEN, "#D1F2EB"),
+                             (0.166, "m2\nObs+Act", C_GREEN, "#D1F2EB")]:
+        ax.add_patch(FancyBboxPatch((bx, 0.695), 0.060, 0.105,
+                                    boxstyle="round,pad=0.004,rounding_size=0.010",
+                                    facecolor=fc, edgecolor=col, lw=1.0))
+        ax.text(bx + 0.030, 0.747, lbl, ha="center", va="center", fontsize=6.0, fontweight="bold", color=C_DARK)
+    ax.text(0.1275, 0.605, "Frozen $\\mathbf{s}_{\\mathrm{ckpt}}$ · source $(\\mathbf{s}_{\\mathrm{src}}, \\mathbf{W})$\nJacobians $(\\mathbf{A}, \\mathbf{A}_3)$ · nuisance $\\mathbf{Q}_B$\n(10.22 s one-time setup, RTX 4090)",
+            ha="center", va="center", fontsize=6.1, color=C_DARK, linespacing=1.22)
 
-    draw_box(ax, 0.02, 0.14, 0.24, 0.34,
-             "Online Unlabeled Inputs\n(Zero Target Labels)",
-             "• x_tcal (N_cal = 32 target)\n• x_tfb  (N_fb = 32 disjoint tgt)\n• x_sfb  (N_sfb = 32 unlab. src)\n\n(Restores s_ckpt before\nevery candidate & target)",
-             "#EBF5FB", C_BLUE, title_color="#004C7A", fontsize=7.0)
+    # Bottom: 3 Disjoint Unlabeled Batches (visual stacked-frame icons)
+    ax.add_patch(FancyBboxPatch((0.015, 0.06), 0.225, 0.41,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#EBF5FB", edgecolor=C_BLUE, lw=1.15))
+    ax.text(0.1275, 0.455, "Disjoint Unlabeled Inputs", ha="center", va="top",
+            fontsize=7.3, fontweight="bold", color="#004C7A")
+    ax.text(0.1275, 0.408, "(Zero Target Labels)", ha="center", va="top",
+            fontsize=6.3, style="italic", color=C_BLUE)
 
-    draw_box(ax, 0.295, 0.33, 0.225, 0.45,
-             "Stage 1: Input Physics Gate\n(on x_tcal, rounded 4 dec.)",
-             "1. min(5-ax LOLO cos) ≥ 0.45\n"
-             "2. signed lvr_m1 ≤ +0.10\n"
-             "3. |u_exp| (3-ax obl) ≥ 0.05\n\n"
-             "Pass → evaluate pool A5\n"
-             "Fail → Stage-1 early exit",
-             "#FEF5E7", C_ORANGE, title_color="#8C5B00", fontsize=7.0)
-
-    draw_box(ax, 0.295, 0.06, 0.225, 0.17,
-             "ABSTAIN: keep (Early Exit)",
-             "Restore s_ckpt (Δs = 0)\n32 fwd | 31 ms (RTX 4090)",
-             "#FDEDEC", C_VERM, title_color="#8E2800", fontsize=6.8)
-
-    draw_box(ax, 0.59, 0.46, 0.39, 0.38,
-             "Stage 2: Pool A5 & Output Proxy Constraints",
-             "Pool A5 = {Keep, Interp-0.25, Interp-0.50, SeqBN, PRBN-3ax}\n"
-             "If Stage 1 passes: 384 fwd | 1.37 s (RTX 4090; 0 backprop)\n"
-             "• tgt_ret_eff ≥ 0.80  (ret@0.25 if n≥5 else ret@0.10; IoU≥0.5)\n"
-             "• src_ret_025 ≥ 0.92  (unlabeled source feedback retention)\n"
-             "• det_ratio_005 ≤ 1.35  ((N_act+1)/(N_base+1); count guard)",
-             "#E8F8F5", C_GREEN, title_color="#00664B", fontsize=6.7)
-
-    draw_box(ax, 0.59, 0.06, 0.39, 0.30,
-             "Feasible Ranking & Deployment (incl. Stage-2 keep)",
-             "Feasible set F always contains keep (Stage-2 fallback if no action\n"
-             "passes constraints or beats keep's 0.0 score delta).\n"
-             "a* = argmax_{a ∈ F} (uncond_score_delta(a),  −||Δs(a)||_F)\n"
-             "• Avoids matched-only box selection bias (unmatched ≥0.10 → 0.0)",
-             "#F5EEF8", C_PURPLE, title_color="#5B2C6F", fontsize=6.7)
-
-    arrows = [
-        ((0.265, 0.68), (0.290, 0.62)),
-        ((0.265, 0.36), (0.290, 0.44)),
-        ((0.408, 0.325), (0.408, 0.235)),
-        ((0.525, 0.62), (0.585, 0.62)),
-        ((0.785, 0.455), (0.785, 0.365)),
+    batch_specs = [
+        (0.295, r"$\mathbf{x}_t^{\mathrm{cal}}$ (32)", r"Target calib. $\to$ Stage 1 + $\mathcal{A}_5$", C_ORANGE, "#FEF5E7"),
+        (0.195, r"$\mathbf{x}_t^{\mathrm{fb}}$ (32)",  r"Disjoint target $\to$ Stage 2 FB", C_GREEN,  "#E8F8F5"),
+        (0.095, r"$\mathbf{x}_s^{\mathrm{fb}}$ (32)",  r"Unlabeled source $\to$ Retention", C_BLUE,   "#DBEAFE"),
     ]
-    for p0, p1 in arrows:
-        ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>,head_width=4.5,head_length=5.5",
-                                     color=C_DARK, linewidth=1.3))
-    ax.text(0.418, 0.278, "Fail", fontsize=6.9, fontweight="bold", color=C_VERM)
-    ax.text(0.555, 0.652, "Pass", ha="center", fontsize=6.9, fontweight="bold", color=C_GREEN)
+    for by, btag, bdesc, bec, bfc in batch_specs:
+        # Stacked card icon
+        ax.add_patch(Rectangle((0.032, by + 0.010), 0.030, 0.048, facecolor="#CBD5E1", edgecolor=bec, lw=0.6))
+        ax.add_patch(Rectangle((0.027, by + 0.004), 0.030, 0.048, facecolor=bfc, edgecolor=bec, lw=1.0))
+        ax.text(0.068, by + 0.038, btag, ha="left", va="center", fontsize=6.6, fontweight="bold", color=C_DARK)
+        ax.text(0.068, by + 0.012, bdesc, ha="left", va="center", fontsize=5.8, color=C_GRAY)
+
+    # ===== CENTER COLUMN (x=0.275..0.525): Stage 1 Three-Gauge Photometric Gate =====
+    ax.add_patch(FancyBboxPatch((0.275, 0.30), 0.245, 0.56,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#FEF9E7", edgecolor=C_ORANGE, lw=1.25))
+    ax.text(0.3975, 0.845, "Stage 1: Photometric Consistency Gate", ha="center", va="top",
+            fontsize=7.5, fontweight="bold", color="#8C5B00")
+    ax.text(0.3975, 0.798, r"Computed on $\mathbf{x}_t^{\mathrm{cal}}$ (rounded to 4 decimals)", ha="center", va="top",
+            fontsize=6.1, color=C_GRAY)
+
+    # Three visual threshold gauge bars!
+    gauges = [
+        (0.685, r"1. $\min\,\mathrm{LOLO\ cos} \geq 0.45$", 0.45, True),
+        (0.565, r"2. $\mathrm{lvr}_{\mathrm{m1}}^{\mathrm{signed}} \leq +0.10$", 0.55, False),
+        (0.445, r"3. $|\hat{u}_{\mathrm{exp}}|$ (3-ax obl) $\geq 0.05$", 0.28, True),
+    ]
+    for gy, glbl, split, right_pass in gauges:
+        ax.text(0.292, gy + 0.050, glbl, ha="left", va="center", fontsize=6.5, fontweight="bold", color=C_DARK)
+        gx0, gw, gh = 0.292, 0.210, 0.030
+        c_left = "#FCA5A5" if right_pass else "#86EFAC"
+        c_right = "#86EFAC" if right_pass else "#FCA5A5"
+        ax.add_patch(Rectangle((gx0, gy), gw * split, gh, facecolor=c_left, edgecolor="none"))
+        ax.add_patch(Rectangle((gx0 + gw * split, gy), gw * (1 - split), gh, facecolor=c_right, edgecolor="none"))
+        ax.add_patch(Rectangle((gx0, gy), gw, gh, fill=False, edgecolor="#475569", lw=0.8))
+        ax.plot([gx0 + gw * split, gx0 + gw * split], [gy - 0.006, gy + gh + 0.006], color=C_DARK, lw=1.5)
+        ax.text(gx0 + 0.006, gy + gh / 2, "Reject" if right_pass else "Pass",
+                ha="left", va="center", fontsize=5.4, fontweight="bold", color="#7F1D1D" if right_pass else "#14532D")
+        ax.text(gx0 + gw - 0.006, gy + gh / 2, "Pass" if right_pass else "Reject",
+                ha="right", va="center", fontsize=5.4, fontweight="bold", color="#14532D" if right_pass else "#7F1D1D")
+
+    # AND-gate diamond
+    diam = Polygon([[0.3975, 0.410], [0.445, 0.358], [0.3975, 0.306], [0.350, 0.358]],
+                   closed=True, facecolor="#FFFBEB", edgecolor="#B45309", lw=1.2)
+    ax.add_patch(diam)
+    ax.text(0.3975, 0.358, "All 3\nPass?", ha="center", va="center", fontsize=6.2, fontweight="bold", color="#7E5109")
+
+    # Stage-1 Early Exit box below
+    ax.add_patch(FancyBboxPatch((0.285, 0.06), 0.225, 0.17,
+                                boxstyle="round,pad=0.008,rounding_size=0.015",
+                                facecolor="#FDEDEC", edgecolor=C_VERM, lw=1.25))
+    ax.text(0.3975, 0.205, "Stage-1 Early Exit: Keep", ha="center", va="top",
+            fontsize=7.2, fontweight="bold", color="#8E2800")
+    ax.text(0.3975, 0.115, "Restore $\\mathbf{s}_{\\mathrm{ckpt}}$ ($\\Delta\\mathbf{s} = \\mathbf{0}$)\n32 fwd · 31 ms repr. BDD100K",
+            ha="center", va="center", fontsize=6.2, color=C_DARK, linespacing=1.2)
+
+    # ===== RIGHT COLUMN (x=0.560..0.985): Stage 2 Pool A5 + Visual Box-Matching Feedback =====
+    ax.add_patch(FancyBboxPatch((0.560, 0.06), 0.425, 0.80,
+                                boxstyle="round,pad=0.008,rounding_size=0.016",
+                                facecolor="#E8F8F5", edgecolor=C_GREEN, lw=1.25))
+    ax.text(0.7725, 0.845, r"Stage 2: Compact Pool $\mathcal{A}_5$ & Unlabeled Output-Feedback Selection",
+            ha="center", va="top", fontsize=7.4, fontweight="bold", color="#00664B")
+
+    # 1) Five Candidate Action Cards (row at y=0.71..0.79)
+    actions = [
+        ("Keep", r"$\Delta\mathbf{s}=\mathbf{0}$", "#F1F5F9", C_GRAY),
+        ("Interp-0.25", r"$0.25\,\mathbf{d}$", "#DBEAFE", C_BLUE),
+        ("Interp-0.50", r"$0.50\,\mathbf{d}$", "#DBEAFE", C_BLUE),
+        ("SeqBN", r"$\mathrm{m1}\to\mathrm{m2}$", "#FEF5E7", C_ORANGE),
+        ("PRBN-3ax", r"$\mathbf{A}_3\hat{\mathbf{u}}_{\mathrm{obl}}$", "#F3E8FF", C_PURPLE),
+    ]
+    for idx, (aname, adesc, afc, aec) in enumerate(actions):
+        ax0 = 0.573 + idx * 0.081
+        ax.add_patch(FancyBboxPatch((ax0, 0.715), 0.074, 0.088,
+                                    boxstyle="round,pad=0.004,rounding_size=0.010",
+                                    facecolor=afc, edgecolor=aec, lw=1.0))
+        ax.text(ax0 + 0.037, 0.778, aname, ha="center", va="center", fontsize=6.0, fontweight="bold", color=C_DARK)
+        ax.text(ax0 + 0.037, 0.738, adesc, ha="center", va="center", fontsize=5.7, color=C_GRAY)
+    ax.text(0.7725, 0.686, r"↺ Restore $\mathbf{s}_{\mathrm{ckpt}}$ per candidate · frozen inference on $\mathbf{x}_t^{\mathrm{fb}}$ & $\mathbf{x}_s^{\mathrm{fb}}$ (0 backprop)",
+            ha="center", va="center", fontsize=5.9, style="italic", color="#00664B")
+
+    # 2) Visual Unlabeled Box-Matching Feedback Schematic
+    ax.add_patch(FancyBboxPatch((0.575, 0.345), 0.195, 0.305,
+                                boxstyle="round,pad=0.006,rounding_size=0.012",
+                                facecolor="#FFFFFF", edgecolor="#94A3B8", lw=1.0))
+    ax.text(0.6725, 0.638, r"Unlabeled Box Matching ($\mathrm{IoU} \geq 0.5$)", ha="center", va="top",
+            fontsize=6.2, fontweight="bold", color=C_DARK)
+    ax.add_patch(Rectangle((0.588, 0.505), 0.056, 0.082, fill=False, edgecolor=C_BLUE, lw=1.2, ls="--"))
+    ax.add_patch(Rectangle((0.593, 0.500), 0.056, 0.082, fill=False, edgecolor=C_ORANGE, lw=1.3))
+    ax.text(0.618, 0.483, "Matched:\n$\\Delta s = s_a - s_0$", ha="center", va="top", fontsize=5.5, color="#004C7A", fontweight="bold")
+    ax.add_patch(Rectangle((0.685, 0.505), 0.056, 0.082, fill=False, edgecolor=C_BLUE, lw=1.2, ls="--"))
+    ax.text(0.713, 0.546, "✗", ha="center", va="center", fontsize=9.0, fontweight="bold", color=C_VERM)
+    ax.text(0.713, 0.483, "Unmatched:\n$s_a \\leftarrow 0.0$", ha="center", va="top", fontsize=5.5, color=C_VERM, fontweight="bold")
+    ax.text(0.6725, 0.372, "Dashed blue: $\\mathcal{D}_0$ (base) · Solid orange: $\\mathcal{D}_a$\nAvoids matched-only selection bias",
+            ha="center", va="center", fontsize=5.4, color=C_GRAY, linespacing=1.15)
+
+    # 3) Three Feasibility Constraint Pills
+    ax.text(0.880, 0.638, r"Feasibility Guards $\to \mathcal{F}$", ha="center", va="top", fontsize=6.5, fontweight="bold", color="#00664B")
+    guards = [
+        (0.540, "Target Retention", r"$R_{\mathrm{tgt}} \geq 0.80$  (low-supp. safe)", "#DBEAFE", C_BLUE),
+        (0.445, "Source Retention", r"$R_{\mathrm{src}} \geq 0.92$  (on $\mathbf{x}_s^{\mathrm{fb}}$)", "#DBEAFE", C_BLUE),
+        (0.350, "Count-Inflation Guard", r"$C_{0.05} \leq 1.35$  (on $\mathbf{x}_t^{\mathrm{fb}}$)", "#FEF5E7", C_ORANGE),
+    ]
+    for gy, gtitle, gform, gfc, gec in guards:
+        ax.add_patch(FancyBboxPatch((0.788, gy), 0.184, 0.072,
+                                    boxstyle="round,pad=0.004,rounding_size=0.010",
+                                    facecolor=gfc, edgecolor=gec, lw=0.95))
+        ax.text(0.880, gy + 0.052, gtitle, ha="center", va="center", fontsize=5.8, fontweight="bold", color=C_DARK)
+        ax.text(0.880, gy + 0.019, gform, ha="center", va="center", fontsize=5.6, color=C_DARK)
+
+    # 4) Final Argmax Selector & Stage-2 Fallback Keep
+    ax.add_patch(FancyBboxPatch((0.575, 0.085), 0.397, 0.200,
+                                boxstyle="round,pad=0.006,rounding_size=0.014",
+                                facecolor="#F5EEF8", edgecolor=C_PURPLE, lw=1.2))
+    ax.text(0.7735, 0.268, r"Constrained Selection & Stage-2 Fallback ($\mathrm{Keep} \in \mathcal{F}$ always)",
+            ha="center", va="top", fontsize=6.7, fontweight="bold", color="#5B2C6F")
+    ax.text(0.7735, 0.192, r"$a^* = \arg\max_{a \in \mathcal{F}}\;(\Delta s_{\mathrm{unc}}(a),\; -\|\Delta\mathbf{s}(a)\|_F)$",
+            ha="center", va="center", fontsize=7.6, fontweight="bold", color=C_DARK)
+    ax.text(0.7735, 0.118, "Fallback to Keep if no candidate beats 0.0  ·  Restore $\\mathbf{s}_{\\mathrm{ckpt}}$ & apply $\\Delta\\mathbf{s}(a^*)$\nUp to 384 fwd · 1.37 s full Stage 1+2 repr. BDD100K (4.62 ms/frame post-adapt)",
+            ha="center", va="center", fontsize=5.8, color=C_GRAY, linespacing=1.18)
+
+    # Connecting Arrows across columns
+    conn_arrows = [
+        ((0.244, 0.69), (0.272, 0.66), C_DARK),
+        ((0.244, 0.32), (0.272, 0.42), C_DARK),
+        ((0.3975, 0.300), (0.3975, 0.236), C_VERM),
+        ((0.448, 0.358), (0.556, 0.358), C_GREEN),
+        ((0.7735, 0.340), (0.7735, 0.290), C_PURPLE),
+    ]
+    for p0, p1, col in conn_arrows:
+        ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>,head_width=4.2,head_length=5.2",
+                                     color=col, lw=1.35))
+    ax.text(0.412, 0.268, "Fail", ha="left", va="center", fontsize=6.6, fontweight="bold", color=C_VERM)
+    ax.text(0.540, 0.382, "Pass", ha="center", va="bottom", fontsize=6.6, fontweight="bold", color="#00664B")
 
     save_fig(fig, "fig7_pofa_pipeline", manifest)
 
@@ -858,6 +1297,7 @@ def main():
     fig2_color_counterfactuals(data, manifest, submission_mode=args.submission_mode)
     fig3_prenms(data, manifest)
     fig4_bn_cross_domain(data, manifest)
+    fig5_geometry_concept(manifest)
     fig5_geometry_and_oblique(data, manifest)
     fig6_falsification(data, manifest)
     fig7_pofa_pipeline(manifest)
@@ -867,7 +1307,7 @@ def main():
     man_path = os.path.join(OUT_DIR, "fig_manifest.json")
     with open(man_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
-    print(f"Generated all 8 figures (PDF/SVG/PNG) under {OUT_DIR} -> {man_path}")
+    print(f"Generated all 9 figures + Graphical Abstract (PDF/SVG/PNG) under {OUT_DIR} -> {man_path}")
 
 
 if __name__ == "__main__":

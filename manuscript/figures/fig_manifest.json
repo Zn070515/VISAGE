@@ -3,48 +3,53 @@
   "source_sha256": "7ad8e31a32f68ad28d415920c7bb3c230ada0828797898ac86cab1817deb5b9d",
   "figures": {
     "fig1_overview": {
-      "pdf": "d4a2b512b27165c572115e62766d43df709bb325f5f40a2b86416d294b4cb002",
-      "svg": "8d4f8fb7f93d7b45f7af45e37915690ece474c3f8fa0c637bdf3aab6113cf2e9",
-      "png": "004864c4183b88870a1629dd6cf840497461dfdcf474e14b87ccb45e0f0a7d8b"
+      "pdf": "e6e26f5ba3f1e39d02bcf84776be93ee9353fc539a500c589347657febf9ffe5",
+      "svg": "6a04cb12ff6728c32d572aae8717b3cec5249f0850fa85279386a7f488c2caaa",
+      "png": "ba7d2caaf57069bea24a7fdcb43b79845a2294dbdddee7386e44cd6b09ed6cbe"
     },
     "fig2_color_counterfactuals": {
-      "pdf": "b8e150c2fb966ae65150f90756d5e15142ad22247881f3a47dffc3d581d2f546",
-      "svg": "aa4261db0aedf58b7de9b119843ace240a2f69c858af7001dd1154d35f86e13d",
+      "pdf": "899b6cf23dc5285e147b403fdacef6f747dac67ccd71d1189102b3e7b300f43b",
+      "svg": "126031d4b834ab188b69976eca86beef4c5346c053e0717ef85d3c4d2454f95f",
       "png": "30a4689cb11ecdd18043d54982c3705669de81e072947417565cdeedc561c08d"
     },
     "fig3_prenms": {
-      "pdf": "cfc8c0b60733d2239fe618c1c3c5e0008c311816eb0a34d0eedd846f34473d38",
-      "svg": "b9604e57926adbd51cd5968cb7c4570dd0bcad26cb9b67a6cfe5785395fd9fe9",
+      "pdf": "d9b3b986f058c5cf83837337da79f64ae1e69deb83d3d10f853bf184409f4388",
+      "svg": "b490b770a72d969334ffda3a1542fe6d1ebdbd8c89186b341ce9262b31ff14bf",
       "png": "825d6fb2c96678cd26d66f17258746a04e95c0ed9cfbe120c643c39f185c2a5a"
     },
     "fig4_bn_cross_domain": {
-      "pdf": "08c84fd7a56b1ca62bbaec95cc67dc32753757b2cbce259a4f45cc57cc5701be",
-      "svg": "54ea2f453df2ba32aa0ffccf60c83a3350ddfdc9e807cfb382df9d3b046de4f9",
+      "pdf": "ff013c33a2c9d42bd3b7bacfd72a0b894d3648346cd564332a99381b1d7a5db4",
+      "svg": "0cd8565abb58ef849066cb2ea476157acc36b1ef3e661892e698f64d1b94e963",
       "png": "c0492a52d7d9a56aee5491471d6316007c808f93d04ed438da11c82ed6de4176"
     },
+    "fig5_geometry_concept": {
+      "pdf": "48fb62171299a8e05a61709e5b798228e47c5d1b4366485b7fa98bd42d1af51b",
+      "svg": "e01269d13a55f4dd14172d21ea1a48b0c983a5635cc0f42be01863481e161ab1",
+      "png": "8d4bb68557dde3511b9b380200ac01c7a6d4686293d3065fe1a1e14de371f868"
+    },
     "fig5_geometry_oblique": {
-      "pdf": "f58ea575db33eb8fa42907f43b915302714af2da86f541f9047f835980f8bb93",
-      "svg": "082f4f20e3e6f85b3be61a3e82ad1fbd267fb916ddc0fd398cf051fb6f5a6a65",
+      "pdf": "259752814daad6ad29c1dec6a3f8092ab83691cbfea1aaf72d650478ac93f5d3",
+      "svg": "60267eeb6834a7e7413c323e1a4896d3ee4bbf5c3ef6b2040ef9febf41e53e90",
       "png": "4ca27e737b04f5617661d97c71cdce29da5da95dcef94063efafaddcb7dc8a7b"
     },
     "fig6_falsification": {
-      "pdf": "992559c8ff479995f67e15dc889e7f262ca016c7236fa2f9bb6ebddccc55b463",
-      "svg": "a66d2c7045098efdd2602486a7a631cc52b70f81ee9af5a8803bf776507379d0",
+      "pdf": "a290b2d2ee22ef63df9731ae02d86e0075d38137005f24fa6a254bccc56835af",
+      "svg": "6d67c94907583cb87232da75aef7fcb2730b465a6727dfba616a8ba7cfb14e41",
       "png": "bb0490bbdcf03e93d1061d780acef91d475643ebc76fd2d6a76301d5a86fabb9"
     },
     "fig7_pofa_pipeline": {
-      "pdf": "c9ca33943e2b499182ac3be5272a86862fc2434632387ff62c19e1ca43c40cb1",
-      "svg": "d64ea399817debb7229e07f0a350727e7e483101cd5a4414c3c47bb4f87851c4",
-      "png": "8908e1615d6a69e2501884373b332a963b417e0e78208ba21258c6449a29192a"
+      "pdf": "316ab3c0e4333764a395cd8a901c4f7ae6edd3f3266a5fb1c24dcd7bd69e21e9",
+      "svg": "860647365471696e4e9db53e9d6d9081ad91fc4a4cc2485fd5440ebd8f9cc77e",
+      "png": "b26c1dfc9214d24fdf0df337d2115043c7811696d8c1dc551954bbe3898a4d55"
     },
     "fig8_pofa_evaluation": {
-      "pdf": "b70ee6fd20459ba9b803e38dfe08910adc88be40aaaaa76e6fe06eaa3633fa3b",
-      "svg": "90be06f6d592c673c9e3462594be5e813d911aa6a10d701a2105dc0bd27a3ede",
+      "pdf": "34cb82ebc905fed54b719f09383e63b3bd52b18ecc0c1d9b38cf6ae63ceaa8fc",
+      "svg": "a4327b60441f391c44973e22ab55dba2157be5642fddbd0f9783d7cecec0e5a1",
       "png": "880ad0d59834eba1924c07d3e8b50849280a1c6e9d5c7b08fa841ff715e736ed"
     },
     "graphical_abstract": {
       "png": "8122f25501e8eb42efa4a4c73178c26cde059faf4ec117ee41b06c02dabdee8c",
-      "pdf": "422d89dee534978f9758dcc7c6229da5af8a939e6043ad82772373f296a21f1b"
+      "pdf": "c20be0bde132f0b671fe730b6e3c733b3027e8ea3e83ee534c7ae9bfc3d7ee71"
     }
   },
   "fig2a_mode": "Verified real sample id=multi_v2_0340.jpg (ckpt=836084df04...)"

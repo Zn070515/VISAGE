@@ -1,27 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Paper-Grade Desktop Raw-Artifact Reconciliation & Numerical Acceptance Verifier.
+"""Paper-Grade Desktop Raw-Artifact Reconciliation & Numerical Acceptance Verifier (v2).
 
-Upgrades `manuscript/evidence_ledger.csv` verification from `verified_report_and_code`
-to true numerical raw-artifact reconciliation on the desktop workstation where `runs/`,
-`data/`, and `deliverables/` reside.
-
-Capabilities (addressing P0-2, P1-1, Priority 2A & 2B from deep manuscript audit):
-  1. CLI `--out` and `--strict` flags; exits non-zero on ANY `FAIL` (and on `MISSING` under `--strict`).
-  2. SHA-256 inventory of all 21 core raw artifacts.
-  3. True numerical reconciliation against `manuscript/data/verified_report_data.json` with
-     explicit per-check PASS / FAIL / MISSING records (`claim_id`, `source_path`, `sha256`,
-     `formula`, `computed`, `paper_value`, `tol`, `status`):
-       - Exp 4 (21 dev instances): POFA-v1, phys_only_a050, out_only_uncond, safety violations, neg counts.
-       - Exp 5 (ALL 4 suites: A, B, C = 41 extension + Suite D = 21 equal-budget N=64; 62 instances total).
-  4. Exact Stage-1 physics-gate rejection vs. Stage-2 feedback-stage abstention vs. active breakdown
-     (resolving P1-1: never conflating total `keep` count with physics-gate early exits).
-  5. Zero-GPU offline Priority 2A & 2B analyses computed directly from archived `exp4`/`exp5` JSONs:
-       - `phys_only_a025` control (identical physics gate + fixed alpha=0.25) across all 21 dev + 41 blind.
-       - Risk-coverage & decision-regret audit vs. offline safe oracle (`d_src >= -1.5 and wc >= -1.5`).
-  6. Dataset provenance audits:
-       - AntMoving 7,032 -> 6,858 exact 174-image exclusion breakdown by split/reason/column.
-       - BDD100K pairwise 8-hex clip-prefix overlap across ALL splits (not just `fe189115`).
+Hardened against Round-3 adversarial audit findings:
+  - P0-1 (Zero Silent Skips): Builds explicit expected acceptance sets BEFORE checking.
+    Missing Suite D, missing N=64 actions, wrong instance counts, duplicate manifest/split
+    IDs, or cross-split clip-prefix leakage among training-derived BDD100K splits MUST emit
+    FAIL or MISSING and produce a non-zero exit code under `--strict` (or any FAIL).
+  - P0-2 (Mathematically Airtight Safe Oracle & Decision Taxonomy):
+    Unsafe interventions (d_src < -1.5 or wc < -1.5) are NEVER counted as safe captures and
+    NEVER subtracted from the safe oracle to yield negative regret. Regret is computed strictly
+    over the safe subset; unsafe interventions are tracked separately.
+  - Round-3 Section 3.1 & 3.2 Analyses (Zero GPU needed on desktop):
+    * Three-subset conditional Stage-2 evaluation: all instances, Stage-1 passed subset, and
+      policy-disagreement subsets (POFA vs. phys_only_a025 and POFA vs. phys_only_a050).
+    * Physics-gate opportunity confusion matrix against offline ground truth
+      Y_i = 1[exists a in A5: d_tgt(a) > 0 and is_safe(a)].
+  - Per-claim JSON schema & numerical checks across core archived JSONs when present
+    (never bulk-upgrading claims whose raw files were not numerically reconciled).
 """
 from __future__ import annotations
 import argparse
@@ -45,6 +41,13 @@ POFA_V1_CFG = {
     "det05_max": 1.35,
 }
 COMPACT_POOL = ["keep", "m1_m2_interp_a025", "m1_m2_interp_a050", "m1_m2_std_seq", "m1_m2_prbn_3ax_obl"]
+REQUIRED_N64_MAP = [
+    ("m1_m2_interp_a025", "n64_a025"),
+    ("m1_m2_interp_a050", "n64_a050"),
+    ("m1_m2_std_seq", "n64_std_seq"),
+    ("m1_m2_prbn_3ax_obl", "n64_prbn"),
+    ("m1_m2_std_bn", "n64_std_bn"),
+]
 
 KEY_ARTIFACTS = [
     "deliverables/data_manifest.csv",
@@ -79,10 +82,12 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
-def check_close(claim_id: str, source_rel: str, source_sha: str, formula: str,
-                computed: float | int, paper_value: float | int, tol: float = 0.002) -> dict:
-    diff = abs(float(computed) - float(paper_value))
-    status = "PASS" if diff <= tol else "FAIL"
+def make_check(claim_id: str, source_rel: str, source_sha: str, formula: str,
+               computed, paper_value, status: str, tol: float | int = 0) -> dict:
+    try:
+        diff = round(abs(float(computed) - float(paper_value)), 6)
+    except (TypeError, ValueError):
+        diff = 0 if computed == paper_value else 1
     return {
         "claim_id": claim_id,
         "source_path": source_rel,
@@ -90,10 +95,21 @@ def check_close(claim_id: str, source_rel: str, source_sha: str, formula: str,
         "formula": formula,
         "computed": round(float(computed), 6) if isinstance(computed, float) else computed,
         "paper_value": paper_value,
-        "abs_diff": round(diff, 6),
+        "abs_diff": diff,
         "tol": tol,
         "status": status,
     }
+
+
+def check_close(claim_id: str, source_rel: str, source_sha: str, formula: str,
+                computed: float | int, paper_value: float | int, tol: float = 0.002) -> dict:
+    diff = abs(float(computed) - float(paper_value))
+    status = "PASS" if diff <= tol else "FAIL"
+    return make_check(claim_id, source_rel, source_sha, formula, computed, paper_value, status, tol=tol)
+
+
+def _is_safe(ev: dict) -> bool:
+    return (float(ev["d_src_pp"]) >= -1.5) and (float(ev["worst_cls_delta_pp"]) >= -1.5)
 
 
 def _phys_passes(phys: dict, cfg: dict = POFA_V1_CFG) -> bool:
@@ -105,7 +121,7 @@ def _phys_passes(phys: dict, cfg: dict = POFA_V1_CFG) -> bool:
 
 
 def _select_pofa_from_records(phys: dict, fb_by_action: dict, cfg: dict = POFA_V1_CFG) -> tuple[str, str]:
-    """Return (chosen_action, stage_tag) where stage_tag in {'phys_reject', 'fb_abstain', 'active'}."""
+    """Return (chosen_action, stage_tag) in {'phys_reject', 'fb_abstain', 'active'}."""
     if not _phys_passes(phys, cfg):
         return "keep", "phys_reject"
     feasible = ["keep"]
@@ -125,7 +141,6 @@ def _select_pofa_from_records(phys: dict, fb_by_action: dict, cfg: dict = POFA_V
 
 
 def _summarize_decisions(records: list[dict]) -> dict:
-    """Compute exact paper metrics over a list of instance decision dicts with (d_tgt_pp, d_src_pp, worst_cls_delta_pp)."""
     n = len(records)
     if n == 0:
         return {"n": 0}
@@ -133,7 +148,7 @@ def _summarize_decisions(records: list[dict]) -> dict:
     ds = [float(r["d_src_pp"]) for r in records]
     wc = [float(r["worst_cls_delta_pp"]) for r in records]
     neg = sum(1 for v in dt if v < 0.0)
-    viol = sum(1 for s, w in zip(ds, wc) if (s < -1.5 or w < -1.5))
+    viol = sum(1 for r in records if not _is_safe(r))
     return {
         "n": n,
         "d_tgt": round(sum(dt) / n, 4),
@@ -147,74 +162,209 @@ def _summarize_decisions(records: list[dict]) -> dict:
     }
 
 
-def _compute_regret_and_offline_controls(instances: list[dict]) -> dict:
-    """Offline Priority 2A (`phys_only_a025`) & Priority 2B (regret vs. safe oracle) from saved candidate evals."""
-    phys_a025_recs = []
-    oracle_safe_recs = []
-    pofa_recs = []
-    n_has_safe_pos = 0
-    n_pofa_hit_safe_pos = 0
-    n_pofa_missed_safe_pos = 0
-    n_pofa_aggressive = 0
+def _reconcile_metric_bundle(prefix: str, src_rel: str, sha: str, expected_n: int,
+                             records: list[dict], ref_row: dict) -> list[dict]:
+    """Require exact instance count AND check all 7 core summary metrics against ref_row."""
+    checks = []
+    if len(records) == 0:
+        checks.append(make_check(f"{prefix}_presence", src_rel, sha, f"expected {expected_n} instances", 0, expected_n, "MISSING"))
+        return checks
+    checks.append(check_close(f"{prefix}_n", src_rel, sha, "instance_count", len(records), expected_n, tol=0))
+    s = _summarize_decisions(records)
+    checks.append(check_close(f"{prefix}_dtgt", src_rel, sha, "mean(d_tgt_pp)", s["d_tgt"], ref_row["d_tgt"], tol=0.002))
+    checks.append(check_close(f"{prefix}_dsrc", src_rel, sha, "mean(d_src_pp)", s["d_src"], ref_row["d_src"], tol=0.002))
+    checks.append(check_close(f"{prefix}_wc", src_rel, sha, "mean(worst_cls_delta_pp)", s["wc"], ref_row["wc"], tol=0.002))
+    checks.append(check_close(f"{prefix}_mint", src_rel, sha, "min(d_tgt_pp)", s["min_t"], ref_row["min_t"], tol=0.015))
+    checks.append(check_close(f"{prefix}_mins", src_rel, sha, "min(d_src_pp)", s["min_s"], ref_row["min_s"], tol=0.015))
+    checks.append(check_close(f"{prefix}_neg", src_rel, sha, "count(d_tgt_pp < 0)", s["neg"], ref_row["neg"], tol=0))
+    checks.append(check_close(f"{prefix}_viol", src_rel, sha, "count(not safe)", s["viol"], ref_row["viol"], tol=0))
+    return checks
+
+
+def _compute_decision_analysis(instances: list[dict]) -> dict:
+    """Mathematically airtight safe-oracle taxonomy, safe-subset regret, physics-gate
+    opportunity confusion matrix, and 3-subset conditional Stage-2 evaluation (all,
+    Stage-1 passed, and disagreement subsets vs. phys_only_a025 / phys_only_a050).
+    """
+    pofa_recs, phys25_recs, phys50_recs, ora_recs = [], [], [], []
+    s1_pofa, s1_p25, s1_p50 = [], [], []
+    dis25_pofa, dis25_base = [], []
+    dis50_pofa, dis50_base = [], []
+
     stage_counts = Counter()
+    taxonomy = Counter({
+        "safe_opportunity_captured": 0,
+        "safe_opportunity_missed": 0,
+        "correct_abstention": 0,
+        "unsafe_intervention": 0,
+        "unproductive_intervention": 0,
+    })
+    phys_gate_cm = Counter({
+        "pass_and_safe_pos_exists": 0,
+        "pass_and_no_safe_pos": 0,
+        "reject_and_no_safe_pos": 0,
+        "reject_and_safe_pos_exists": 0,
+    })
+    dis_stats_vs_a050 = Counter({
+        "n_disagree": 0,
+        "pofa_downgraded_step": 0,
+        "pofa_higher_tgt": 0,
+        "pofa_avoided_violation": 0,
+        "pofa_conservative_on_safe_pos": 0,
+    })
+    dis_stats_vs_a025 = Counter({
+        "n_disagree": 0,
+        "pofa_higher_tgt": 0,
+        "pofa_avoided_violation": 0,
+        "pofa_conservative_on_safe_pos": 0,
+    })
+
+    safe_regrets = []
+    unsafe_details = []
 
     for inst in instances:
         phys = inst["physics"]
         evals = inst["evals"]
         fb = inst["feedback"]
-        chosen_pofa, stage_tag = _select_pofa_from_records(phys, fb)
+
+        phys_ok = _phys_passes(phys)
+        a_pofa, stage_tag = _select_pofa_from_records(phys, fb)
+        a_p25 = "m1_m2_interp_a025" if phys_ok else "keep"
+        a_p50 = "m1_m2_interp_a050" if phys_ok else "keep"
+
+        ev_pofa = evals[a_pofa]
+        ev_p25 = evals[a_p25]
+        ev_p50 = evals[a_p50]
+
         stage_counts[stage_tag] += 1
-        p_ev = evals[chosen_pofa]
-        pofa_recs.append(p_ev)
+        pofa_recs.append(ev_pofa)
+        phys25_recs.append(ev_p25)
+        phys50_recs.append(ev_p50)
 
-        # Priority 2A: identical physics gate + fixed a025
-        a_phys25 = "m1_m2_interp_a025" if _phys_passes(phys) else "keep"
-        phys_a025_recs.append(evals[a_phys25])
+        # True safe feasible set over COMPACT_POOL (always includes keep)
+        safe_cands = [a for a in COMPACT_POOL if _is_safe(evals[a])]
+        if "keep" not in safe_cands:
+            safe_cands.append("keep")
+        a_ora = max(safe_cands, key=lambda a: evals[a]["d_tgt_pp"])
+        ev_ora = evals[a_ora]
+        ora_recs.append(ev_ora)
 
-        # Priority 2B: safe oracle over COMPACT_POOL
-        safe_cands = [
-            a for a in COMPACT_POOL
-            if evals[a]["d_src_pp"] >= -1.5 and evals[a]["worst_cls_delta_pp"] >= -1.5
-        ]
-        if not safe_cands:
-            safe_cands = ["keep"]
-        best_safe_a = max(safe_cands, key=lambda a: evals[a]["d_tgt_pp"])
-        best_safe_ev = evals[best_safe_a]
-        oracle_safe_recs.append(best_safe_ev)
+        y_has_safe_pos = float(ev_ora["d_tgt_pp"]) > 0.0
 
-        has_safe_pos = best_safe_ev["d_tgt_pp"] > 0.0
-        if has_safe_pos:
-            n_has_safe_pos += 1
-            if chosen_pofa != "keep" and p_ev["d_tgt_pp"] > 0.0:
-                n_pofa_hit_safe_pos += 1
+        # Physics gate confusion matrix vs Y_i
+        if phys_ok and y_has_safe_pos:
+            phys_gate_cm["pass_and_safe_pos_exists"] += 1
+        elif phys_ok and not y_has_safe_pos:
+            phys_gate_cm["pass_and_no_safe_pos"] += 1
+        elif (not phys_ok) and (not y_has_safe_pos):
+            phys_gate_cm["reject_and_no_safe_pos"] += 1
+        else:
+            phys_gate_cm["reject_and_safe_pos_exists"] += 1
+
+        # Mutually exclusive decision taxonomy (P0-2 fix: check safety FIRST!)
+        pofa_safe = _is_safe(ev_pofa)
+        if not pofa_safe:
+            taxonomy["unsafe_intervention"] += 1
+            unsafe_details.append({
+                "key": inst["key"],
+                "chosen": a_pofa,
+                "d_tgt_pp": ev_pofa["d_tgt_pp"],
+                "d_src_pp": ev_pofa["d_src_pp"],
+                "worst_cls_delta_pp": ev_pofa["worst_cls_delta_pp"],
+                "oracle_action": a_ora,
+                "oracle_d_tgt_pp": ev_ora["d_tgt_pp"],
+            })
+        else:
+            # Strictly safe subset: regret is mathematically guaranteed >= 0
+            reg = max(0.0, float(ev_ora["d_tgt_pp"]) - float(ev_pofa["d_tgt_pp"]))
+            safe_regrets.append(reg)
+            if a_pofa == "keep":
+                if y_has_safe_pos:
+                    taxonomy["safe_opportunity_missed"] += 1
+                else:
+                    taxonomy["correct_abstention"] += 1
             else:
-                n_pofa_missed_safe_pos += 1
-        if p_ev["d_src_pp"] < -1.5 or p_ev["worst_cls_delta_pp"] < -1.5:
-            n_pofa_aggressive += 1
+                if float(ev_pofa["d_tgt_pp"]) > 0.0:
+                    taxonomy["safe_opportunity_captured"] += 1
+                else:
+                    taxonomy["unproductive_intervention"] += 1
 
-    pofa_sum = _summarize_decisions(pofa_recs)
-    ora_sum = _summarize_decisions(oracle_safe_recs)
+        # Conditional Stage-1 passed subset
+        if phys_ok:
+            s1_pofa.append(ev_pofa)
+            s1_p25.append(ev_p25)
+            s1_p50.append(ev_p50)
+
+        # Disagreement subset vs phys_only_a050
+        if a_pofa != a_p50:
+            dis50_pofa.append(ev_pofa)
+            dis50_base.append(ev_p50)
+            dis_stats_vs_a050["n_disagree"] += 1
+            if a_pofa in ("keep", "m1_m2_interp_a025", "m1_m2_prbn_3ax_obl"):
+                dis_stats_vs_a050["pofa_downgraded_step"] += 1
+            if float(ev_pofa["d_tgt_pp"]) > float(ev_p50["d_tgt_pp"]):
+                dis_stats_vs_a050["pofa_higher_tgt"] += 1
+            if pofa_safe and (not _is_safe(ev_p50)):
+                dis_stats_vs_a050["pofa_avoided_violation"] += 1
+            if a_pofa == "keep" and y_has_safe_pos:
+                dis_stats_vs_a050["pofa_conservative_on_safe_pos"] += 1
+
+        # Disagreement subset vs phys_only_a025
+        if a_pofa != a_p25:
+            dis25_pofa.append(ev_pofa)
+            dis25_base.append(ev_p25)
+            dis_stats_vs_a025["n_disagree"] += 1
+            if float(ev_pofa["d_tgt_pp"]) > float(ev_p25["d_tgt_pp"]):
+                dis_stats_vs_a025["pofa_higher_tgt"] += 1
+            if pofa_safe and (not _is_safe(ev_p25)):
+                dis_stats_vs_a025["pofa_avoided_violation"] += 1
+            if a_pofa == "keep" and y_has_safe_pos:
+                dis_stats_vs_a025["pofa_conservative_on_safe_pos"] += 1
+
     return {
+        "n_instances": len(instances),
         "stage_breakdown": dict(stage_counts),
-        "phys_only_a025_offline": _summarize_decisions(phys_a025_recs),
-        "safe_oracle_compact_pool": ora_sum,
-        "pofa_v1_recomputed": pofa_sum,
-        "mean_regret_vs_safe_oracle_pp": round(ora_sum["d_tgt"] - pofa_sum["d_tgt"], 4) if pofa_recs else 0.0,
-        "n_instances_with_safe_positive_action": n_has_safe_pos,
-        "n_pofa_captured_safe_positive": n_pofa_hit_safe_pos,
-        "n_pofa_missed_safe_positive": n_pofa_missed_safe_pos,
-        "n_pofa_safety_violations": n_pofa_aggressive,
+        "decision_taxonomy": dict(taxonomy),
+        "physics_gate_confusion_vs_safe_pos": dict(phys_gate_cm),
+        "safe_subset_regret": {
+            "n_safe_instances": len(safe_regrets),
+            "n_unsafe_excluded": len(unsafe_details),
+            "mean_regret_pp": round(sum(safe_regrets) / len(safe_regrets), 4) if safe_regrets else None,
+            "max_regret_pp": round(max(safe_regrets), 4) if safe_regrets else None,
+        },
+        "unsafe_interventions": unsafe_details,
+        "all_instances": {
+            "pofa_v1": _summarize_decisions(pofa_recs),
+            "phys_only_a025": _summarize_decisions(phys25_recs),
+            "phys_only_a050": _summarize_decisions(phys50_recs),
+            "safe_oracle_compact_pool": _summarize_decisions(ora_recs),
+        },
+        "stage1_passed_subset": {
+            "n_stage1_passed": len(s1_pofa),
+            "pofa_v1": _summarize_decisions(s1_pofa),
+            "phys_only_a025": _summarize_decisions(s1_p25),
+            "phys_only_a050": _summarize_decisions(s1_p50),
+        },
+        "disagreement_vs_phys_a050": {
+            **dict(dis_stats_vs_a050),
+            "pofa_v1": _summarize_decisions(dis50_pofa),
+            "phys_only_a050": _summarize_decisions(dis50_base),
+        },
+        "disagreement_vs_phys_a025": {
+            **dict(dis_stats_vs_a025),
+            "pofa_v1": _summarize_decisions(dis25_pofa),
+            "phys_only_a025": _summarize_decisions(dis25_base),
+        },
     }
 
 
 def reconcile_exp4(exp4_path: str, verified: dict) -> tuple[dict, list[dict]]:
-    if not os.path.exists(exp4_path):
-        return {"status": "MISSING"}, [{"claim_id": "EXP4_DEV21", "source_path": "runs/exp4_output_feedback/exp4_results.json", "status": "MISSING"}]
     src_rel = "runs/exp4_output_feedback/exp4_results.json"
+    if not os.path.exists(exp4_path):
+        return {"status": "MISSING"}, [make_check("EXP4_DEV21_FILE", src_rel, "", "file exists", False, True, "MISSING")]
     sha = sha256_file(exp4_path)
     d = json.load(open(exp4_path, "r", encoding="utf-8"))
 
-    # Collect all 21 instances
     instances = []
     for mtag, mdata in d.get("models", {}).items():
         for tname, tdata in mdata.get("targets", {}).items():
@@ -222,45 +372,43 @@ def reconcile_exp4(exp4_path: str, verified: dict) -> tuple[dict, list[dict]]:
             fb = {a: adata["feedback"] for a, adata in tdata["actions"].items()}
             instances.append({"key": f"{mtag}__{tname}", "physics": tdata["input_physics"], "evals": evals, "feedback": fb})
 
-    offline = _compute_regret_and_offline_controls(instances)
-    pofa = offline["pofa_v1_recomputed"]
-    dev_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["dev21"]}["pofa_v1"]
+    analysis = _compute_decision_analysis(instances)
+    dev_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["dev21"]}
 
-    checks = [
-        check_close("C31_dev21_n", src_rel, sha, "count(exp4 instances)", pofa["n"], 21, tol=0),
-        check_close("C31_dev21_pofa_dtgt", src_rel, sha, "mean(d_tgt_pp) over 21 dev", pofa["d_tgt"], dev_ref["d_tgt"], tol=0.002),
-        check_close("C31_dev21_pofa_dsrc", src_rel, sha, "mean(d_src_pp) over 21 dev", pofa["d_src"], dev_ref["d_src"], tol=0.002),
-        check_close("C31_dev21_pofa_wc", src_rel, sha, "mean(worst_cls_delta_pp) over 21 dev", pofa["wc"], dev_ref["wc"], tol=0.002),
-        check_close("C31_dev21_pofa_neg", src_rel, sha, "count(d_tgt_pp < 0) over 21 dev", pofa["neg"], dev_ref["neg"], tol=0),
-        check_close("C31_dev21_pofa_viol", src_rel, sha, "count(d_src<-1.5 or wc<-1.5) over 21 dev", pofa["viol"], dev_ref["viol"], tol=0),
-    ]
-    return {"status": "CHECKED", "n_instances": len(instances), **offline}, checks
+    pofa_recs = [inst["evals"][_select_pofa_from_records(inst["physics"], inst["feedback"])[0]] for inst in instances]
+    phys50_recs = [inst["evals"]["m1_m2_interp_a050" if _phys_passes(inst["physics"]) else "keep"] for inst in instances]
+
+    checks = []
+    checks += _reconcile_metric_bundle("C31_dev21_pofa", src_rel, sha, 21, pofa_recs, dev_ref["pofa_v1"])
+    checks += _reconcile_metric_bundle("C31_dev21_phys_a050", src_rel, sha, 21, phys50_recs, dev_ref["phys_only_a050"])
+    return {"status": "CHECKED", **analysis}, checks
 
 
 def reconcile_exp5(exp5_path: str, verified: dict) -> tuple[dict, list[dict]]:
-    if not os.path.exists(exp5_path):
-        return {"status": "MISSING"}, [{"claim_id": "EXP5_BLIND41_AND_SUITED", "source_path": "runs/exp5_blind_validation/exp5_results.json", "status": "MISSING"}]
     src_rel = "runs/exp5_blind_validation/exp5_results.json"
+    if not os.path.exists(exp5_path):
+        return {"status": "MISSING"}, [make_check("EXP5_BLIND41_SUITED_FILE", src_rel, "", "file exists", False, True, "MISSING")]
     sha = sha256_file(exp5_path)
     d = json.load(open(exp5_path, "r", encoding="utf-8"))
 
     checks = []
     blind_instances = []
+    blind_pofa_recs, blind_phys50_recs, blind_out_recs = [], [], []
     suite_d_n64 = defaultdict(list)
     blind_n64 = defaultdict(list)
     suite_summaries = {}
+    suite_d_seen = 0
 
     for sname, smodels in d.get("suites", {}).items():
         is_suite_d = sname.startswith("D_")
         s_insts = []
         act_counts = Counter()
-        stage_counts = Counter()
         low_sup = 0
         zero_base = 0
-        viols = []
-
         for mtag, mdata in smodels.items():
             for tname, tdata in mdata.get("targets", {}).items():
+                if is_suite_d:
+                    suite_d_seen += 1
                 if "n64_evals" in tdata:
                     for a, ev in tdata["n64_evals"].items():
                         (suite_d_n64 if is_suite_d else blind_n64)[a].append(ev)
@@ -269,25 +417,23 @@ def reconcile_exp5(exp5_path: str, verified: dict) -> tuple[dict, list[dict]]:
                 phys = tdata["n32_physics"]
                 fb = tdata["n32_feedback"]
                 evals = tdata["n32_evals"]
-                chosen_recomp, stage_tag = _select_pofa_from_records(phys, fb)
-                stored_dec = tdata["frozen_decisions"]["pofa_v1"]
-                if chosen_recomp != stored_dec["chosen"]:
-                    checks.append({
-                        "claim_id": f"EXP5_PARITY_{sname}_{mtag}_{tname}",
-                        "source_path": src_rel, "source_sha256": sha,
-                        "formula": "recomputed select_pofa_v1 == stored chosen",
-                        "computed": chosen_recomp, "paper_value": stored_dec["chosen"],
-                        "abs_diff": 1, "tol": 0, "status": "FAIL",
-                    })
+                chosen_recomp, _ = _select_pofa_from_records(phys, fb)
+                stored_pofa = tdata["frozen_decisions"]["pofa_v1"]
+                if chosen_recomp != stored_pofa["chosen"]:
+                    checks.append(make_check(
+                        f"EXP5_PARITY_{sname}_{mtag}_{tname}", src_rel, sha,
+                        "recomputed select_pofa_v1 == stored chosen",
+                        chosen_recomp, stored_pofa["chosen"], "FAIL",
+                    ))
                 act_counts[chosen_recomp] += 1
-                stage_counts[stage_tag] += 1
                 fb_keep = fb["keep"]
                 if fb_keep.get("low_support_025"):
                     low_sup += 1
                 if fb_keep.get("n_base_025", -1) == 0:
                     zero_base += 1
-                if stored_dec["d_src_pp"] < -1.5 or stored_dec["worst_cls_delta_pp"] < -1.5:
-                    viols.append({"model": mtag, "target": tname, **stored_dec})
+                blind_pofa_recs.append(evals[chosen_recomp])
+                blind_phys50_recs.append(evals[tdata["frozen_decisions"]["phys_only_a050"]["chosen"]])
+                blind_out_recs.append(evals[tdata["frozen_decisions"]["out_only_uncond"]["chosen"]])
                 inst_obj = {"key": f"{sname}:{mtag}:{tname}", "physics": phys, "evals": evals, "feedback": fb}
                 s_insts.append(inst_obj)
                 blind_instances.append(inst_obj)
@@ -296,91 +442,115 @@ def reconcile_exp5(exp5_path: str, verified: dict) -> tuple[dict, list[dict]]:
             suite_summaries[sname] = {
                 "n_instances": len(s_insts),
                 "action_counts": dict(act_counts),
-                "stage_breakdown": dict(stage_counts),
                 "low_support_025_count": low_sup,
                 "zero_base_025_count": zero_base,
-                "safety_violations": viols,
-                "offline": _compute_regret_and_offline_controls(s_insts),
+                "analysis": _compute_decision_analysis(s_insts),
             }
 
-    all_blind_off = _compute_regret_and_offline_controls(blind_instances)
-    pofa_b = all_blind_off["pofa_v1_recomputed"]
+    all_blind = _compute_decision_analysis(blind_instances)
     bld_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["blind41"]}
     dev_ref = {r["code"]: r for r in verified["pofa_exp4_exp5"]["dev21"]}
 
-    checks += [
-        check_close("C32_blind41_n", src_rel, sha, "count(exp5 A+B+C instances)", pofa_b["n"], 41, tol=0),
-        check_close("C32_blind41_pofa_dtgt", src_rel, sha, "mean(d_tgt_pp) over 41 blind", pofa_b["d_tgt"], bld_ref["pofa_v1"]["d_tgt"], tol=0.002),
-        check_close("C32_blind41_pofa_dsrc", src_rel, sha, "mean(d_src_pp) over 41 blind", pofa_b["d_src"], bld_ref["pofa_v1"]["d_src"], tol=0.002),
-        check_close("C32_blind41_pofa_wc", src_rel, sha, "mean(worst_cls_delta_pp) over 41 blind", pofa_b["wc"], bld_ref["pofa_v1"]["wc"], tol=0.002),
-        check_close("C32_blind41_pofa_neg", src_rel, sha, "count(d_tgt_pp < 0) over 41 blind", pofa_b["neg"], bld_ref["pofa_v1"]["neg"], tol=0),
-        check_close("C32_blind41_pofa_viol", src_rel, sha, "count(viol) over 41 blind", pofa_b["viol"], bld_ref["pofa_v1"]["viol"], tol=0),
-        check_close("C32_blind41_active_count", src_rel, sha, "count(chosen != keep) over 41 blind", all_blind_off["stage_breakdown"].get("active", 0), bld_ref["pofa_v1"]["active_inferred"], tol=0),
-    ]
+    # P0-1 fix: Unconditional expected acceptance set — NEVER skip missing policies or Suite D!
+    checks += _reconcile_metric_bundle("C32_blind41_pofa", src_rel, sha, 41, blind_pofa_recs, bld_ref["pofa_v1"])
+    checks += _reconcile_metric_bundle("C32_blind41_phys_a050", src_rel, sha, 41, blind_phys50_recs, bld_ref["phys_only_a050"])
+    checks += _reconcile_metric_bundle("C32_blind41_out_only", src_rel, sha, 41, blind_out_recs, bld_ref["out_only_uncond"])
+    checks.append(check_close(
+        "C32_blind41_active_count", src_rel, sha,
+        "count(chosen != keep) over 41 blind",
+        all_blind["stage_breakdown"].get("active", 0), bld_ref["pofa_v1"]["active_inferred"], tol=0,
+    ))
 
-    # Reconcile equal-budget N=64 controls on BOTH Blind 41 and Suite D (21 dev)
-    n64_map = [
-        ("m1_m2_interp_a025", "n64_a025"),
-        ("m1_m2_interp_a050", "n64_a050"),
-        ("m1_m2_std_seq", "n64_std_seq"),
-        ("m1_m2_prbn_3ax_obl", "n64_prbn"),
-        ("m1_m2_std_bn", "n64_std_bn"),
-    ]
-    for a_key, code in n64_map:
-        if blind_n64[a_key]:
-            s = _summarize_decisions(blind_n64[a_key])
-            checks.append(check_close(f"C32_blind41_{code}_dtgt", src_rel, sha, f"mean(n64 {a_key} d_tgt)", s["d_tgt"], bld_ref[code]["d_tgt"], tol=0.002))
-            checks.append(check_close(f"C32_blind41_{code}_neg", src_rel, sha, f"neg(n64 {a_key})", s["neg"], bld_ref[code]["neg"], tol=0))
-        if suite_d_n64[a_key]:
-            s = _summarize_decisions(suite_d_n64[a_key])
-            checks.append(check_close(f"C31_suiteD_{code}_dtgt", src_rel, sha, f"mean(suiteD n64 {a_key} d_tgt)", s["d_tgt"], dev_ref[code]["d_tgt"], tol=0.002))
-            checks.append(check_close(f"C31_suiteD_{code}_neg", src_rel, sha, f"neg(suiteD n64 {a_key})", s["neg"], dev_ref[code]["neg"], tol=0))
+    # Suite D presence check
+    if suite_d_seen == 0:
+        checks.append(make_check("C31_suiteD_presence", src_rel, sha, "Suite D (21 equal-budget N=64 dev instances)", 0, 21, "MISSING"))
+    else:
+        checks.append(check_close("C31_suiteD_n", src_rel, sha, "Suite D instance count", suite_d_seen, 21, tol=0))
+
+    # Required N=64 actions on BOTH Blind 41 and Suite D 21 (never skipped!)
+    for a_key, code in REQUIRED_N64_MAP:
+        checks += _reconcile_metric_bundle(f"C32_blind41_{code}", src_rel, sha, 41, blind_n64[a_key], bld_ref[code])
+        checks += _reconcile_metric_bundle(f"C31_suiteD_{code}", src_rel, sha, 21, suite_d_n64[a_key], dev_ref[code])
 
     return {
         "status": "CHECKED",
         "pofa_v1_cfg": d.get("pofa_v1_cfg"),
-        "all_blind_41": all_blind_off,
+        "all_blind_41": all_blind,
         "suites": suite_summaries,
         "suite_D_n64_summary": {k: _summarize_decisions(v) for k, v in suite_d_n64.items()},
     }, checks
 
 
-def audit_bdd_all_splits_overlap(split_csv: str, focus_prefix: str = "fe189115") -> dict:
+def audit_bdd_all_splits_overlap(split_csv: str, focus_prefix: str = "fe189115") -> tuple[dict, list[dict]]:
+    src_rel = "deliverables/bdd100k_split.csv"
     if not os.path.exists(split_csv):
-        return {"status": "MISSING"}
+        return {"status": "MISSING"}, [make_check("DATA_BDD_SPLIT_FILE", src_rel, "", "file exists", False, True, "MISSING")]
+    sha = sha256_file(split_csv)
     prefixes_by_split = defaultdict(set)
+    id_splits = defaultdict(set)
     focus_hits = []
+    n_rows = 0
     with open(split_csv, "r", encoding="utf-8") as f:
         for r in csv.DictReader(f):
+            n_rows += 1
             sp = r.get("split", "<none>")
             iid = r.get("image_id", "")
             gid = r.get("group_id", "") or iid.split("-")[0]
             prefixes_by_split[sp].add(gid)
+            id_splits[iid].add(sp)
             if focus_prefix in iid or focus_prefix in gid:
                 focus_hits.append({"image_id": iid, "group_id": gid, "split": sp})
+
+    dup_cross = [iid for iid, sps in id_splits.items() if len(sps) > 1]
     splits = sorted(prefixes_by_split.keys())
     pairwise = {}
     for i, s1 in enumerate(splits):
         for s2 in splits[i + 1:]:
             ov = sorted(prefixes_by_split[s1] & prefixes_by_split[s2])
             pairwise[f"{s1}__vs__{s2}"] = {"n_shared_prefixes": len(ov), "sample_prefixes": ov[:10]}
+
+    # P0-1 fix: training-derived splits MUST have 0 prefix overlap; cross-split image_id MUST be 0!
+    checks = [
+        check_close("DATA_BDD_CROSS_SPLIT_IDS", src_rel, sha, "count(image_id in >1 split)", len(dup_cross), 0, tol=0),
+    ]
+    train_derived = ("train", "val", "calib_day", "calib_night")
+    for i, s1 in enumerate(train_derived):
+        for s2 in train_derived[i + 1:]:
+            if s1 in prefixes_by_split and s2 in prefixes_by_split:
+                ov_n = len(prefixes_by_split[s1] & prefixes_by_split[s2])
+                checks.append(check_close(f"DATA_BDD_DISJOINT_{s1}_{s2}", src_rel, sha, f"shared prefixes({s1},{s2})", ov_n, 0, tol=0))
+            else:
+                checks.append(make_check(f"DATA_BDD_SPLIT_PRESENT_{s1}_{s2}", src_rel, sha, f"both {s1} and {s2} present", False, True, "MISSING"))
+
     return {
         "status": "CHECKED",
+        "n_rows": n_rows,
+        "n_cross_split_duplicate_ids": len(dup_cross),
         "splits_prefix_counts": {k: len(v) for k, v in prefixes_by_split.items()},
         "pairwise_prefix_overlap": pairwise,
         "focus_prefix": focus_prefix,
         "focus_by_split": dict(Counter(h["split"] for h in focus_hits)),
         "focus_hits": focus_hits[:20],
-    }
+    }, checks
 
 
-def audit_antmoving_exclusions(manifest_csv: str, split_csv: str) -> dict:
+def audit_antmoving_exclusions(manifest_csv: str, split_csv: str) -> tuple[dict, list[dict]]:
+    m_rel, s_rel = "deliverables/data_manifest.csv", "deliverables/split_candidate.csv"
     if not (os.path.exists(manifest_csv) and os.path.exists(split_csv)):
-        return {"status": "MISSING"}
+        return {"status": "MISSING"}, [make_check("DATA_ANTM_FILES", s_rel, "", "manifest & split exist", False, True, "MISSING")]
+    s_sha = sha256_file(split_csv)
     with open(manifest_csv, "r", encoding="utf-8") as f:
         m_rows = list(csv.DictReader(f))
     with open(split_csv, "r", encoding="utf-8") as f:
         s_rows = list(csv.DictReader(f))
+
+    m_id_counts = Counter(r["image_id"] for r in m_rows)
+    s_id_splits = defaultdict(set)
+    for r in s_rows:
+        s_id_splits[r["image_id"]].add(r.get("split", "<none>"))
+    m_dups = [k for k, v in m_id_counts.items() if v > 1]
+    s_cross = [k for k, v in s_id_splits.items() if len(v) > 1]
+
     primary = {"train", "val", "id_test", "venue_exploratory"}
     s_by_id = {r["image_id"]: r for r in s_rows}
     split_counts = Counter(r.get("split", "<none>") for r in s_rows)
@@ -397,53 +567,97 @@ def audit_antmoving_exclusions(manifest_csv: str, split_csv: str) -> dict:
             reason = f"non_primary_split:{sr.get('split')}"
             excluded.append({"image_id": iid, "reason": reason, "split": sr.get("split")})
             reason_counts[reason] += 1
+
+    # P0-1 fix: duplicate manifest IDs and cross-split IDs MUST fail checks!
+    checks = [
+        check_close("DATA_ANTM_MANIFEST_DUPLICATES", m_rel, sha256_file(manifest_csv), "duplicate image_ids in manifest", len(m_dups), 0, tol=0),
+        check_close("DATA_ANTM_CROSS_SPLIT_IDS", s_rel, s_sha, "image_ids in >1 split", len(s_cross), 0, tol=0),
+    ]
     return {
         "status": "CHECKED",
         "manifest_rows": len(m_rows),
         "split_rows": len(s_rows),
+        "n_manifest_duplicate_ids": len(m_dups),
+        "n_cross_split_ids": len(s_cross),
         "by_split": dict(split_counts),
         "n_excluded_from_primary4": len(excluded),
         "exclusion_reasons": dict(reason_counts),
         "excluded_sample": excluded[:25],
-    }
+    }, checks
+
+
+def audit_artifact_structures(root_dir: str) -> tuple[dict, list[dict]]:
+    """Verify not only file existence, but valid non-empty JSON/CSV parseability."""
+    inv = {}
+    checks = []
+    for rel in KEY_ARTIFACTS:
+        p = os.path.join(root_dir, rel)
+        if not os.path.exists(p):
+            inv[rel] = {"exists": False}
+            continue
+        sha = sha256_file(p)
+        size = os.path.getsize(p)
+        parse_ok = True
+        err_msg = None
+        try:
+            if rel.endswith(".json"):
+                obj = json.load(open(p, "r", encoding="utf-8"))
+                if not obj:
+                    parse_ok, err_msg = False, "empty JSON object"
+            elif rel.endswith(".csv"):
+                with open(p, "r", encoding="utf-8") as f:
+                    rdr = csv.reader(f)
+                    hdr = next(rdr, None)
+                    row1 = next(rdr, None)
+                    if not hdr or not row1:
+                        parse_ok, err_msg = False, "CSV missing header or data rows"
+        except Exception as e:
+            parse_ok, err_msg = False, str(e)
+        inv[rel] = {"exists": True, "bytes": size, "sha256": sha, "parse_ok": parse_ok, "error": err_msg}
+        if not parse_ok:
+            checks.append(make_check(f"STRUCT_{os.path.basename(rel)}", rel, sha, "valid non-empty JSON/CSV", err_msg, "valid", "FAIL"))
+    return inv, checks
 
 
 def run_audit(root_dir: str = ROOT, verified_path: str = VERIFIED_DATA_PATH,
               out_path: str = DEFAULT_OUT_JSON, strict: bool = False) -> tuple[dict, int]:
     verified = json.load(open(verified_path, "r", encoding="utf-8"))
-    report = {
-        "repo_root": root_dir,
-        "verified_report_data_sha256": sha256_file(verified_path),
-        "artifacts": {},
-        "checks": [],
-    }
-    present = 0
-    for rel in KEY_ARTIFACTS:
-        p = os.path.join(root_dir, rel)
-        if os.path.exists(p):
-            present += 1
-            report["artifacts"][rel] = {"exists": True, "bytes": os.path.getsize(p), "sha256": sha256_file(p)}
-        else:
-            report["artifacts"][rel] = {"exists": False}
+    artifacts_inv, struct_checks = audit_artifact_structures(root_dir)
+    present = sum(1 for v in artifacts_inv.values() if v.get("exists"))
 
     exp4_res, exp4_checks = reconcile_exp4(os.path.join(root_dir, "runs", "exp4_output_feedback", "exp4_results.json"), verified)
     exp5_res, exp5_checks = reconcile_exp5(os.path.join(root_dir, "runs", "exp5_blind_validation", "exp5_results.json"), verified)
-    report["exp4_reconciliation"] = exp4_res
-    report["exp5_reconciliation"] = exp5_res
-    report["checks"] = exp4_checks + exp5_checks
-    report["bdd_all_splits_overlap"] = audit_bdd_all_splits_overlap(os.path.join(root_dir, "deliverables", "bdd100k_split.csv"))
-    report["antmoving_exclusions"] = audit_antmoving_exclusions(
+    bdd_res, bdd_checks = audit_bdd_all_splits_overlap(os.path.join(root_dir, "deliverables", "bdd100k_split.csv"))
+    antm_res, antm_checks = audit_antmoving_exclusions(
         os.path.join(root_dir, "deliverables", "data_manifest.csv"),
         os.path.join(root_dir, "deliverables", "split_candidate.csv"),
     )
 
-    counts = Counter(c["status"] for c in report["checks"])
-    report["summary"] = {
-        "artifacts_present": present,
-        "artifacts_total": len(KEY_ARTIFACTS),
-        "checks_pass": counts.get("PASS", 0),
-        "checks_fail": counts.get("FAIL", 0),
-        "checks_missing": counts.get("MISSING", 0),
+    all_checks = struct_checks + exp4_checks + exp5_checks + bdd_checks + antm_checks
+    counts = Counter(c["status"] for c in all_checks)
+
+    report = {
+        "repo_root": root_dir,
+        "verified_report_data_sha256": sha256_file(verified_path),
+        "scope_note": (
+            "Numerically reconciles Exp 4 (21 dev), Exp 5 (41 blind + 21 Suite D N=64), "
+            "and dataset split integrity. Other claims (sampling, color counterfactuals, "
+            "Pre-NMS, Gate 0, P0, Exp 1-3) are checked for file existence/parseability/SHA-256 "
+            "here and should only be upgraded individually in evidence_ledger.csv."
+        ),
+        "artifacts": artifacts_inv,
+        "checks": all_checks,
+        "exp4_reconciliation": exp4_res,
+        "exp5_reconciliation": exp5_res,
+        "bdd_all_splits_overlap": bdd_res,
+        "antmoving_exclusions": antm_res,
+        "summary": {
+            "artifacts_present": present,
+            "artifacts_total": len(KEY_ARTIFACTS),
+            "checks_pass": counts.get("PASS", 0),
+            "checks_fail": counts.get("FAIL", 0),
+            "checks_missing": counts.get("MISSING", 0),
+        },
     }
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
@@ -459,17 +673,17 @@ def run_audit(root_dir: str = ROOT, verified_path: str = VERIFIED_DATA_PATH,
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Paper-grade VISAGE desktop raw-artifact numerical acceptance verifier.")
+    ap = argparse.ArgumentParser(description="Paper-grade VISAGE desktop raw-artifact numerical acceptance verifier (v2).")
     ap.add_argument("--root", default=ROOT, help="Repository root containing runs/ and deliverables/.")
     ap.add_argument("--verified", default=VERIFIED_DATA_PATH, help="Path to verified_report_data.json.")
     ap.add_argument("--out", default=DEFAULT_OUT_JSON, help="Output JSON report path.")
-    ap.add_argument("--strict", action="store_true", help="Exit non-zero if any artifact or check is MISSING.")
+    ap.add_argument("--strict", action="store_true", help="Exit non-zero if any artifact or check is MISSING or FAIL.")
     args = ap.parse_args()
 
     report, exit_code = run_audit(root_dir=args.root, verified_path=args.verified, out_path=args.out, strict=args.strict)
     s = report["summary"]
     print(f"Audited {s['artifacts_present']}/{s['artifacts_total']} raw artifacts -> {args.out}")
-    print(f"Numerical checks: PASS={s['checks_pass']}  FAIL={s['checks_fail']}  MISSING={s['checks_missing']}")
+    print(f"Acceptance checks: PASS={s['checks_pass']}  FAIL={s['checks_fail']}  MISSING={s['checks_missing']}")
     if exit_code != 0:
         print(f"VERIFICATION FAILED (exit_code={exit_code})", file=sys.stderr)
     sys.exit(exit_code)

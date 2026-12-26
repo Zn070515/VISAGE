@@ -9,6 +9,6 @@ All descriptions are concise plain-language alt texts ($\le 200$ characters each
 - **Fig. 4:** Three-panel cross-domain BN analysis plotting target versus source AP changes, label-free variance shift signatures, and BDD100K night detection count ratios.
 - **Fig. 5:** Three-panel geometric schematic depicting early-BN Fisher subspace overlap (14-25 deg), orthogonal versus oblique deconfounding projection, and cross-layer LOLO consistency verification.
 - **Fig. 6:** Three-panel quantitative Fisher geometry charts showing condition numbers, narrow principal angles, cross-layer LOLO cosine scores, and oblique minus orthogonal bootstrap CIs.
-- **Fig. 7:** Four-panel falsification summary showing structured BN and logit operators losing to uniform scalar shrinkage controls across development regimes.
+- **Fig. 7:** Four-panel falsification summary showing structured BN and logit operators losing to their respective strong baselines (matched scalar, standard BN, global moments, and inverted weights).
 - **Fig. 8:** Visual architecture of frozen POFA-v1 showing BN sites, disjoint unlabeled batches, three-gauge Stage-1 photometric gate, five-action pool A5, and unlabeled box-matching feedback selection.
 - **Fig. 9:** Three-panel evaluation plotting development and extension target-versus-source AP trade-offs and per-suite breakdowns for POFA-v1, PhysGate, Fixed, and DUA-N64.

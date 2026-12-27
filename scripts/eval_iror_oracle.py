@@ -810,8 +810,9 @@ def run_iror_oracle_for_ckpt(
             target_plans.append((tspec, cal_pool, tgt_rows, vkey, t_id_map, t_imgs, t_gts))
 
     results_by_target: dict[str, Any] = {}
+    eff_workers = min(max(1, coco_workers), 2 if dataset_name == "bdd100k" else 4)
     with ProcessPoolExecutor(
-        max_workers=min(max(1, coco_workers), 4),
+        max_workers=eff_workers,
         mp_context=multiprocessing.get_context("spawn"),
         initializer=P._init_coco_worker,
         initargs=(views_meta, classes, dataset_name),
@@ -936,6 +937,17 @@ def run_iror_oracle_for_ckpt(
             state_by_img = {s: _dt_arr_to_per_img(state_dt_compact[s], 0.001) for s in ALL_9_STATES}
             tta_by_img = {v: _dt_arr_to_per_img(tta_dt_compact[v], 0.001) for v in TTA_6_VIEWS}
 
+            # Collect state COCOevals before submitting aggregate COCOevals (bounds Windows IPC & pycocotools peak RAM)
+            state_aps = {}
+            for sname, fut in state_futs.items():
+                _, m = fut.result()
+                state_aps[sname] = {
+                    "AP50_95": round(m["primary_ap"], 4),
+                    "AP50": round(m["AP50_macro"], 4),
+                    "per_class": m["per_class_ap50_95_pct"],
+                }
+            state_futs.clear()
+
             # --- Build Multi-State & Input-TTA WBF / NMS / Oracles and submit COCOevals ---
             cl_tta6 = cluster_multistate_detections(TTA_6_VIEWS, tta_by_img, all_iids, iou_thr=0.55)
             cl_div6 = cluster_multistate_detections(DIVERSE_6_STATES, state_by_img, all_iids, iou_thr=0.55)
@@ -1009,15 +1021,7 @@ def run_iror_oracle_for_ckpt(
                 cl_div6, gt_by_img, tta_by_img["hflip"], DIVERSE_6_STATES, all_iids,
             )
 
-            # Collect COCOeval futures
-            state_aps = {}
-            for sname, fut in state_futs.items():
-                _, m = fut.result()
-                state_aps[sname] = {
-                    "AP50_95": round(m["primary_ap"], 4),
-                    "AP50": round(m["AP50_macro"], 4),
-                    "per_class": m["per_class_ap50_95_pct"],
-                }
+            # Collect aggregate & oracle COCOeval futures
             agg_aps = {}
             for aname, fut in agg_futs.items():
                 _, m = fut.result()

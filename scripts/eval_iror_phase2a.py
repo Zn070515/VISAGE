@@ -767,8 +767,9 @@ def run_phase2a_for_ckpt(
 
     # 4. Blind Cross-Domain Evaluation (REAL COCOeval AP50:95 & AP50!)
     results_out: dict[str, Any] = {}
+    eff_workers = min(max(1, coco_workers), 2 if dataset_name == "bdd100k" else 4)
     with ProcessPoolExecutor(
-        max_workers=min(max(1, coco_workers), 4),
+        max_workers=eff_workers,
         mp_context=multiprocessing.get_context("spawn"),
         initializer=P._init_coco_worker,
         initargs=(views_meta, classes, dataset_name),

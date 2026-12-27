@@ -148,22 +148,41 @@ All numbers below are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** (`v#` = cou
 
 > **Dual-Stage Separation Confirmed**: Together with AntMoving (`RetinaNet`/`FCOS`), we now have symmetric evidence for **both stages**: Stage-2 protects against Stage-1-only (`PhysGate-0.25`) crashes on `RetinaNet` (`-8.69 → +0.00 pp`) and `FCOS` (`-0.35 → +0.00 pp`), while **Stage-1 protects against Stage-2-only (`OutputOnly`) regressions on BDD100K `YOLO11m`** (`night_rainy -0.99 → +0.00 pp`, `venue_night -0.18 → +0.00 pp`, `day_rainy -0.02 → +0.00 pp`), achieving **`0/6` negative regressions and `0/6` safety violations** on `YOLO11m BDD100K`.
 
-- **Remaining BDD100K Families (Evaluating on PRO 6000, `99%` GPU, `35.7/97.9 GiB` VRAM)**:
-  - `RT-DETR-L` (`id_test AP = 30.57%`, `cond 22.38 → 3.08` [7.3×]): `synth_dark_055` (`LOLO=+0.940`) → `POFA = prbn_3ax_obl (+0.09/-0.43)` vs `Std64 (-0.26/-0.81)`; remaining targets in progress.
-  - `Faster R-CNN` (`s42` / `bright`, `id_test AP = 25.37% / 25.43%`, `cond 15.78 → 1.72` [9.2×]), `RetinaNet` (`16.77 → 1.83` [9.2×]), `FCOS` (`17.97 → 1.43` [12.6×]), and `YOLO11m` supplements in progress.
+- **`YOLO11m` BDD100K `s42` Supplements (`eval_supplements.json` — COMPLETE)**:
+  - **100% Label-Free `B_unlab` Agreement Extended to `48/48` (`100.0%`) at `N_ref >= 128`**: On `YOLO11m BDD100K`, `B_unlab` achieves **`6/6 = 100%`** exact Stage-1 agreement with `B_lab` already at `N_ref = 64, 128, 192` (passing `synth_dark_055` & `synth_dark035_warm`, rejecting `venue_night`, `day_rainy`, `night_rainy`, `blur_noise`).
+  - **All-BN & Gradient TTA Baselines on Real BDD100K Shifts**:
+    - `AdaBN-AllBN`: catastrophic collapse on every regime (`venue_night -16.28/-25.55 pp`, `night_rainy -19.56/-25.95 pp`, `day_rainy -7.02/-6.41 pp`).
+    - `MixNorm-AllBN (a=0.25)`: severe regressions on real shifts (`venue_night -4.80/-4.11 pp`, `night_rainy -6.32/-4.52 pp`, `day_rainy -1.00/-0.68 pp`).
+    - `Tent-N64` & fixed `SAR-N64`: hurt BOTH target & source on all 3 real shifts (`venue_night -0.14/-0.61`, `day_rainy -0.17/-0.16`, `night_rainy -0.39/-0.49`), whereas `POFA-v1` achieved `0/6` neg & `0/6` violations.
+    - `Mid2 / Late2 BN (a=0.25)`: near-zero target gain (`+0.00` to `+0.11 pp`), confirming early stem BNs carry the photometric signal.
+
+- **`RT-DETR-L` (Vision Transformer) BDD100K `s42` (`R=640`, `id_test` Source `AP = 30.57%`, `cond(A5) 22.38 → 3.08` [7.3×], $\theta_{\min}(A_3,B)=35.96^\circ$) — Complete 6-Regime POFA Table**:
+
+| BDD100K Regime | Base Tgt (%) | **`POFA-v1` (Dual-Stage)** | `PhysGate-0.25` | `PhysGate-0.50` | `OutputOnly` |
+|---|---:|---:|---:|---:|---:|
+| `id_test_synth_dark_055` | 30.24 | **`prbn_3ax_obl (+0.09/-0.43)`** | `+0.11/-0.12` | `+0.01/-0.28` | `+0.09/-0.43` |
+| `synth_dark035_warm` | 28.76 | **`a025 (+0.45/-0.21)`** | `+0.45/-0.21` | `+0.49/-0.64` | `+0.45/-0.21` |
+| `day_rainy` | 31.42 | **`keep (+0.00/+0.00)`** | `+0.00/+0.00` | `+0.00/+0.00` | **`-0.28/-0.30`** |
+| `synth_dark055_blur_noise` | 10.49 | **`keep (+0.00/+0.00)`** | `+0.00/+0.00` | `+0.00/+0.00` | `+0.00/+0.00` |
+| `venue_night` | 23.46 | `a025 (-0.21/-0.18)` | `-0.21/-0.18` | `-1.11/-0.61` | `-0.21/-0.18` |
+| `night_rainy` | 24.34 | `a025 (-0.19/-0.20)` | `-0.19/-0.20` | `-1.46/-0.76` | `-0.19/-0.20` |
+
+  > `RT-DETR-L` achieves **`0/6` safety violations** (`worst d_src = -0.43 pp`), cleanly abstaining on `day_rainy` (where `OutputOnly` regresses `-0.28/-0.30`) and `blur_noise`, while avoiding `PhysGate-0.50`'s `-1.11 / -1.46 pp` drops on real `venue_night / night_rainy` (mild `-0.21 / -0.19 pp` at `a025`).
+
+- **Remaining BDD100K Families (Evaluating on PRO 6000 at `18:10 CST`, GPU `99%`, VRAM `47.9/97.9 GiB`, RAM `82.2/118.1 GB`, Disk `30 GB` free)**:
+  - `convnext_bdd100k_s42` (0-BN ConvNeXt-Tiny) training (`PID 21219`), `supp_rtdetr_bdd100k_s42` running (`PID 20861`), `pofa_fasterrcnn_bdd100k_s42` & `bright_s42` nearing completion (`PID 17909/17910`), followed by `Stage A3 TiROD s42` & `Stage B s43/s44`.
 
 ---
 
-## 7. Stage-1 IROR (Intervention-Response Object Recovery) Oracle Diagnostic Preview
+## 7. Next-Gen Research Track: IROR Oracle & Single-Pass `SPAN` + `C-TTA`
 
-See the full standalone Go/No-Go report in [IROR_STAGE1_ORACLE_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/iror_stage1/IROR_STAGE1_ORACLE_REPORT.md) (`AntMoving` + `TiROD` complete; `BDD100K` running now on local 4090):
-- **Strong positive signal on real-world public `TiROD`**:
-  - `venue_low`: `Keep 17.75%` → `Best-1 (Tent) 20.12%` → `TTA6-WBF 19.99%` → **`MS6-WBF 21.47%`** → **`Oracle-MS9-WBF 30.20%`** (`+8.75 pp` ranking headroom above WBF; **`+8.4%` internal-only `R@0.25` missed by 6-view Input TTA**); rescued-cluster 5-fold CV AUROC jumps from **`0.3526` (`s_max` alone) → `0.8472` (10-dim trajectory $\mathbf{r}_i$, `+49.5 pts`!)**.
-  - `Low_Rain`: `Keep 7.66%` → `TTA6-WBF 9.92%` → `Best-1 (DUA) 14.20%` → **`MS6-WBF 15.30%` (`+5.38 pp` over Equal-Pass TTA)** → **`Oracle-MS9-WBF 20.79%`**; rescued-cluster CV AUROC jumps **`0.4465 → 0.6822` (`+23.6 pts`)**.
-- **`AntMoving R=160` (`YOLO11n`)**: Pure input-space physical inversion **`phys_inv` ($T_{-\hat{\mathbf{u}}}(x)$) hits `68.21%` (`+10.15 pp` over `Keep 58.06%`)** with zero BN modification; `Oracle-MS9-WBF = 73.35%`, `Oracle-MS9-BestBox = 78.24%`; rescued-cluster CV AUROC **`0.9044 → 0.9496`**.
+- **Stage-1 IROR Oracle** ([IROR_STAGE1_ORACLE_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/iror_stage1/IROR_STAGE1_ORACLE_REPORT.md)): `AntMoving` + `TiROD` archived; `BDD100K` on final target (`synth_dark035_warm`) — on real `BDD100K night_rainy`, `MS6-WBF (15.79)` / `MS9-WBF (15.94)` beat equal-pass `TTA6-WBF (15.38)` (`+5.6%` internal-only `R@0.25`, `RescAUC 0.561 -> 0.662`).
+- **NEW Single-Pass (`1.0x`) `SPAN` & `C-TTA` Paradigms** ([SPAN_CTTA_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/span_ctta/SPAN_CTTA_REPORT.md)):
+  - Under strict P0 fixed-state source evaluation (`N=8` initial regimes across `AntMoving` + public `TiROD s42`, zero target labels, zero source labels), **`CTTA-a025` ranks #1 overall (`+6.03 pp` mean ΔTgt, `-0.33 pp` mean ΔSrc, `0/8` neg, `0/8` safety violations)** — beating `DUA-N64` (`+5.79 / -3.38`, `7/8` viol), `Tent-N64` (`+4.30 / -0.70`, `1/8` viol), and `POFA-a025` (`+3.97 / -0.39`, `1/8` viol) in a **single `1.0x` forward pass**.
+  - On public `TiROD s43 venue_low`, 100% target-calibration-free `SPAN-Local` (`batch=1`, zero gradients) gains **`+5.46 / -0.06 pp`** (beating `POFA-a025 +5.21 / -0.62`), and joint **`CTTA + SPAN`** hits **`+7.22 / -0.05 pp`** (#1 overall, beating `DUA +7.05`).
 
 ---
 
 ## 8. Next Automatic Sync Milestones
 
-- **Next check (`17:40 CST`)**: Pull completed `BDD100K` Stage-1 IROR Oracle (`venue_night`, `night_rainy`, `synth_dark`) + PRO 6000 `RT-DETR-L` / `Faster R-CNN` / `YOLO11m` BDD100K JSONs + local `BDD100K s44` & `AntMoving s44` JSONs, finalize the full 3-benchmark IROR Go/No-Go verdict, and push.
+- **Next check (`18:40 CST`)**: Pull completed PRO 6000 `pofa_fasterrcnn_bdd100k_s42` & `bright_s42`, `supp_rtdetr_bdd100k_s42`, `convnext_bdd100k_s42`, plus local completed 3-seed `SPAN + C-TTA` (`AntMoving + TiROD`), `BDD100K Stage-1 Oracle`, and Lane-1 `AntMoving s43`, then launch `SPAN + C-TTA` on `BDD100K`.

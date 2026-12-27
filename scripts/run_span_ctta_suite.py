@@ -42,8 +42,10 @@ def _jobs(out_root: str) -> list[dict]:
         ("yolo11n_tirod_s42", "tirod", "venue_low,Low_Rain,venue_high,Low_Fog", r"runs\p2_tirod_sanity_v3\pre640_ep20\best.pt", 16, 32),
         ("yolo11n_tirod_s43", "tirod", "venue_low,Low_Rain,venue_high,Low_Fog", r"runs\p2_tirod_sanity_v3\pre640_ep20_s43\best.pt", 16, 32),
         ("yolo11n_tirod_s44", "tirod", "venue_low,Low_Rain,venue_high,Low_Fog", r"runs\p2_tirod_sanity_v3\pre640_ep20_s44\best.pt", 16, 32),
-        # 3. BDD100K R=640 (s42, real public driving benchmark: Night headlights+shadows, Night Rainy, Synth Dark)
+        # 3. BDD100K R=640 (3 seeds, real public driving benchmark: Night headlights+shadows, Night Rainy, Synth Dark)
         ("yolo11n_bdd100k_s42", "bdd100k", "venue_night,night_rainy,id_test_synth_dark_055,synth_dark035_warm", r"runs\p2_bdd100k_r640\pre640_none_s42\best.pt", 16, 32),
+        ("yolo11n_bdd100k_s43", "bdd100k", "venue_night,night_rainy,id_test_synth_dark_055,synth_dark035_warm", r"runs\p2_bdd100k_r640\pre640_none_s43\best.pt", 16, 32),
+        ("yolo11n_bdd100k_s44", "bdd100k", "venue_night,night_rainy,id_test_synth_dark_055,synth_dark035_warm", r"runs\p2_bdd100k_r640\pre640_none_s44\best.pt", 16, 32),
     ]
     out = []
     for tag, ds, tgts, rel, bs, ebs in specs:

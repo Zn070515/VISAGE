@@ -169,20 +169,29 @@ All numbers below are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** (`v#` = cou
 
   > `RT-DETR-L` achieves **`0/6` safety violations** (`worst d_src = -0.43 pp`), cleanly abstaining on `day_rainy` (where `OutputOnly` regresses `-0.28/-0.30`) and `blur_noise`, while avoiding `PhysGate-0.50`'s `-1.11 / -1.46 pp` drops on real `venue_night / night_rainy` (mild `-0.21 / -0.19 pp` at `a025`).
 
-- **Remaining BDD100K Families (Evaluating on PRO 6000 at `18:10 CST`, GPU `99%`, VRAM `47.9/97.9 GiB`, RAM `82.2/118.1 GB`, Disk `30 GB` free)**:
-  - `convnext_bdd100k_s42` (0-BN ConvNeXt-Tiny) training (`PID 21219`), `supp_rtdetr_bdd100k_s42` running (`PID 20861`), `pofa_fasterrcnn_bdd100k_s42` & `bright_s42` nearing completion (`PID 17909/17910`), followed by `Stage A3 TiROD s42` & `Stage B s43/s44`.
+- **`RT-DETR-L` BDD100K `s42` Supplements (`eval_supplements.json` — COMPLETE)**:
+  - **100% Label-Free `B_unlab` Agreement Extended to `54/54` (`100.0%`) at `N_ref >= 128`**: On Vision Transformer `RT-DETR-L BDD100K`, `B_unlab` matches `B_lab` **`6/6 = 100%`** already at `N_ref = 32, 64, 128, 192`.
+  - **All-BN Methods Collapse Completely on Hybrid Transformer**: `AdaBN-AllBN` drops AP to ~`0%` (`venue_night -23.46/-30.57 pp`, `night_rainy -24.33/-30.56 pp`, `synth_dark_055 -29.01/-29.74 pp`), `MixNorm-AllBN (a=0.25)` crashes **`-17.22/-13.72 pp`** (`venue_night`) & **`-17.12/-14.75 pp`** (`night_rainy`), and `Tent-N64` / `SAR-N64` hurt both target & source on real `venue_night` (`-0.42/-0.69`, `-0.42/-0.53`) and `night_rainy` (`-0.35/-0.60`, `-0.43/-0.54`); `Mid2/Late2 BN` yield `~0 pp` (`-0.04` to `+0.08`).
+
+- **`Faster R-CNN + ConvNeXt-Tiny` (0-BN, 22 LayerNorm Negative Control) BDD100K `s42` (`eval_convnext_bdd100k_s42.json` — COMPLETE)**:
+  - Source `id_test` `AP = 20.17%` (`raw_cov = 76.92%`, `score_med = 0.9283`):
+    - Pure photometric shifts: `synth_dark_055` = `19.86%` (**only `-0.31 pp`**), `synth_dark035_warm` = `19.10%` (**only `-1.07 pp`**) — confirming BN running stats are the main amplifier of pure photometric shifts.
+    - Real compound shifts: `venue_night` = `14.58%` (**`-5.59 pp`**), `night_rainy` = `16.77%` (**`-3.40 pp`**), `blur_noise` = `6.68%` (**`-13.49 pp`**), `day_rainy` = `21.44%` (`+1.27 pp`) — proving real compound degradation transcends BN normalization.
+
+- **Local 4090 Milestone (`19:08 CST`)**: **`AntMoving` is now 100% COMPLETE across ALL 7 families × 3 seeds (`s42/s43/s44`) + `ConvNeXt` 0-BN** (`fasterrcnn / fcos AntMoving s43` POFA + supplements archived in `reports/cross_family/local4090_snapshot/`).
+- **PRO 6000 Live Status (`19:10 CST`, GPU `99%`, VRAM `87.6/97.9 GiB`, RAM `107.1/118.1 GB`, Disk `27 GB` free)**:
+  - `pofa_fasterrcnn_bdd100k_s42` & `bright_s42` on target 6/6 (~5 min left; Stage-2 cleanly blocks `PG25`/`Std64`/`DUA64` crashes on `night_rainy` `-1.79/-5.63/-1.84 -> +0.00 pp`), `pofa_rtdetr_bdd100k_bright_s42` running.
+  - `Stage A3 TiROD s42` started: `yolo11m_tirod_s42` (`ep 15/18`), `rtdetr_tirod_s42` (`ep 7/18`, `val_AP=36.06%`), `fasterrcnn_tirod_s42` (`ep 2/15`) running cleanly; `fcos_tirod_s42` & `retinanet_tirod_s42` hit transient VRAM OOM during 6-job peak and will be cleanly relaunched at `19:40` once BDD100K backfill & `yolo11m_tirod_s42` release ~35 GiB VRAM.
 
 ---
 
 ## 7. Next-Gen Research Track: IROR Oracle & Single-Pass `SPAN` + `C-TTA`
 
-- **Stage-1 IROR Oracle** ([IROR_STAGE1_ORACLE_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/iror_stage1/IROR_STAGE1_ORACLE_REPORT.md)): `AntMoving` + `TiROD` archived; `BDD100K` on final target (`synth_dark035_warm`) — on real `BDD100K night_rainy`, `MS6-WBF (15.79)` / `MS9-WBF (15.94)` beat equal-pass `TTA6-WBF (15.38)` (`+5.6%` internal-only `R@0.25`, `RescAUC 0.561 -> 0.662`).
-- **NEW Single-Pass (`1.0x`) `SPAN` & `C-TTA` Paradigms** ([SPAN_CTTA_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/span_ctta/SPAN_CTTA_REPORT.md)):
-  - Under strict P0 fixed-state source evaluation (`N=8` initial regimes across `AntMoving` + public `TiROD s42`, zero target labels, zero source labels), **`CTTA-a025` ranks #1 overall (`+6.03 pp` mean ΔTgt, `-0.33 pp` mean ΔSrc, `0/8` neg, `0/8` safety violations)** — beating `DUA-N64` (`+5.79 / -3.38`, `7/8` viol), `Tent-N64` (`+4.30 / -0.70`, `1/8` viol), and `POFA-a025` (`+3.97 / -0.39`, `1/8` viol) in a **single `1.0x` forward pass**.
-  - On public `TiROD s43 venue_low`, 100% target-calibration-free `SPAN-Local` (`batch=1`, zero gradients) gains **`+5.46 / -0.06 pp`** (beating `POFA-a025 +5.21 / -0.62`), and joint **`CTTA + SPAN`** hits **`+7.22 / -0.05 pp`** (#1 overall, beating `DUA +7.05`).
+- **Stage-1 IROR Oracle** ([IROR_STAGE1_ORACLE_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/iror_stage1/IROR_STAGE1_ORACLE_REPORT.md)): **ALL 3 benchmarks (`AntMoving` + `TiROD` + `BDD100K`) COMPLETE** (`3aff9e9`).
+- **Single-Pass (`1.0x`) `SPAN` & `C-TTA` Paradigms** ([SPAN_CTTA_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/span_ctta/SPAN_CTTA_REPORT.md)): **ALL 3 benchmarks (20 regimes) COMPLETE** (`a13e24f`) — `CTTA-a025` strictly Pareto-dominates all 1-pass baselines overall (`+3.30 pp` #1 mean ΔTgt, `-0.19 pp` mean ΔSrc, `2/20` neg, `2/20` viol vs `DUA +3.21 / -2.17 / 15/20`); `CTTA+SPAN` ranks #1 on public `TiROD` (`+2.21 / +0.13`, `1/12` viol). `BDD100K s43/s44` running now on local 4090 for full 3-seed coverage across all 3 benchmarks!
 
 ---
 
 ## 8. Next Automatic Sync Milestones
 
-- **Next check (`18:40 CST`)**: Pull completed PRO 6000 `pofa_fasterrcnn_bdd100k_s42` & `bright_s42`, `supp_rtdetr_bdd100k_s42`, `convnext_bdd100k_s42`, plus local completed 3-seed `SPAN + C-TTA` (`AntMoving + TiROD`), `BDD100K Stage-1 Oracle`, and Lane-1 `AntMoving s43`, then launch `SPAN + C-TTA` on `BDD100K`.
+- **Next check (`19:40 CST`)**: Pull completed PRO 6000 `pofa_fasterrcnn_bdd100k_s42` & `bright_s42`, `pofa_rtdetr_bdd100k_bright_s42`, `yolo11m_tirod_s42`, relaunch `fcos_tirod_s42` & `retinanet_tirod_s42` with free VRAM, and sync local `BDD100K s43/s44` `SPAN + C-TTA` results.

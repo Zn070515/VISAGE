@@ -125,10 +125,9 @@ def predict_keep_with_true_raw_head(
             xb = batch["img"].to(device, non_blocking=True)
             out = model(xb)
             pred = out[0] if isinstance(out, (list, tuple)) else out  # (B, 4+nc, A)
+            # Extract TRUE pre-NMS raw head anchors BEFORE calling NMS (explicitly isolated clone -> zero in-place risk)
+            pred_t = pred.detach().clone().transpose(1, 2)  # (B, A, 4+nc)
             dets = non_max_suppression(pred, conf_thres=conf, iou_thres=iou, max_det=max_det, nc=nc)
-
-            # Extract TRUE pre-NMS raw head anchors (cx,cy,w,h + nc sigmoid scores)
-            pred_t = pred.detach().transpose(1, 2)  # (B, A, 4+nc)
             for b_i, img_id_str in enumerate(batch["image_id"]):
                 iid = int(id_map[img_id_str])
                 # Post-NMS compact
@@ -822,6 +821,33 @@ def run_phase2a_for_ckpt(
                 src_state, W_joint, A3_joint_w, QB_joint, src_rgb_mu, src_rgb_sd,
                 x_cal_64, e_pack, e_id_map, device, batch_size, run_hard_phys_controls=True,
             )
+            # P0 Fix: Evaluate TRUE target-calibrated states directly on unmodified `source_id_test`
+            # (NO source recalibration!) to measure genuine source forgetting/retention.
+            src_ret_futs = {}
+            if tspec is not None:
+                src_pack_fixed = {
+                    "loader": DataLoader(src_eval_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
+                }
+                src_all_iids = sorted(src_id_map.values())
+                out_src_fixed = _run_all_states_on_pack(
+                    model, family, nc, R, cbox, full_bn_snap, ckpt_bn, obs_layers, act_layers,
+                    src_state, W_joint, A3_joint_w, QB_joint, src_rgb_mu, src_rgb_sd,
+                    x_cal_64, src_pack_fixed, src_id_map, device, batch_size, run_hard_phys_controls=False,
+                )
+                ms6_s_bi = {s: IR._dt_arr_to_per_img(out_src_fixed["ms6_compact"][s], 0.001) for s in MS6_STATES}
+                cl_ms6_s = IR.cluster_multistate_detections(MS6_STATES, ms6_s_bi, src_all_iids, iou_thr=0.55)
+                X_ms6_s, refs_ms6_s, _ = extract_ordered_cluster_features(cl_ms6_s, MS6_STATES, ms6_s_bi, out_src_fixed["raw_head_by_img"], src_all_iids, mode="ms6")
+                prob_ms6_s = _predict_logreg_prob(X_ms6_s, scorer_ms6)
+                wbf_sc_s = np.asarray([cl_ms6_s[iid][ci]["wbf_score"] for iid, ci in refs_ms6_s], dtype=np.float64)
+                blend_s = np.sqrt(np.clip(wbf_sc_s, 1e-6, 1.0) * np.clip(prob_ms6_s, 1e-6, 1.0))
+                src_ret_futs = {
+                    "src_fixed_ms6_wbf": coco_pool.submit(P._eval_compact_worker, (f"{ename}_sf_wbf", "src", IR.clusters_to_compact_wbf(cl_ms6_s, max_det=300))),
+                    "src_fixed_iror_scored": coco_pool.submit(P._eval_compact_worker, (f"{ename}_sf_sc", "src", _scored_clusters_to_compact(cl_ms6_s, refs_ms6_s, prob_ms6_s, False, 300))),
+                    "src_fixed_iror_blend": coco_pool.submit(P._eval_compact_worker, (f"{ename}_sf_bl", "src", _scored_clusters_to_compact(cl_ms6_s, refs_ms6_s, blend_s, False, 300))),
+                    "src_fixed_phys_inv": coco_pool.submit(P._eval_compact_worker, (f"{ename}_sf_pi", "src", out_src_fixed["ms6_compact"]["phys_inv"])),
+                }
+                del src_pack_fixed, out_src_fixed, ms6_s_bi, cl_ms6_s, X_ms6_s, refs_ms6_s, prob_ms6_s, wbf_sc_s, blend_s
+
             del e_pack, x_cal_64
             if e_ds is not src_eval_ds:
                 del e_ds
@@ -893,6 +919,10 @@ def run_phase2a_for_ckpt(
             for k, fut in futs.items():
                 _, m = fut.result()
                 aps[k] = {"AP50_95": round(m["primary_ap"], 4), "AP50": round(m["AP50_macro"], 4)}
+            src_fixed_aps = {}
+            for k, fut in src_ret_futs.items():
+                _, m = fut.result()
+                src_fixed_aps[k] = {"AP50_95": round(m["primary_ap"], 4), "AP50": round(m["AP50_macro"], 4)}
 
             best1_k = max(MS6_STATES, key=lambda s: aps["phys_inv_net_u3" if s == "phys_inv" else s]["AP50_95"])
             best1_ap = aps["phys_inv_net_u3" if best1_k == "phys_inv" else best1_k]["AP50_95"]
@@ -903,6 +933,7 @@ def run_phase2a_for_ckpt(
                 "u_3ax_obl": out_e["u_3ax_obl"],
                 "phys_gains": {k: v["gains"] for k, v in out_e["phys_controls"].items()},
                 "aps": aps,
+                "source_retention_fixed_target_states": src_fixed_aps,
                 "best_single_state": best1_k,
                 "best_single_ap": round(best1_ap, 4),
                 "rescued_cluster_diag": resc_diag,
@@ -923,8 +954,10 @@ def run_phase2a_for_ckpt(
     if device.type == "cuda":
         torch.cuda.empty_cache()
 
+    import ultralytics
     return {
-        "protocol_version": "iror_phase2a_blind_scorer_v1",
+        "protocol_version": "iror_phase2a_blind_scorer_v2_p0fixed",
+        "ultralytics_version": getattr(ultralytics, "__version__", "unknown"),
         "family": family,
         "dataset": dataset_name,
         "ckpt_path": ckpt_path,

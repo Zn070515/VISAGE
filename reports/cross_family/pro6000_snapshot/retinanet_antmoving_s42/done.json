@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "retinanet_r50_v2",
+  "dataset": "antmoving",
+  "seed": 42,
+  "epochs": 10,
+  "best_ap": 59.93405850908488,
+  "best_epoch": 9,
+  "elapsed_min": 17.45
+}

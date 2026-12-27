@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "fcos_r50",
+  "dataset": "antmoving",
+  "seed": 42,
+  "epochs": 10,
+  "best_ap": 64.12397486295899,
+  "best_epoch": 9,
+  "elapsed_min": 10.02
+}

@@ -1,0 +1,296 @@
+{
+  "protocol_version": "iror_phase2a_blind_scorer_v1",
+  "family": "yolo11n",
+  "dataset": "antmoving",
+  "ckpt_path": "C:\\Users\\16275\\Desktop\\VISAGE\\runs\\p2_pretrained\\rgb_full_s44\\best.pt",
+  "imgsz": 160,
+  "ms6_states": [
+    "keep",
+    "bn_a025",
+    "bn_a050",
+    "dua_n64",
+    "tent_n64",
+    "phys_inv"
+  ],
+  "tta6_views": [
+    "orig",
+    "hflip",
+    "bright_115",
+    "bright_130",
+    "bright_085",
+    "gamma_080"
+  ],
+  "feat_names_ms6": [
+    "s_keep",
+    "s_bn_a025",
+    "s_bn_a050",
+    "s_dua_n64",
+    "s_tent_n64",
+    "s_phys_inv",
+    "s_max",
+    "s_mean",
+    "s_std",
+    "support_010",
+    "support_025",
+    "geo_iou_stab",
+    "size_cv",
+    "center_jitter",
+    "cls_flip_consistency",
+    "raw_head_same_cls",
+    "raw_head_has_loc050",
+    "bn_slope_a050_keep",
+    "bn_monotone",
+    "agree_bn_tent",
+    "agree_int_phys"
+  ],
+  "ms6_scorer_weights": {
+    "s_keep": 0.5703,
+    "s_bn_a025": -0.009,
+    "s_bn_a050": 0.4065,
+    "s_dua_n64": 0.2163,
+    "s_tent_n64": -0.5989,
+    "s_phys_inv": 1.4966,
+    "s_max": 0.8454,
+    "s_mean": 0.3657,
+    "s_std": -0.0241,
+    "support_010": -0.0091,
+    "support_025": -0.2217,
+    "geo_iou_stab": 0.6143,
+    "size_cv": 0.0534,
+    "center_jitter": 0.2202,
+    "cls_flip_consistency": 0.4194,
+    "raw_head_same_cls": -0.6874,
+    "raw_head_has_loc050": 0.3807,
+    "bn_slope_a050_keep": -0.1682,
+    "bn_monotone": 0.1299,
+    "agree_bn_tent": -0.5102,
+    "agree_int_phys": 0.2678
+  },
+  "elapsed_sec": 42.0,
+  "regimes": {
+    "source_id_test": {
+      "n_eval": 858,
+      "total_gt": 1728,
+      "u_3ax_obl": [
+        -0.0091,
+        -0.0255,
+        -0.021
+      ],
+      "phys_gains": {
+        "img_mean_luma_comp": [
+          1.0241,
+          1.0241,
+          1.0241
+        ],
+        "classic_rgb_wb": [
+          1.0174,
+          1.0301,
+          1.0167
+        ],
+        "phys_inv_net_u3": [
+          1.0243,
+          1.0306,
+          0.9735
+        ]
+      },
+      "aps": {
+        "keep": {
+          "AP50_95": 62.3052,
+          "AP50": 94.9245
+        },
+        "bn_a025": {
+          "AP50_95": 62.2546,
+          "AP50": 94.7998
+        },
+        "bn_a050": {
+          "AP50_95": 62.2111,
+          "AP50": 94.7658
+        },
+        "dua_n64": {
+          "AP50_95": 61.8114,
+          "AP50": 94.7953
+        },
+        "tent_n64": {
+          "AP50_95": 62.0543,
+          "AP50": 94.9715
+        },
+        "phys_inv_net_u3": {
+          "AP50_95": 62.1089,
+          "AP50": 94.9113
+        },
+        "img_mean_luma_comp": {
+          "AP50_95": 62.2385,
+          "AP50": 94.842
+        },
+        "classic_rgb_wb": {
+          "AP50_95": 62.3579,
+          "AP50": 94.7824
+        },
+        "tta6_wbf": {
+          "AP50_95": 63.593,
+          "AP50": 95.4026
+        },
+        "tta6_scored": {
+          "AP50_95": 62.9541,
+          "AP50": 94.9686
+        },
+        "ms6_wbf": {
+          "AP50_95": 62.3825,
+          "AP50": 94.9794
+        },
+        "iror_ms6_scored": {
+          "AP50_95": 62.3744,
+          "AP50": 95.1406
+        },
+        "iror_ms6_blend": {
+          "AP50_95": 62.4328,
+          "AP50": 95.0966
+        },
+        "iror_ms6_geobox": {
+          "AP50_95": 62.3973,
+          "AP50": 95.1406
+        },
+        "oracle_ms6_wbf_rank": {
+          "AP50_95": 68.7921,
+          "AP50": 97.4257
+        },
+        "oracle_ms6_bestbox_rank": {
+          "AP50_95": 70.1584,
+          "AP50": 97.4257
+        }
+      },
+      "best_single_state": "keep",
+      "best_single_ap": 62.3052,
+      "rescued_cluster_diag": {
+        "n": 31,
+        "n_tp": 4,
+        "n_fp": 27,
+        "frozen_scorer_auroc": 0.2222,
+        "frozen_scorer_ap": 0.1062,
+        "smax_auroc": 0.713,
+        "smean_auroc": 0.2685,
+        "group_cv_full_traj": {
+          "n": 31,
+          "n_tp": 4,
+          "n_fp": 27,
+          "n_groups": 21,
+          "cv_auroc": null,
+          "cv_ap": null
+        }
+      },
+      "wall_s": 20.8
+    },
+    "venue_exploratory": {
+      "n_eval": 606,
+      "total_gt": 2452,
+      "u_3ax_obl": [
+        -0.4904,
+        0.112,
+        -0.0144
+      ],
+      "phys_gains": {
+        "img_mean_luma_comp": [
+          1.6554,
+          1.6554,
+          1.6554
+        ],
+        "classic_rgb_wb": [
+          1.4199,
+          1.5927,
+          2.34
+        ],
+        "phys_inv_net_u3": [
+          1.4496,
+          1.6566,
+          1.8134
+        ]
+      },
+      "aps": {
+        "keep": {
+          "AP50_95": 58.1299,
+          "AP50": 87.2496
+        },
+        "bn_a025": {
+          "AP50_95": 61.8989,
+          "AP50": 92.4086
+        },
+        "bn_a050": {
+          "AP50_95": 63.8229,
+          "AP50": 94.3913
+        },
+        "dua_n64": {
+          "AP50_95": 64.1245,
+          "AP50": 94.2984
+        },
+        "tent_n64": {
+          "AP50_95": 62.6728,
+          "AP50": 92.3346
+        },
+        "phys_inv_net_u3": {
+          "AP50_95": 64.6845,
+          "AP50": 95.6936
+        },
+        "img_mean_luma_comp": {
+          "AP50_95": 63.7576,
+          "AP50": 95.2955
+        },
+        "classic_rgb_wb": {
+          "AP50_95": 65.8693,
+          "AP50": 96.9582
+        },
+        "tta6_wbf": {
+          "AP50_95": 62.3719,
+          "AP50": 92.1365
+        },
+        "tta6_scored": {
+          "AP50_95": 62.2659,
+          "AP50": 92.0409
+        },
+        "ms6_wbf": {
+          "AP50_95": 65.6477,
+          "AP50": 95.6208
+        },
+        "iror_ms6_scored": {
+          "AP50_95": 64.0382,
+          "AP50": 95.8239
+        },
+        "iror_ms6_blend": {
+          "AP50_95": 65.7227,
+          "AP50": 95.8843
+        },
+        "iror_ms6_geobox": {
+          "AP50_95": 64.0402,
+          "AP50": 95.8239
+        },
+        "oracle_ms6_wbf_rank": {
+          "AP50_95": 71.1881,
+          "AP50": 98.2178
+        },
+        "oracle_ms6_bestbox_rank": {
+          "AP50_95": 75.901,
+          "AP50": 98.2178
+        }
+      },
+      "best_single_state": "phys_inv",
+      "best_single_ap": 64.6845,
+      "rescued_cluster_diag": {
+        "n": 658,
+        "n_tp": 460,
+        "n_fp": 198,
+        "frozen_scorer_auroc": 0.876,
+        "frozen_scorer_ap": 0.9328,
+        "smax_auroc": 0.8484,
+        "smean_auroc": 0.8389,
+        "group_cv_full_traj": {
+          "n": 658,
+          "n_tp": 460,
+          "n_fp": 198,
+          "n_groups": 87,
+          "cv_auroc": 0.8957,
+          "cv_ap": 0.9341
+        }
+      },
+      "wall_s": 10.6
+    }
+  }
+}

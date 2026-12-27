@@ -1,6 +1,6 @@
 {
-  "n_pofa_files": 12,
-  "n_supp_files": 21,
+  "n_pofa_files": 14,
+  "n_supp_files": 25,
   "safety_violation_rule": "d_src_pp < -1.5 or worst_cls_delta_pp < -1.5",
   "geometry_rows": [
     {
@@ -57,6 +57,16 @@
       "family": "rtdetr_l",
       "dataset": "antmoving",
       "imgsz": 320,
+      "ckpt": "rtdetr_antmoving_s43",
+      "cond_A5": 23.3,
+      "cond_A3": 2.21,
+      "theta_min_5ax": 24.61,
+      "theta_min_3ax": 29.8
+    },
+    {
+      "family": "rtdetr_l",
+      "dataset": "antmoving",
+      "imgsz": 320,
       "ckpt": "rtdetr_antmoving_s44",
       "cond_A5": 23.41,
       "cond_A3": 2.22,
@@ -72,6 +82,16 @@
       "cond_A3": 1.59,
       "theta_min_5ax": 23.02,
       "theta_min_3ax": 30.53
+    },
+    {
+      "family": "yolo11m",
+      "dataset": "antmoving",
+      "imgsz": 320,
+      "ckpt": "yolo11m_antmoving_s43",
+      "cond_A5": 18.0,
+      "cond_A3": 1.73,
+      "theta_min_5ax": 13.05,
+      "theta_min_3ax": 23.82
     },
     {
       "family": "yolo11m",
@@ -337,144 +357,146 @@
       }
     },
     "rtdetr_l / antmoving / R320": {
-      "n_evals": 2,
+      "n_evals": 3,
       "pofa_v1": {
-        "n": 2,
-        "d_tgt": 0.815,
-        "d_src": -0.362,
-        "wc": -0.688,
+        "n": 3,
+        "d_tgt": 0.543,
+        "d_src": -0.242,
+        "wc": -0.459,
         "neg": 0,
         "viol": 1
       },
       "phys_gate_025": {
-        "n": 2,
-        "d_tgt": 0.771,
-        "d_src": -0.244,
-        "wc": -0.641,
+        "n": 3,
+        "d_tgt": 0.791,
+        "d_src": -0.22,
+        "wc": -0.916,
         "neg": 0,
         "viol": 1
       },
       "phys_gate_050": {
-        "n": 2,
-        "d_tgt": 0.724,
-        "d_src": -0.648,
-        "wc": -1.079,
+        "n": 3,
+        "d_tgt": 0.778,
+        "d_src": -0.765,
+        "wc": -1.617,
         "neg": 0,
-        "viol": 1
+        "viol": 2
       },
       "out_only": {
-        "n": 2,
-        "d_tgt": 0.815,
-        "d_src": -0.362,
-        "wc": -0.688,
+        "n": 3,
+        "d_tgt": 0.543,
+        "d_src": -0.242,
+        "wc": -0.459,
         "neg": 0,
         "viol": 1
       },
       "n64_a025": {
-        "n": 2,
-        "d_tgt": 0.798,
-        "d_src": -0.221,
-        "wc": -0.581,
+        "n": 3,
+        "d_tgt": 0.827,
+        "d_src": -0.23,
+        "wc": -0.84,
         "neg": 0,
         "viol": 1
       },
       "n64_std_bn": {
-        "n": 2,
-        "d_tgt": -0.631,
-        "d_src": -6.547,
-        "wc": -5.274,
-        "neg": 2,
-        "viol": 2
+        "n": 3,
+        "d_tgt": -0.855,
+        "d_src": -6.976,
+        "wc": -6.987,
+        "neg": 3,
+        "viol": 3
       },
       "dua_n64": {
-        "n": 2,
-        "d_tgt": 1.217,
-        "d_src": -1.358,
-        "wc": -0.31,
+        "n": 3,
+        "d_tgt": 0.917,
+        "d_src": -1.576,
+        "wc": -0.629,
         "neg": 0,
-        "viol": 1
+        "viol": 2
       },
       "safe_oracle": {
-        "n": 2,
-        "d_tgt": 0.611,
-        "d_src": -0.213,
+        "n": 3,
+        "d_tgt": 0.684,
+        "d_src": -0.199,
         "wc": 0.0,
         "neg": 0,
         "viol": 0
       },
       "oracle_outcomes": {
         "violating_active": 1,
+        "missed_safe": 1,
         "captured_safe": 1
       }
     },
     "yolo11m / antmoving / R320": {
-      "n_evals": 2,
+      "n_evals": 3,
       "pofa_v1": {
-        "n": 2,
-        "d_tgt": 1.871,
-        "d_src": -2.029,
-        "wc": -0.685,
+        "n": 3,
+        "d_tgt": 1.247,
+        "d_src": -1.353,
+        "wc": -0.456,
         "neg": 0,
         "viol": 1
       },
       "phys_gate_025": {
-        "n": 2,
-        "d_tgt": 7.697,
-        "d_src": -0.496,
-        "wc": 1.309,
-        "neg": 0,
-        "viol": 0
-      },
-      "phys_gate_050": {
-        "n": 2,
-        "d_tgt": 11.094,
-        "d_src": -2.503,
-        "wc": 2.654,
+        "n": 3,
+        "d_tgt": 8.948,
+        "d_src": -0.573,
+        "wc": -0.077,
         "neg": 0,
         "viol": 1
       },
+      "phys_gate_050": {
+        "n": 3,
+        "d_tgt": 13.265,
+        "d_src": -2.727,
+        "wc": 0.241,
+        "neg": 0,
+        "viol": 2
+      },
       "out_only": {
-        "n": 2,
-        "d_tgt": 1.871,
-        "d_src": -2.029,
-        "wc": -0.685,
+        "n": 3,
+        "d_tgt": 1.247,
+        "d_src": -1.353,
+        "wc": -0.456,
         "neg": 0,
         "viol": 1
       },
       "n64_a025": {
-        "n": 2,
-        "d_tgt": 7.861,
-        "d_src": -0.488,
-        "wc": 1.436,
+        "n": 3,
+        "d_tgt": 9.081,
+        "d_src": -0.564,
+        "wc": 0.01,
         "neg": 0,
-        "viol": 0
+        "viol": 1
       },
       "n64_std_bn": {
-        "n": 2,
-        "d_tgt": 8.216,
-        "d_src": -18.058,
-        "wc": -20.791,
+        "n": 3,
+        "d_tgt": 14.232,
+        "d_src": -20.398,
+        "wc": -15.11,
         "neg": 1,
-        "viol": 2
+        "viol": 3
       },
       "dua_n64": {
-        "n": 2,
-        "d_tgt": 10.855,
-        "d_src": -7.58,
-        "wc": 2.506,
+        "n": 3,
+        "d_tgt": 12.241,
+        "d_src": -13.404,
+        "wc": 2.206,
         "neg": 0,
-        "viol": 2
+        "viol": 3
       },
       "safe_oracle": {
-        "n": 2,
-        "d_tgt": 7.799,
-        "d_src": -1.009,
+        "n": 3,
+        "d_tgt": 5.199,
+        "d_src": -0.673,
         "wc": 0.0,
         "neg": 0,
         "viol": 0
       },
       "oracle_outcomes": {
         "violating_active": 1,
+        "correct_abstain": 1,
         "missed_safe": 1
       }
     },
@@ -624,50 +646,50 @@
   "extra_baselines_summary": {
     "fasterrcnn_r50_v2 / antmoving / R320": {
       "tent_n64": {
-        "n": 1,
-        "d_tgt": -0.046,
-        "d_src": -1.367,
-        "wc": -1.067,
+        "n": 2,
+        "d_tgt": 0.996,
+        "d_src": -1.038,
+        "wc": -0.55,
         "neg": 1,
         "viol": 0
       },
       "sar_n64": {
-        "n": 1,
-        "d_tgt": 1.617,
-        "d_src": -1.457,
-        "wc": -2.531,
+        "n": 2,
+        "d_tgt": 1.455,
+        "d_src": -0.843,
+        "wc": -2.474,
         "neg": 0,
-        "viol": 1
+        "viol": 2
       },
       "mixnorm_allbn_a025": {
-        "n": 1,
-        "d_tgt": 0.518,
-        "d_src": -2.794,
-        "wc": -1.36,
+        "n": 2,
+        "d_tgt": 0.87,
+        "d_src": -2.236,
+        "wc": -1.338,
         "neg": 0,
-        "viol": 1
+        "viol": 2
       },
       "adabn_allbn_a100": {
-        "n": 1,
-        "d_tgt": -39.424,
-        "d_src": -62.654,
-        "wc": -55.162,
-        "neg": 1,
-        "viol": 1
+        "n": 2,
+        "d_tgt": -41.075,
+        "d_src": -62.661,
+        "wc": -60.065,
+        "neg": 2,
+        "viol": 2
       },
       "mid2_bn_a025": {
-        "n": 1,
-        "d_tgt": 0.011,
-        "d_src": -0.171,
-        "wc": -0.205,
-        "neg": 0,
+        "n": 2,
+        "d_tgt": -0.08,
+        "d_src": -0.048,
+        "wc": -0.411,
+        "neg": 1,
         "viol": 0
       },
       "late2_bn_a025": {
-        "n": 1,
-        "d_tgt": 0.101,
-        "d_src": 0.194,
-        "wc": -0.199,
+        "n": 2,
+        "d_tgt": 0.195,
+        "d_src": 0.125,
+        "wc": -0.138,
         "neg": 0,
         "viol": 0
       }
@@ -774,100 +796,100 @@
     },
     "rtdetr_l / antmoving / R320": {
       "tent_n64": {
-        "n": 2,
-        "d_tgt": 1.352,
-        "d_src": -0.67,
-        "wc": 0.219,
+        "n": 3,
+        "d_tgt": 1.319,
+        "d_src": -0.657,
+        "wc": 0.25,
         "neg": 0,
         "viol": 0
       },
       "sar_n64": {
-        "n": 2,
-        "d_tgt": 1.039,
-        "d_src": -1.003,
-        "wc": -0.047,
+        "n": 3,
+        "d_tgt": 0.983,
+        "d_src": -0.907,
+        "wc": -0.006,
         "neg": 0,
         "viol": 1
       },
       "mixnorm_allbn_a025": {
-        "n": 2,
-        "d_tgt": -3.807,
-        "d_src": -8.623,
-        "wc": -6.52,
-        "neg": 2,
-        "viol": 2
+        "n": 3,
+        "d_tgt": -4.018,
+        "d_src": -10.337,
+        "wc": -8.351,
+        "neg": 3,
+        "viol": 3
       },
       "adabn_allbn_a100": {
-        "n": 2,
-        "d_tgt": -75.793,
-        "d_src": -69.108,
-        "wc": -79.05,
-        "neg": 2,
-        "viol": 2
+        "n": 3,
+        "d_tgt": -74.963,
+        "d_src": -69.31,
+        "wc": -78.122,
+        "neg": 3,
+        "viol": 3
       },
       "mid2_bn_a025": {
-        "n": 2,
-        "d_tgt": 0.07,
-        "d_src": -0.021,
-        "wc": -0.109,
+        "n": 3,
+        "d_tgt": 0.058,
+        "d_src": 0.006,
+        "wc": -0.116,
         "neg": 0,
         "viol": 0
       },
       "late2_bn_a025": {
-        "n": 2,
-        "d_tgt": 0.002,
-        "d_src": -0.103,
-        "wc": -0.152,
+        "n": 3,
+        "d_tgt": 0.016,
+        "d_src": -0.062,
+        "wc": -0.113,
         "neg": 0,
         "viol": 0
       }
     },
     "yolo11m / antmoving / R320": {
       "tent_n64": {
-        "n": 2,
-        "d_tgt": 7.523,
-        "d_src": -1.335,
-        "wc": 1.489,
+        "n": 3,
+        "d_tgt": 8.702,
+        "d_src": -1.516,
+        "wc": 1.315,
         "neg": 0,
-        "viol": 1
+        "viol": 2
       },
       "sar_n64": {
-        "n": 2,
-        "d_tgt": 7.723,
-        "d_src": -1.812,
-        "wc": 1.251,
+        "n": 3,
+        "d_tgt": 8.816,
+        "d_src": -1.839,
+        "wc": 1.1,
         "neg": 0,
-        "viol": 1
+        "viol": 2
       },
       "mixnorm_allbn_a025": {
-        "n": 2,
-        "d_tgt": -24.216,
-        "d_src": -42.122,
-        "wc": -43.499,
-        "neg": 2,
-        "viol": 2
+        "n": 3,
+        "d_tgt": -20.855,
+        "d_src": -48.947,
+        "wc": -46.45,
+        "neg": 3,
+        "viol": 3
       },
       "adabn_allbn_a100": {
-        "n": 2,
-        "d_tgt": -55.852,
-        "d_src": -65.779,
-        "wc": -70.516,
-        "neg": 2,
-        "viol": 2
+        "n": 3,
+        "d_tgt": -48.084,
+        "d_src": -65.312,
+        "wc": -68.053,
+        "neg": 3,
+        "viol": 3
       },
       "mid2_bn_a025": {
-        "n": 2,
-        "d_tgt": 0.04,
-        "d_src": 0.011,
-        "wc": -0.15,
+        "n": 3,
+        "d_tgt": 0.268,
+        "d_src": 0.025,
+        "wc": -0.1,
         "neg": 1,
         "viol": 0
       },
       "late2_bn_a025": {
-        "n": 2,
-        "d_tgt": 0.623,
-        "d_src": 0.028,
-        "wc": -0.004,
+        "n": 3,
+        "d_tgt": 0.771,
+        "d_src": 0.003,
+        "wc": -0.003,
         "neg": 1,
         "viol": 0
       }
@@ -974,51 +996,51 @@
     },
     "yolo11n / bdd100k / R640": {
       "tent_n64": {
-        "n": 12,
-        "d_tgt": 0.835,
-        "d_src": -0.658,
-        "wc": -0.315,
-        "neg": 1,
-        "viol": 0
-      },
-      "sar_n64": {
-        "n": 12,
-        "d_tgt": 0.846,
-        "d_src": -0.615,
-        "wc": -0.34,
+        "n": 18,
+        "d_tgt": 0.827,
+        "d_src": -0.662,
+        "wc": -0.346,
         "neg": 2,
         "viol": 0
       },
+      "sar_n64": {
+        "n": 18,
+        "d_tgt": 0.83,
+        "d_src": -0.606,
+        "wc": -0.379,
+        "neg": 3,
+        "viol": 0
+      },
       "mixnorm_allbn_a025": {
-        "n": 12,
-        "d_tgt": -1.933,
-        "d_src": -5.742,
-        "wc": -6.144,
-        "neg": 10,
-        "viol": 10
+        "n": 18,
+        "d_tgt": -1.937,
+        "d_src": -5.626,
+        "wc": -5.988,
+        "neg": 15,
+        "viol": 16
       },
       "adabn_allbn_a100": {
-        "n": 12,
-        "d_tgt": -11.496,
-        "d_src": -17.713,
-        "wc": -24.866,
-        "neg": 12,
-        "viol": 12
+        "n": 18,
+        "d_tgt": -11.304,
+        "d_src": -17.442,
+        "wc": -24.175,
+        "neg": 18,
+        "viol": 18
       },
       "mid2_bn_a025": {
-        "n": 12,
-        "d_tgt": 0.023,
-        "d_src": -0.08,
-        "wc": -0.282,
-        "neg": 5,
+        "n": 18,
+        "d_tgt": 0.036,
+        "d_src": -0.075,
+        "wc": -0.272,
+        "neg": 6,
         "viol": 0
       },
       "late2_bn_a025": {
-        "n": 12,
-        "d_tgt": 0.001,
-        "d_src": -0.002,
-        "wc": -0.005,
-        "neg": 6,
+        "n": 18,
+        "d_tgt": 0.002,
+        "d_src": -0.003,
+        "wc": -0.006,
+        "neg": 8,
         "viol": 0
       }
     },

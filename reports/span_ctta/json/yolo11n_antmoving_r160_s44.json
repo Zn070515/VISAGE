@@ -1,0 +1,158 @@
+{
+  "protocol_version": "span_ctta_1pass_v1",
+  "family": "yolo11n",
+  "dataset": "antmoving",
+  "ckpt_path": "C:\\Users\\16275\\Desktop\\VISAGE\\runs\\p2_pretrained\\rgb_full_s44\\best.pt",
+  "imgsz": 160,
+  "span_profile_summary": {
+    "luma_q_low": 0.2261,
+    "luma_q_high": 0.5121,
+    "luma_median": 0.3447,
+    "luma_sd": 0.0902,
+    "deadzone_q": 0.05,
+    "cbox": [
+      20,
+      140,
+      0,
+      160
+    ],
+    "layer_ksizes": {
+      "model.1.bn": 11,
+      "model.2.cv1.bn": 11
+    }
+  },
+  "elapsed_sec": 27.5,
+  "targets": {
+    "venue_exploratory": {
+      "tgt_keep_ap": 58.1299,
+      "src_keep_ap": 62.3052,
+      "methods": {
+        "keep": {
+          "tgt_ap": 58.1299,
+          "src_ap": 62.3052,
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "wc_pp": 0.0
+        },
+        "bn_a025": {
+          "tgt_ap": 61.8989,
+          "src_ap": 62.0246,
+          "d_tgt_pp": 3.769,
+          "d_src_pp": -0.2806,
+          "wc_pp": 0.3452
+        },
+        "dua_n64": {
+          "tgt_ap": 64.1245,
+          "src_ap": 59.8581,
+          "d_tgt_pp": 5.9946,
+          "d_src_pp": -2.4471,
+          "wc_pp": 0.0507
+        },
+        "tent_n64": {
+          "tgt_ap": 62.6688,
+          "src_ap": 61.7158,
+          "d_tgt_pp": 4.5389,
+          "d_src_pp": -0.5894,
+          "wc_pp": 1.3913
+        },
+        "span_local": {
+          "tgt_ap": 59.0307,
+          "src_ap": 61.9414,
+          "d_tgt_pp": 0.9008,
+          "d_src_pp": -0.3638,
+          "wc_pp": -0.468
+        },
+        "span_calib": {
+          "tgt_ap": 58.4024,
+          "src_ap": 62.1473,
+          "d_tgt_pp": 0.2725,
+          "d_src_pp": -0.1579,
+          "wc_pp": -0.7913
+        },
+        "span_hybrid": {
+          "tgt_ap": 59.0818,
+          "src_ap": 62.1491,
+          "d_tgt_pp": 0.9519,
+          "d_src_pp": -0.1561,
+          "wc_pp": -0.3103
+        },
+        "span_calib_a075": {
+          "tgt_ap": 58.3524,
+          "src_ap": 62.0233,
+          "d_tgt_pp": 0.2225,
+          "d_src_pp": -0.2819,
+          "wc_pp": -1.4697
+        },
+        "ctta_keep_init": {
+          "tgt_ap": 62.1609,
+          "src_ap": 61.9476,
+          "d_tgt_pp": 4.031,
+          "d_src_pp": -0.3576,
+          "wc_pp": -2.2395
+        },
+        "ctta_a025_init": {
+          "tgt_ap": 63.6603,
+          "src_ap": 61.7236,
+          "d_tgt_pp": 5.5304,
+          "d_src_pp": -0.5816,
+          "wc_pp": 0.4302
+        },
+        "ctta_plus_span": {
+          "tgt_ap": 62.4719,
+          "src_ap": 61.7156,
+          "d_tgt_pp": 4.342,
+          "d_src_pp": -0.5896,
+          "wc_pp": -1.9388
+        }
+      },
+      "ctta_meta": {
+        "span_alpha_diag": {
+          "span_local": {
+            "alpha_tgt_mean": 0.1478,
+            "alpha_src_mean": 0.0329
+          },
+          "span_calib": {
+            "alpha_tgt_mean": 0.1478,
+            "alpha_src_mean": 0.0329
+          },
+          "span_hybrid": {
+            "alpha_tgt_mean": 0.1478,
+            "alpha_src_mean": 0.0329
+          },
+          "span_calib_a075": {
+            "alpha_tgt_mean": 0.2217,
+            "alpha_src_mean": 0.0494
+          }
+        },
+        "consensus": {
+          "n_calib_imgs": 64,
+          "n_imgs_with_consensus": 63,
+          "n_consensus_boxes": 177,
+          "n_rescued_boxes_vs_keep": 43
+        },
+        "ctta_keep_init": {
+          "adapted": true,
+          "n_steps": 32,
+          "mean_det_loss": 1.6513,
+          "mean_anchor_loss": 0.0103,
+          "wall_s": 2.38
+        },
+        "ctta_a025_init": {
+          "adapted": true,
+          "n_steps": 32,
+          "mean_det_loss": 1.5543,
+          "mean_anchor_loss": 0.027,
+          "wall_s": 2.29
+        },
+        "ctta_span_synergy": {
+          "adapted": true,
+          "n_steps": 32,
+          "mean_det_loss": 1.63,
+          "mean_anchor_loss": 0.012,
+          "wall_s": 2.66
+        }
+      },
+      "wall_s": 20.3
+    }
+  }
+}

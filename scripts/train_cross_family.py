@@ -414,6 +414,8 @@ def main() -> None:
             val_ap = None
             val_ap50 = None
             if do_eval:
+                if device.type == "cuda":
+                    torch.cuda.empty_cache()
                 m_val = evaluate_split(model, args.family, val_eval_pack, classes, args.imgsz, device)
                 val_ap = float(m_val["AP50_95_macro"]) * 100.0
                 val_ap50 = float(m_val["AP50_macro"]) * 100.0

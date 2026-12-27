@@ -40,9 +40,9 @@ def exact_stats_multi_layer_single_pass(model, x_cal: torch.Tensor, device, laye
     def _make_hook(ln):
         st = states[ln]
         def hook(mod, inp, out):
-            x = inp[0].detach().double()
-            s = x.sum(dim=(0, 2, 3)).cpu()
-            ss = (x * x).sum(dim=(0, 2, 3)).cpu()
+            x = inp[0].detach()
+            s = x.sum(dim=(0, 2, 3), dtype=torch.float64).cpu()
+            ss = torch.linalg.vector_norm(x.float(), dim=(0, 2, 3), dtype=torch.float64).square().cpu()
             if st["sum"] is None:
                 st["sum"] = s
                 st["sumsq"] = ss

@@ -516,9 +516,20 @@ def adapt_tent_or_sar_one_shot(
                             p.add_(ew)
                             e_ws.append((p, ew))
                 opt.zero_grad(set_to_none=True)
-                loss2 = _detection_entropy_loss(model, family, xb, nc, sar_margin=sar_margin)
-                if loss2 is not None and torch.isfinite(loss2):
-                    loss2.backward()
+                # Freeze BN running-stat momentum during SAM's perturbed second forward pass
+                # so running_mean/running_var are updated once per batch (unperturbed), not twice.
+                saved_moms = []
+                for m in model.modules():
+                    if isinstance(m, nn.BatchNorm2d):
+                        saved_moms.append((m, m.momentum))
+                        m.momentum = 0.0
+                try:
+                    loss2 = _detection_entropy_loss(model, family, xb, nc, sar_margin=sar_margin)
+                    if loss2 is not None and torch.isfinite(loss2):
+                        loss2.backward()
+                finally:
+                    for m, mom in saved_moms:
+                        m.momentum = mom
                 with torch.no_grad():
                     for p, ew in e_ws:
                         p.sub_(ew)
@@ -754,25 +765,21 @@ def run_supplements_for_ckpt(
                     tp_fp_block["dua_n64"] = ECF.compute_tp_fp_from_compact_dets(dt_dua, tgt_pack["gts"], t_id_map, classes)
                     _restore_bn_full(model, full_bn_snap)
 
-            # Supp C: Tent-N64 & SAR-N64
-            grad_tta = {}
+            # Supp C (Tent-N64 & SAR-N64) + Supp E (MixNorm All-BN & Layer-Depth):
+            # Submit all 12 COCOeval futures asynchronously so CPU COCO workers overlap GPU inference (~5x faster on BDD100K).
+            tta_futs: dict[str, tuple[dict[str, Any], Any, Any]] = {}
             for mname in ("tent", "sar"):
                 _restore_bn_full(model, full_bn_snap)
                 meta_tta = adapt_tent_or_sar_one_shot(model, family, nc, x_tcal_64, device, method=mname, batch_size=4)
                 dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
                 dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
-                _, mt = coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_t", vkey, dt_t)).result()
-                _, ms = coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_s", "src", dt_s)).result()
                 _restore_bn_full(model, full_bn_snap)
-                grad_tta[f"{mname}_n64"] = {
-                    **meta_tta,
-                    "d_tgt_pp": round(mt["primary_ap"] - tgt_base_ap["primary_ap"], 4),
-                    "d_src_pp": round(ms["primary_ap"] - src_base_ap["primary_ap"], 4),
-                    "worst_cls_delta_pp": E5._worst_cls_delta(base_pc, mt["per_class_ap50_95_pct"], dataset_name),
-                    "target": mt, "source": ms,
-                }
+                tta_futs[f"{mname}_n64"] = (
+                    meta_tta,
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_t", vkey, dt_t)),
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_s", "src", dt_s)),
+                )
 
-            # Supp E: Schneider et al. (NeurIPS 2020) MixNorm All-BN + Layer-Depth Ablation (mid_2, late_2, all_bn)
             all_bn_names = [n for n, m in model.named_modules() if isinstance(m, nn.BatchNorm2d)]
             mid_i = len(all_bn_names) // 2
             late_i = max(0, int(len(all_bn_names) * 0.85) - 1)
@@ -782,7 +789,7 @@ def run_supplements_for_ckpt(
                 ("mid2_bn_a025", all_bn_names[mid_i:mid_i + 2], 0.25),
                 ("late2_bn_a025", all_bn_names[late_i:late_i + 2], 0.25),
             ]
-            depth_ablation = {}
+            depth_futs: dict[str, tuple[list[str], float, Any, Any]] = {}
             for dname, lnames, alpha_val in depth_specs:
                 if not lnames:
                     continue
@@ -790,9 +797,30 @@ def run_supplements_for_ckpt(
                 adapt_bn_subset_alpha(model, lnames, x_tcal_64, alpha=alpha_val, device=device, batch_size=batch_size)
                 dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
                 dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
-                _, mt = coco_pool.submit(P._eval_compact_worker, (f"{tname}_{dname}_t", vkey, dt_t)).result()
-                _, ms = coco_pool.submit(P._eval_compact_worker, (f"{tname}_{dname}_s", "src", dt_s)).result()
                 _restore_bn_full(model, full_bn_snap)
+                depth_futs[dname] = (
+                    lnames,
+                    alpha_val,
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{dname}_t", vkey, dt_t)),
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{dname}_s", "src", dt_s)),
+                )
+
+            grad_tta = {}
+            for kname, (meta_tta, ft, fs) in tta_futs.items():
+                _, mt = ft.result()
+                _, ms = fs.result()
+                grad_tta[kname] = {
+                    **meta_tta,
+                    "d_tgt_pp": round(mt["primary_ap"] - tgt_base_ap["primary_ap"], 4),
+                    "d_src_pp": round(ms["primary_ap"] - src_base_ap["primary_ap"], 4),
+                    "worst_cls_delta_pp": E5._worst_cls_delta(base_pc, mt["per_class_ap50_95_pct"], dataset_name),
+                    "target": mt, "source": ms,
+                }
+
+            depth_ablation = {}
+            for dname, (lnames, alpha_val, ft, fs) in depth_futs.items():
+                _, mt = ft.result()
+                _, ms = fs.result()
                 depth_ablation[dname] = {
                     "layers": lnames if len(lnames) <= 4 else f"all_{len(lnames)}_bn",
                     "alpha": alpha_val,

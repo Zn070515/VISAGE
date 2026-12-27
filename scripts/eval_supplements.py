@@ -29,6 +29,7 @@ import argparse
 import gc
 import json
 import math
+import multiprocessing
 import os
 import sys
 import time
@@ -620,7 +621,8 @@ def run_supplements_for_ckpt(
         g0 = S.letterbox_geometry(W0, H0, R)
         return (g0["oy"], g0["oy"] + g0["nh"], g0["ox"], g0["ox"] + g0["nw"])
 
-    # Prepare targets
+    # Prepare compact calibration slices (32/64 imgs) + lightweight target metadata.
+    # Full target image datasets (`tgt_ds`) are built lazily one target at a time to cap RAM at ~5-6 GB.
     prepared = []
     views_meta = {"src": (src_eval_imgs, src_eval_gts)}
     target_tcal32_map = {}
@@ -631,18 +633,16 @@ def run_supplements_for_ckpt(
             cbox = _cbox()
             x_tpool = apply_content_brightness_scale(ds_ho.arr, sc_val, cbox)
             tpool_rows = src_ho_rows
-            tgt_ds = ScaledContentViewDataset(src_eval_ds, sc_val, *cbox)
-            tgt_pack = {"loader": DataLoader(tgt_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
-                        "imgs": src_eval_imgs, "gts": src_eval_gts, "ds": tgt_ds}
+            tgt_rows = None
+            t_imgs, t_gts = src_eval_imgs, src_eval_gts
             vkey, t_id_map = "src", src_id_map
         elif tspec.get("stress_mode") is not None:
             smode = tspec["stress_mode"]
             cbox = _cbox()
             x_tpool = E5.apply_compound_stress_u8(ds_ho.arr, cbox, smode, base_seed=20261225, workers=8)
             tpool_rows = src_ho_rows
-            tgt_ds = E5.CompoundStressViewDataset(src_eval_ds, cbox, smode, base_seed=20261299, workers=8)
-            tgt_pack = {"loader": DataLoader(tgt_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
-                        "imgs": src_eval_imgs, "gts": src_eval_gts, "ds": tgt_ds}
+            tgt_rows = None
+            t_imgs, t_gts = src_eval_imgs, src_eval_gts
             vkey, t_id_map = "src", src_id_map
         else:
             cfilt = tspec.get("col_filter")
@@ -655,12 +655,11 @@ def run_supplements_for_ckpt(
                 cal_pool, tgt_rows, _, _ = BN.split_groups(full_t, ds_cfg["split_csv"], seed=protocol_seed, calib_frac=0.5)
                 cal_pool = P._sample_deterministic(cal_pool, min(256, len(cal_pool)), protocol_seed)
                 tgt_rows = sorted(tgt_rows, key=lambda r: r["image_id"])
-            x_tpool = CachedTensorViewDataset(cal_pool, ds_root, condition, R, brightness_scale=1.0, workers=8).arr.to(torch.float32) / 255.0
+            ds_cal_tmp = CachedTensorViewDataset(cal_pool, ds_root, condition, R, brightness_scale=1.0, workers=8)
+            x_tpool = ds_cal_tmp.arr.to(torch.float32) / 255.0
+            del ds_cal_tmp
             tpool_rows = cal_pool
             t_imgs, t_gts = ground_truth_for(tgt_rows, condition, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
-            t_ds = CachedTensorViewDataset(tgt_rows, ds_root, condition, R, brightness_scale=1.0, workers=8)
-            tgt_pack = {"loader": DataLoader(t_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
-                        "imgs": t_imgs, "gts": t_gts, "ds": t_ds}
             vkey = f"tgt_{tname}"
             views_meta[vkey] = (t_imgs, t_gts)
             t_id_map = {im["image_id"]: i + 1 for i, im in enumerate(t_imgs)}
@@ -669,8 +668,12 @@ def run_supplements_for_ckpt(
         main_idx = sorted(np.random.default_rng(protocol_seed + 13).choice(n_pool, size=min(32, n_pool), replace=False).tolist())
         fb_idx, _, _ = E4.select_disjoint_feedback_indices(tpool_rows, main_idx, group_map, 32, np.random.default_rng(protocol_seed + 713))
         idx_64 = sorted(main_idx + fb_idx)
-        target_tcal32_map[tname] = x_tpool[main_idx]
-        prepared.append((tname, x_tpool[main_idx], x_tpool[idx_64], tgt_pack, vkey, t_id_map))
+        x_tcal_32 = x_tpool[main_idx].clone()
+        x_tcal_64 = x_tpool[idx_64].clone()
+        del x_tpool
+        target_tcal32_map[tname] = x_tcal_32
+        prepared.append((tspec, x_tcal_32, x_tcal_64, tgt_rows, t_imgs, t_gts, vkey, t_id_map))
+    gc.collect()
 
     # --- Supp B: Label-Free B_unlab & N_ref sensitivity ablation ---
     print("  [Supp B] Running N_ref & label-free B_unlab ablation...", flush=True)
@@ -685,7 +688,8 @@ def run_supplements_for_ckpt(
 
     supp_targets: dict[str, Any] = {}
     with ProcessPoolExecutor(
-        max_workers=max(1, coco_workers),
+        max_workers=min(max(1, coco_workers), 8),
+        mp_context=multiprocessing.get_context("spawn"),
         initializer=P._init_coco_worker,
         initargs=(views_meta, classes, dataset_name),
     ) as coco_pool:
@@ -699,7 +703,18 @@ def run_supplements_for_ckpt(
         src_scores = [float(s) for arr in src_dets_sample for s in arr[:, 4]]
         src_mean_conf = float(np.mean(src_scores)) if src_scores else 0.0
 
-        for tname, x_tcal_32, x_tcal_64, tgt_pack, vkey, t_id_map in prepared:
+        for tspec, x_tcal_32, x_tcal_64, tgt_rows, t_imgs, t_gts, vkey, t_id_map in prepared:
+            tname = tspec["name"]
+            if tspec.get("synthetic_scale") is not None:
+                tgt_ds = ScaledContentViewDataset(src_eval_ds, float(tspec["synthetic_scale"]), *_cbox())
+            elif tspec.get("stress_mode") is not None:
+                tgt_ds = E5.CompoundStressViewDataset(src_eval_ds, _cbox(), tspec["stress_mode"], base_seed=20261299, workers=8)
+            else:
+                tgt_ds = CachedTensorViewDataset(tgt_rows, ds_root, condition, R, brightness_scale=1.0, workers=8)
+            tgt_pack = {
+                "loader": DataLoader(tgt_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
+                "imgs": t_imgs, "gts": t_gts, "ds": tgt_ds,
+            }
             _restore_bn_full(model, full_bn_snap)
             dt_tbase = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
             _, tgt_base_ap = coco_pool.submit(P._eval_compact_worker, ("tgt_base", vkey, dt_tbase)).result()
@@ -805,6 +820,8 @@ def run_supplements_for_ckpt(
                 f"drift={simple_gate_obs['early_bn_fisher_drift']:.1f} conf_drop={simple_gate_obs['conf_drop']:+.3f}",
                 flush=True,
             )
+            del tgt_pack, tgt_ds
+            gc.collect()
 
     _restore_bn_full(model, full_bn_snap)
     del model, src_eval_ds, src_eval_pack, prepared, ds_ref, x_ref, ds_ho

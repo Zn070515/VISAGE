@@ -19,6 +19,7 @@ import argparse
 import gc
 import json
 import math
+import multiprocessing
 import os
 import sys
 import time
@@ -497,32 +498,14 @@ def run_checkpoint_eval(
         g0 = S.letterbox_geometry(W0, H0, R)
         return (g0["oy"], g0["oy"] + g0["nh"], g0["ox"], g0["ox"] + g0["nw"])
 
-    prepared_targets = []
+    # Prepare lightweight target metadata first (images/stress tensors loaded lazily one target at a time
+    # to cap per-process host RAM at ~5-6 GB instead of ~27 GB on R=640 multi-target benchmarks).
+    target_plans = []
     views_meta = {"src": (src_eval_imgs, src_eval_gts)}
     for tspec in target_specs:
         tname = tspec["name"]
-        if tspec.get("synthetic_scale") is not None:
-            sc_val = float(tspec["synthetic_scale"])
-            cbox = _homogeneous_cbox(src_eval_rows, src_ho_rows)
-            x_tpool = apply_content_brightness_scale(ds_ho.arr, sc_val, cbox)
-            tpool_rows = src_ho_rows
-            tgt_ds = ScaledContentViewDataset(src_eval_ds, sc_val, *cbox)
-            tgt_eval_pack = {
-                "loader": DataLoader(tgt_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
-                "imgs": src_eval_imgs, "gts": src_eval_gts, "ds": tgt_ds,
-            }
-            vkey, t_id_map = "src", src_id_map
-        elif tspec.get("stress_mode") is not None:
-            smode = tspec["stress_mode"]
-            cbox = _homogeneous_cbox(src_eval_rows, src_ho_rows)
-            x_tpool = E5.apply_compound_stress_u8(ds_ho.arr, cbox, smode, base_seed=20261225, workers=8)
-            tpool_rows = src_ho_rows
-            tgt_ds = E5.CompoundStressViewDataset(src_eval_ds, cbox, smode, base_seed=20261299, workers=8)
-            tgt_eval_pack = {
-                "loader": DataLoader(tgt_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
-                "imgs": src_eval_imgs, "gts": src_eval_gts, "ds": tgt_ds,
-            }
-            vkey, t_id_map = "src", src_id_map
+        if tspec.get("synthetic_scale") is not None or tspec.get("stress_mode") is not None:
+            target_plans.append((tspec, None, None, "src", src_id_map, src_eval_imgs, src_eval_gts))
         else:
             cfilt = tspec.get("col_filter")
             if tspec.get("calib_split") is not None:
@@ -534,24 +517,17 @@ def run_checkpoint_eval(
                 cal_rows_pool, tgt_eval_rows, _, _ = BN.split_groups(full_t, ds_cfg["split_csv"], seed=protocol_seed, calib_frac=0.5)
                 cal_rows_pool = P._sample_deterministic(cal_rows_pool, min(256, len(cal_rows_pool)), protocol_seed)
                 tgt_eval_rows = sorted(tgt_eval_rows, key=lambda r: r["image_id"])
-            ds_tpool = CachedTensorViewDataset(cal_rows_pool, ds_root, condition, R, brightness_scale=1.0, workers=8)
-            x_tpool = ds_tpool.arr.to(torch.float32) / 255.0
-            tpool_rows = cal_rows_pool
             t_imgs, t_gts = ground_truth_for(tgt_eval_rows, condition, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
-            t_ds = CachedTensorViewDataset(tgt_eval_rows, ds_root, condition, R, brightness_scale=1.0, workers=8)
-            tgt_eval_pack = {
-                "loader": DataLoader(t_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
-                "imgs": t_imgs, "gts": t_gts, "ds": t_ds,
-            }
             vkey = f"tgt_{tname}"
             views_meta[vkey] = (t_imgs, t_gts)
             t_id_map = {im["image_id"]: i + 1 for i, im in enumerate(t_imgs)}
-        prepared_targets.append((tspec, x_tpool, tpool_rows, tgt_eval_pack, vkey, t_id_map))
+            target_plans.append((tspec, cal_rows_pool, tgt_eval_rows, vkey, t_id_map, t_imgs, t_gts))
 
-    # 4. Run evaluation across all targets
+    # 4. Run evaluation across all targets (spawn avoids COW fork bloat on Linux cgroups)
     target_results: dict[str, Any] = {}
     with ProcessPoolExecutor(
-        max_workers=max(1, coco_workers),
+        max_workers=min(max(1, coco_workers), 8),
+        mp_context=multiprocessing.get_context("spawn"),
         initializer=P._init_coco_worker,
         initargs=(views_meta, classes, dataset_name),
     ) as coco_pool:
@@ -574,8 +550,30 @@ def run_checkpoint_eval(
             flush=True,
         )
 
-        for tspec, x_tpool, tpool_rows, tgt_eval_pack, vkey, t_id_map in prepared_targets:
+        for tspec, cal_rows_pool, tgt_eval_rows, vkey, t_id_map, t_imgs, t_gts in target_plans:
             tname = tspec["name"]
+            if tspec.get("synthetic_scale") is not None:
+                sc_val = float(tspec["synthetic_scale"])
+                cbox = _homogeneous_cbox(src_eval_rows, src_ho_rows)
+                x_tpool = apply_content_brightness_scale(ds_ho.arr, sc_val, cbox)
+                tpool_rows = src_ho_rows
+                tgt_ds = ScaledContentViewDataset(src_eval_ds, sc_val, *cbox)
+            elif tspec.get("stress_mode") is not None:
+                smode = tspec["stress_mode"]
+                cbox = _homogeneous_cbox(src_eval_rows, src_ho_rows)
+                x_tpool = E5.apply_compound_stress_u8(ds_ho.arr, cbox, smode, base_seed=20261225, workers=8)
+                tpool_rows = src_ho_rows
+                tgt_ds = E5.CompoundStressViewDataset(src_eval_ds, cbox, smode, base_seed=20261299, workers=8)
+            else:
+                ds_tpool = CachedTensorViewDataset(cal_rows_pool, ds_root, condition, R, brightness_scale=1.0, workers=8)
+                x_tpool = ds_tpool.arr.to(torch.float32) / 255.0
+                del ds_tpool
+                tpool_rows = cal_rows_pool
+                tgt_ds = CachedTensorViewDataset(tgt_eval_rows, ds_root, condition, R, brightness_scale=1.0, workers=8)
+            tgt_eval_pack = {
+                "loader": DataLoader(tgt_ds, batch_size=eval_batch_size, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
+                "imgs": t_imgs, "gts": t_gts, "ds": tgt_ds,
+            }
             DUA.restore_all_bn(model, all_bn_snap)
 
             n_pool = x_tpool.shape[0]
@@ -816,9 +814,11 @@ def run_checkpoint_eval(
                 f"DUA64=({dua_eval['d_tgt_pp']:+5.2f}/{dua_eval['d_src_pp']:+5.2f})",
                 flush=True,
             )
+            del tgt_eval_pack, tgt_ds, x_tpool, x_tcal_32, x_tfb, x_tcal_64, x_tfb_hf, x_tfb_br
+            gc.collect()
 
     DUA.restore_all_bn(model, all_bn_snap)
-    del model, src_eval_ds, src_eval_pack, prepared_targets, ds_ref, x_ref, ds_ho, x_ho
+    del model, src_eval_ds, src_eval_pack, target_plans, ds_ref, x_ref, ds_ho, x_ho
     gc.collect()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()

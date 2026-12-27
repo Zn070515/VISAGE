@@ -1,9 +1,9 @@
 # VISAGE Cross-Family & Reviewer-Supplement Experiment Report (Live Progress)
 
-> **Last updated**: `2026-12-27 14:48 CST`  
-> **Hardware**: AutoDL NVIDIA RTX PRO 6000 Blackwell (96 GB VRAM, 208 CPU cores, 1 TB RAM)  
+> **Last updated**: `2026-12-27 16:44 CST`  
+> **Hardware**: Dual-GPU parallel execution — AutoDL NVIDIA RTX PRO 6000 Blackwell (96 GB VRAM, 110 GB container RAM) + Local NVIDIA RTX 4090 (24 GB VRAM, 96 GB RAM, 32 threads, dual-lane staggered).  
 > **Protocol**: Strict zero-retuning transfer of frozen `POFA-v1` (thresholds locked from `YOLO11n` on `AntMoving` / `TiROD` / `BDD100K`) + bit-exact `uint8` RAM caching + protocol-locked BF16 training (`VisageDataset`, `/255.0`, `hflip=0.5`, no photometric aug unless explicitly flagged `_bright`).  
-> **Audit Note (14:48 CST)**: Unified safety-violation criterion with codebase (`d_src < -1.5 pp` or `wc < -1.5 pp`), fixed `aggregate_summary()` stratification by `(family[+bright], dataset, resolution)`, corrected condition-number reduction range (`6.7×–16.4×`), and tightened scope/claim phrasing across Sections 3–4.
+> **Audit Notes**: (14:48) Unified safety-violation criterion (`d_src < -1.5 pp` or `wc < -1.5 pp`), stratified `aggregate_summary()`, corrected condition-number range (`6.7×–16.4×`); (15:57 `cedd9a8`) Fixed `SAR-N64` SAM second-forward double-BN running-stat update (`momentum=0.0` during perturbed step), added zero-alloc float64 BN hook (`1.4e-16` rel err), and asynchronous COCOeval futures (~5× faster BDD100K supplements). All Wave-L1 local results (`YOLO11n`/`YOLOv8n` across `AntMoving`/`TiROD`/`BDD100K`) use the unified post-`cedd9a8` SAR implementation.
 
 ---
 
@@ -11,10 +11,11 @@
 
 | Stage | Scope | Status | Notes |
 |---|---|---|---|
-| **Stage A1** | `AntMoving s42`: All **7 architectures** (5 BN families + `ConvNeXt-Tiny` 0-BN + `YOLO11n R=160` supp) + **`YOLO11n R=320` (3 seeds `s42–s44`)** | **100% COMPLETE** | All 10 runs trained/evaluated; archived in [pro6000_snapshot/](file:///C:/Users/16275/Desktop/VISAGE/reports/cross_family/pro6000_snapshot) |
-| **Stage A2** | `BDD100K s42`: 5 BN families + `bright` (`Faster R-CNN`, `RT-DETR-L`) + `ConvNeXt-Tiny` 0-BN + `YOLO11n s42` supp | **RUNNING** | 5/7 trainings done (`RT-DETR` ×2, `FCOS`, `Faster R-CNN` ×2); `RetinaNet` & `YOLO11m` (`batch=32` OOM-fixed) finishing before parallel eval |
-| **Stage A3** | `TiROD s42`: 5 BN families + `ConvNeXt-Tiny` 0-BN + `YOLO11n s42` supp + Stage A archive | **QUEUED** | Auto-starts immediately after Stage A2 |
-| **Stage B** | Full **3-seed (`s43`, `s44`)** expansion for 4 core paradigms (`Faster R-CNN`, `RT-DETR-L`, `RetinaNet`, `YOLO11m`) × 3 benchmarks + `YOLO11n` supp | **QUEUED** | Auto-starts immediately after Stage A3 |
+| **Stage A1** | `AntMoving s42`: All **7 architectures** (5 BN families + `ConvNeXt-Tiny` 0-BN + `YOLO11n R=160` supp) + **`YOLO11n R=320` (3 seeds `s42–s44`)** | **100% COMPLETE** | All 10 runs archived in [pro6000_snapshot/](file:///C:/Users/16275/Desktop/VISAGE/reports/cross_family/pro6000_snapshot) |
+| **Wave L1 (Local 4090)** | Submitted IVC models (`YOLO11n` `AntMoving`/`TiROD`/`BDD100K` + `YOLOv8n` `AntMoving`, unified fixed SAR) | **10/12 COMPLETE** | `AntMoving` (6/6), `TiROD` (3/3), `BDD100K s42` (1/3) archived & pushed; `BDD100K s43/s44` running |
+| **Stage A2 (PRO 6000)** | `BDD100K s42`: 5 BN families + `bright` (`Faster R-CNN`, `RT-DETR-L`) + `ConvNeXt-Tiny` 0-BN | **EVALUATING (7/7 trained)** | 7/7 trained (`RT-DETR 27.13%/27.16%`, `YOLO11m 22.62%`, `Faster R-CNN 22.19%/22.43%`, `FCOS 17.00%`, `RetinaNet 15.95%`); 5-way fast eval running (`99%` GPU, `41.3/97.9 GiB` VRAM) |
+| **Stage A3** | `TiROD s42`: 5 BN families + `ConvNeXt-Tiny` 0-BN (local 4090) + Stage A archive | **QUEUED** | Auto-starts after Stage A2 |
+| **Stage B** | Full **3-seed (`s43`, `s44`)** expansion across core paradigms × 3 benchmarks | **STARTED (Local L2)** | `yolo11m_antmoving_s44` complete (`bs=24`); `rtdetr_antmoving_s44` training on local 4090; PRO 6000 Stage B queued |
 
 ---
 
@@ -95,9 +96,58 @@ All numbers are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** relative to the f
 
 ---
 
-## 5. Next Automatic Sync Milestones
+## 5. Three-Benchmark Label-Free `B_unlab` & `N_ref` Sample-Complexity Results (Wave L1)
 
-- **Next check (`13:40 CST`)**: Verify Stage A2 (`BDD100K s42`) epoch convergence and VRAM headroom (`95.9 / 97.9 GiB` currently tight across 4 parallel jobs).
-- **Stage A2 Complete**: Pull all `BDD100K s42` results (Day→Night degradation across 7 families + `bright` augmentation controls), update this report, and push.
+Directly addressing the audit caveat that AntMoving only tested positive-shift consistency, we completed **100% source-label-free `B_unlab`** evaluations across **all three benchmarks** (30 total regime evaluations across `YOLO11n AntMoving R=160` 3s, `YOLOv8n AntMoving R=160` 3s, `YOLO11n TiROD R=640` 3s × 6 regimes, and `YOLO11n BDD100K R=640` s42 × 6 regimes):
+
+| Model & Benchmark | Regimes (Pos / Neg) | $\theta_{\min}(A_5,B)$ Lab vs. Unlab (`N=192`) | `unlab@N=32` Agree | `unlab@N=64` Agree | `unlab@N=128` Agree | **`unlab@N=192` Agree** |
+|---|---|---:|---:|---:|---:|---:|
+| **`YOLO11n` AntMoving `R=160` (3s)** | 3 Pos / 0 Neg | `14.53°±0.47°` vs. **`14.30°±0.37°`** | 3/3 | 3/3 | **3/3** | **3/3 (100%)** |
+| **`YOLOv8n` AntMoving `R=160` (3s)** | 3 Pos / 0 Neg | `13.04°±0.67°` vs. **`13.24°±0.27°`** | 3/3 | 3/3 | **3/3** | **3/3 (100%)** |
+| **`YOLO11n` TiROD `R=640` (3s × 6)** | 0 Pos / 18 Neg | `24.94°±1.08°` vs. **`25.39°±1.50°`** | 15/18 *(3 `Low_Fog` FP)* | 15/18 | **18/18** | **18/18 (100%)** |
+| **`YOLO11n` BDD100K `R=640` (s42 × 6)** | 3 Pos / 3 Neg | `20.35°` vs. **`19.84°`** (`0.51°` gap) | 4/6 *(2 night FP)* | 6/6 | **6/6** | **6/6 (100%)** |
+| **Combined Three-Benchmark Total** | **9 Pos / 21 Neg** | **Diff `< 0.5°` mean** | **25/30 (83.3%)** | **27/30 (90.0%)** | **30/30 (100%)** | **30/30 (100%)** |
+
+> **Key Takeaway**: Eliminating source labels (`B_unlab`) achieves **100% (30/30) Stage-1 decision parity** across BOTH positive photometric passes (`9/9`) and real-world negative/compound rejections (`21/21`, including BDD100K `venue_night`, `day_rainy`, `night_rainy` and all 6 TiROD venue/weather shifts) once `N_ref >= 128` unlabeled source images are provided. Below `N_ref = 128` (`N_ref = 32, 64`), finite-sample estimation variance produces false passes specifically on difficult negative regimes (`Low_Fog`, `venue_night`, `night_rainy`), establishing a clear empirical sample-complexity boundary.
+
+---
+
+## 6. Three-Benchmark External TTA & Depth Ablation (Unified Post-`cedd9a8` SAR)
+
+All numbers below are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** (`v#` = count of safety violations where `d_src < -1.5` or `wc < -1.5`). Fixing the SAM second-forward double-BN update (`cedd9a8`) brings `SAR-N64` into close parity with `Tent-N64`.
+
+### 6.1 Submitted IVC Models (`YOLO11n` & `YOLOv8n`, 3-seed means for AntMoving/TiROD, s42 for BDD100K)
+
+| Benchmark / Regime | Base Tgt (Src) | `Stage-1` | `Tent-N64` | `SAR-N64` *(fixed)* | `MixNorm-AllBN` | `AdaBN-AllBN` | `Mid2 / Late2` BN |
+|---|---:|:---:|---:|---:|---:|---:|---:|
+| **AntMoving `R=160` (`YOLO11n`, 3s)** | 58.18 (61.88) | 3/3 Pass | `+5.56/-0.73 (v0)` | `+5.57/-0.72 (v0)` | `+6.94/-8.10 (v3)` | `-51.94/-59.59 (v3)` | `+0.10 / +0.00` |
+| **AntMoving `R=160` (`YOLOv8n`, 3s)** | 61.59 (62.07) | 3/3 Pass | `+4.11/-0.55 (v0)` | `+4.09/-0.57 (v0)` | `+3.93/-6.82 (v3)` | `-51.77/-58.24 (v3)` | `-0.05 / -0.01` |
+| **TiROD `venue_high` (`YOLO11n`, 3s)** | 7.09 (31.38) | 0/3 Rej | **`-0.90/-0.26 (v2)`** | **`-0.91/-0.31 (v2)`** | `-6.76/-22.29 (v3)` | `-7.09/-31.37 (v3)` | `+0.30 / -0.00` |
+| **TiROD `venue_low` (`YOLO11n`, 3s)** | 14.42 (31.38) | 0/3 Rej | **`+3.61/+0.17 (v0)`** | **`+3.41/+0.11 (v0)`** | `-5.80/-21.93 (v3)` | `-14.42/-31.37 (v3)` | `+0.61 / +0.00` |
+| **TiROD `Low_Fog` (`YOLO11n`, 3s)** | 9.40 (31.38) | 0/3 Rej | **`-0.22/+0.37 (v2)`** | **`-0.22/+0.42 (v2)`** | `-2.80/-10.28 (v3)` | `-8.50/-30.36 (v3)` | `-0.17 / +0.00` |
+| **TiROD `Low_Rain` (`YOLO11n`, 3s)** | 6.20 (31.38) | 0/3 Rej | **`+4.35/+0.26 (v0)`** | **`+4.28/+0.29 (v0)`** | `-0.23/-19.58 (v3)` | `-6.20/-31.30 (v3)` | `+0.60 / +0.00` |
+| **BDD100K `synth_dark_055` (`s42`)** | 18.66 (19.58) | 1/1 Pass | `+0.32/-0.30 (v0)` | `+0.39/-0.24 (v0)` | `-0.22/-2.04 (v1)` | `-14.04/-16.47 (v1)` | `-0.00 / -0.00` |
+| **BDD100K `venue_night` (`s42`)** | 11.56 (19.58) | 0/1 Rej | `+0.03/-0.99 (v0)` | `-0.02/-0.98 (v0)` | `-4.50/-6.52 (v1)` | `-11.37/-19.25 (v1)` | `-0.07 / +0.01` |
+| **BDD100K `day_rainy` (`s42`)** | 20.75 (19.58) | 0/1 Rej | `+0.38/-0.17 (v0)` | `+0.34/-0.15 (v0)` | `+0.06/-0.77 (v0)` | `-9.46/-9.75 (v1)` | `+0.07 / +0.00` |
+| **BDD100K `night_rainy` (`s42`)** | 14.12 (19.58) | 0/1 Rej | `+0.82/-0.96 (v0)` | `+0.82/-0.90 (v0)` | `-6.15/-6.57 (v1)` | `-13.96/-19.39 (v1)` | `-0.04 / +0.01` |
+| **BDD100K `synth_dark035_warm` (`s42`)** | 14.93 (19.58) | 1/1 Pass | `+1.85/-0.55 (v0)` | `+1.85/-0.54 (v0)` | `+0.84/-5.89 (v1)` | `-14.47/-19.35 (v1)` | `+0.04 / +0.00` |
+| **BDD100K `synth_blur_noise` (`s42`)** | 3.29 (19.58) | 1/1 Pass | `+1.15/-1.48 (v0)` | `+1.09/-1.47 (v0)` | `-0.59/-9.91 (v1)` | `-3.29/-19.58 (v1)` | `+0.10 / -0.00` |
+
+### 6.2 Live BDD100K Cross-Family Preview (PRO 6000 Stage A2, In Progress)
+- **Universal Fisher-Rao Geometry Confirmed on BDD100K (`R=640`, all 5/5 new families)**:
+  - `Faster R-CNN` (`s42` / `bright`): `cond(A5) 15.78 → 1.72` (**9.2×**), `theta5 = 28.13° / 26.75°`, `id_test AP = 25.37% / 25.43%`
+  - `RetinaNet`: `cond(A5) 16.77 → 1.83` (**9.2×**), `theta5 = 27.68°`
+  - `FCOS`: `cond(A5) 17.97 → 1.43` (**12.6×**), `theta5 = 30.76°`
+  - `RT-DETR-L` (`s42` / `bright`): `cond(A5) 22.38 → 3.08` (**7.3×**), `theta5 = 31.79° / 31.70°`, `id_test AP = 30.57%`
+  - `YOLO11m`: `cond(A5) 24.30 → 2.45` (**9.9×**), `theta5 = 18.36°`, `id_test AP = 26.05%`
+- **Early BDD100K Policy Outcomes (live logs)**:
+  - **`YOLO11m`**: `synth_dark_055` (`LOLO=+0.970`) → **`POFA=a025 (+0.23/-0.20)`** vs `Std64 (-0.19/-2.81)`; real **`venue_night`** (`base=16.45%`, `LOLO=+0.245`) → **`POFA=keep (+0.00/+0.00)`** avoiding `Std64 (-3.30/-2.89)` & `DUA64 (-1.16/-1.50)`; **`day_rainy`** (`|u|=0.018`) → **`POFA=keep (+0.00/+0.00)`**; **`night_rainy`** (`base=19.59%`, `LOLO=+0.228`) → **`POFA=keep (+0.00/+0.00)`** avoiding `Std64 (-3.67/-2.51)` & `DUA64 (-1.19/-1.44)`.
+  - **`RT-DETR-L`**: `synth_dark_055` (`base=30.24%`, `LOLO=+0.940`) → **`POFA=prbn_3ax_obl (+0.09/-0.43)`** vs `Std64 (-0.26/-0.81)`.
+
+---
+
+## 7. Next Automatic Sync Milestones
+
+- **Next check (`17:10 CST`)**: Pull full completed `BDD100K s42` cross-family JSONs (`YOLO11m`, `RT-DETR-L` ×2, `Faster R-CNN` ×2, `FCOS`, `RetinaNet`) + local `BDD100K s43/s44` & `AntMoving s44` results, update this report with the complete BDD100K cross-family table, and push.
 - **Stage A Complete (`AntMoving + BDD100K + TiROD`)**: Pull full 7-architecture × 3-benchmark archive (`visage_stageA_s42_snapshot.tar.gz`), update report with full cross-benchmark synthesis, and push.
 - **Stage B Complete (`s42/43/44` 3-seed)**: Pull final 3-seed archive, write final statistical report (mean ± std across seeds), push, and release PRO 6000.

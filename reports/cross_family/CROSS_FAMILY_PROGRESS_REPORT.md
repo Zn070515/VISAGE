@@ -179,23 +179,27 @@ All numbers below are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** (`v#` = cou
     - Real compound shifts: `venue_night` = `14.58%` (**`-5.59 pp`**), `night_rainy` = `16.77%` (**`-3.40 pp`**), `blur_noise` = `6.68%` (**`-13.49 pp`**), `day_rainy` = `21.44%` (`+1.27 pp`) — proving real compound degradation transcends BN normalization.
 
 - **Local 4090 Milestone (`19:08 CST`)**: **`AntMoving` is now 100% COMPLETE across ALL 7 families × 3 seeds (`s42/s43/s44`) + `ConvNeXt` 0-BN** (`fasterrcnn / fcos AntMoving s43` POFA + supplements archived in `reports/cross_family/local4090_snapshot/`).
-- **PRO 6000 Live Status (`19:40 CST`, GPU `99%`, VRAM `51.1/97.9 GiB`, RAM `102.8/118.1 GB`, Disk `27 GB` free)**:
-  - Cleaned 2 orphaned `spawn` workers (`PID 16100/16110`); `pofa_fasterrcnn_bdd100k_s42`, `pofa_fasterrcnn_bdd100k_bright_s42`, and `pofa_rtdetr_bdd100k_bright_s42` actively finishing BDD100K backfill.
-  - **`Stage A3 TiROD s42` First Cross-Family Results (`RT-DETR-L` & `YOLO11m` POFA COMPLETE!)**:
-    - **`RT-DETR-L` TiROD `s42`** (`Src AP = 51.36%`, `cond(A5) 71.29 → cond(A3) 4.37` [**16.3×**], $\theta_{\min}(A_3,B)=42.91^\circ$): `POFA-v1` achieves **`0/6` negative, `0/6` violations** (strictly abstaining across all 6 compound/domain shifts), whereas `DUA-N64` triggers **`6/6` source-forgetting violations** (`-2.98` to **`-7.45 pp`** source drop, plus target regressions `-3.00 pp` on `venue_high` & `-1.12 pp` on `venue_low`).
-    - **`YOLO11m` TiROD `s42`** (`Src AP = 37.85%`, `cond(A5) 55.21 → cond(A3) 2.90` [**19.0×**], $\theta_{\min}(A_3,B)=39.10^\circ$): `POFA-v1` achieves **`0/6` negative, `0/6` violations** (Stage-2 blocks `PhysGate-0.25`'s `-0.38 pp` regression on `Low_Fog`), while `DUA-N64` triggers `3/6` source crashes (`-4.23`, `-4.00`, `-1.93 pp`).
-  - `fasterrcnn_tirod_s42` POFA + `yolo11m`/`rtdetr` TiROD supplements running now; `fcos_tirod_s42` & `retinanet_tirod_s42` queued for clean relaunch once BDD100K backfill frees RAM/VRAM.
-- **Local 4090 Live Status**: `SPAN + C-TTA` on `BDD100K s43` COMPLETED (`9/10` runs done), `BDD100K s44` past target 1/4 (~15 min left for complete 3-seed coverage across all 3 benchmarks).
+- **`Faster R-CNN R50-v2` BDD100K `s42` (`none` & `bright` Photometric-Aug Control) — BOTH COMPLETE**:
+  - `none` (`Src AP = 25.37%`, `cond(A5) 15.78 → cond(A3) 1.72` [9.2×], $\theta_{\min}(A_3,B)=37.55^\circ$): `POFA-v1` achieves **`0/6` negative, `0/6` violations** (Stage-2 rescues `PhysGate-0.25` regressions on `venue_night -0.24` & `night_rainy -0.66 → +0.00 pp`), while `DUA-N64` degrades `venue_night -0.47/-1.16`, `night_rainy -0.23/-1.26`, and triggers source crashes `-1.69 / -4.12 pp` on `synth_dark035_warm / blur_noise`.
+  - `bright` control (`Src AP = 25.43%`, `cond(A5) 15.46 → cond(A3) 1.76` [8.8×], $\theta_{\min}(A_3,B)=35.91^\circ$): adding brightness augmentation raises dark base AP (`synth_dark035_warm 21.80→23.41`, `night_rainy 20.21→21.48`), yet `POFA-v1` STILL achieves **`0/6` negative, `0/6` violations** — blocking `PhysGate-0.25`'s **`-1.79 pp`** crash and `DUA-N64`'s **`-1.84 / -1.37 pp`** crash on `night_rainy`!
+
+- **PRO 6000 Live Status (`20:10 CST`, GPU `99%`, VRAM `40.3/97.9 GiB`, RAM `64.1/118.1 GB`, Disk `27 GB` free)**:
+  - **`Stage A3 TiROD s42` Cross-Family Results (`RT-DETR-L`, `YOLO11m`, `Faster R-CNN` POFA + `RT-DETR-L`/`YOLO11m` Supplements COMPLETE!)**:
+    - **`RT-DETR-L` TiROD `s42`** (`Src AP = 51.36%`, `cond 71.29 → 4.37` [**16.3×**], $\theta_3=42.91^\circ$): `POFA-v1` **`0/6` neg, `0/6` viol** vs `DUA-N64` `6/6` source crashes (`-2.98` to `-7.45 pp`), `AdaBN-AllBN` total collapse to `0.00%` (`-51.36 pp` source), `MixNorm-AllBN` `-32.02/-32.45 pp`, `Tent/SAR` source drops `-1.92` to `-2.62 pp`; `B_unlab` **`6/6` at `N_ref=64/128/192`**.
+    - **`YOLO11m` TiROD `s42`** (`Src AP = 37.85%`, `cond 55.21 → 2.90` [**19.0×**], $\theta_3=39.10^\circ$): `POFA-v1` **`0/6` neg, `0/6` viol** (Stage-2 blocks `PhysGate-0.25`'s `-0.38 pp` on `Low_Fog`) vs `DUA-N64` `3/6` source crashes (`-4.23/-4.00/-1.93 pp`), `AdaBN-AllBN` `0.00%` (`-37.85 pp` source), `MixNorm-AllBN` `-17.68/-19.68 pp`; `B_unlab` **`6/6` at `N_ref=64/128`** (**cumulative `66/66 = 100.0%` at `N_ref=128` across 11 runs × 3 benchmarks!**), `5/6` at `N_ref=192`.
+    - **`Faster R-CNN` TiROD `s42`** (`Src AP = 45.43%`, `cond 36.51 → 2.71` [**13.5×**], $\theta_3=41.13^\circ$): `POFA-v1` **`0/6` neg, `0/6` viol** vs `DUA-N64` **`6/6` catastrophic source crashes** (`-1.74` to **`-12.78 pp`**!).
+  - Clean sequential TiROD backfill (`fcos_r50, retinanet_r50_v2`, `PID 26991`, `max_parallel=1`) launched with `57.6 GiB` free VRAM; `supp_fasterrcnn_bdd100k_s42/bright_s42`, `pofa_rtdetr_bdd100k_bright_s42`, and `supp_fasterrcnn_tirod_s42` running cleanly.
+- **Local 4090 Complete Milestone (`19:55 CST`)**: **ALL 3 benchmarks × 3 seeds (28 regimes) of `SPAN + C-TTA` COMPLETE (`618ea90`)** — `CTTA-a025` strictly Pareto-dominates all 1-pass baselines overall (`+2.57 pp` #1, `-0.21 pp` ΔSrc, `2/28` neg, `2/28` viol vs `DUA +2.40 / -1.96 / 19/28` and `POFA +1.68 / -0.27 / 5/28`), with `0/12` neg & `0/12` viol on 3-seed `BDD100K`!
 
 ---
 
 ## 7. Next-Gen Research Track: IROR Oracle & Single-Pass `SPAN` + `C-TTA`
 
 - **Stage-1 IROR Oracle** ([IROR_STAGE1_ORACLE_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/iror_stage1/IROR_STAGE1_ORACLE_REPORT.md)): **ALL 3 benchmarks (`AntMoving` + `TiROD` + `BDD100K`) COMPLETE** (`3aff9e9`).
-- **Single-Pass (`1.0x`) `SPAN` & `C-TTA` Paradigms** ([SPAN_CTTA_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/span_ctta/SPAN_CTTA_REPORT.md)): **ALL 3 benchmarks (20 regimes) COMPLETE** (`a13e24f`) — `CTTA-a025` strictly Pareto-dominates all 1-pass baselines overall (`+3.30 pp` #1 mean ΔTgt, `-0.19 pp` mean ΔSrc, `2/20` neg, `2/20` viol vs `DUA +3.21 / -2.17 / 15/20`); `CTTA+SPAN` ranks #1 on public `TiROD` (`+2.21 / +0.13`, `1/12` viol). `BDD100K s43` done, `s44` running now!
+- **Single-Pass (`1.0x`) `SPAN` & `C-TTA` Paradigms** ([SPAN_CTTA_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/span_ctta/SPAN_CTTA_REPORT.md)): **ALL 3 benchmarks × 3 seeds (28 regimes) COMPLETE** (`618ea90`).
 
 ---
 
 ## 8. Next Automatic Sync Milestones
 
-- **Next check (`20:10 CST`)**: Pull completed PRO 6000 `pofa_fasterrcnn_bdd100k_s42` & `bright_s42`, `pofa_fasterrcnn_tirod_s42`, `supp_yolo11m/rtdetr_tirod_s42`, relaunch `fcos_tirod_s42` & `retinanet_tirod_s42`, and push final 3-seed 28-regime `SPAN + C-TTA` report.
+- **Next check (`20:40 CST`)**: Pull completed PRO 6000 `pofa_rtdetr_bdd100k_bright_s42`, `supp_fasterrcnn_bdd100k_s42/bright_s42`, `supp_fasterrcnn_tirod_s42`, `fcos/retinanet_tirod_s42`, and `convnext_tirod_s42`.

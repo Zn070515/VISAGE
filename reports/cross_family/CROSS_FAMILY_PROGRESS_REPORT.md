@@ -1,7 +1,7 @@
 # VISAGE Cross-Family & Reviewer-Supplement Experiment Report (Live Progress)
 
-> **Last updated**: `2026-12-27 16:44 CST`  
-> **Hardware**: Dual-GPU parallel execution — AutoDL NVIDIA RTX PRO 6000 Blackwell (96 GB VRAM, 110 GB container RAM) + Local NVIDIA RTX 4090 (24 GB VRAM, 96 GB RAM, 32 threads, dual-lane staggered).  
+> **Last updated**: `2026-12-27 17:13 CST`  
+> **Hardware**: Dual-GPU parallel execution — AutoDL NVIDIA RTX PRO 6000 Blackwell (96 GB VRAM, 110 GB container RAM) + Local NVIDIA RTX 4090 (24 GB VRAM, 96 GB RAM, 32 threads, dual-lane staggered + IROR Stage-1 Oracle).  
 > **Protocol**: Strict zero-retuning transfer of frozen `POFA-v1` (thresholds locked from `YOLO11n` on `AntMoving` / `TiROD` / `BDD100K`) + bit-exact `uint8` RAM caching + protocol-locked BF16 training (`VisageDataset`, `/255.0`, `hflip=0.5`, no photometric aug unless explicitly flagged `_bright`).  
 > **Audit Notes**: (14:48) Unified safety-violation criterion (`d_src < -1.5 pp` or `wc < -1.5 pp`), stratified `aggregate_summary()`, corrected condition-number range (`6.7×–16.4×`); (15:57 `cedd9a8`) Fixed `SAR-N64` SAM second-forward double-BN running-stat update (`momentum=0.0` during perturbed step), added zero-alloc float64 BN hook (`1.4e-16` rel err), and asynchronous COCOeval futures (~5× faster BDD100K supplements). All Wave-L1 local results (`YOLO11n`/`YOLOv8n` across `AntMoving`/`TiROD`/`BDD100K`) use the unified post-`cedd9a8` SAR implementation.
 
@@ -133,21 +133,37 @@ All numbers below are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** (`v#` = cou
 | **BDD100K `synth_dark035_warm` (`s42`)** | 14.93 (19.58) | 1/1 Pass | `+1.85/-0.55 (v0)` | `+1.85/-0.54 (v0)` | `+0.84/-5.89 (v1)` | `-14.47/-19.35 (v1)` | `+0.04 / +0.00` |
 | **BDD100K `synth_blur_noise` (`s42`)** | 3.29 (19.58) | 1/1 Pass | `+1.15/-1.48 (v0)` | `+1.09/-1.47 (v0)` | `-0.59/-9.91 (v1)` | `-3.29/-19.58 (v1)` | `+0.10 / -0.00` |
 
-### 6.2 Live BDD100K Cross-Family Preview (PRO 6000 Stage A2, In Progress)
-- **Universal Fisher-Rao Geometry Confirmed on BDD100K (`R=640`, all 5/5 new families)**:
-  - `Faster R-CNN` (`s42` / `bright`): `cond(A5) 15.78 → 1.72` (**9.2×**), `theta5 = 28.13° / 26.75°`, `id_test AP = 25.37% / 25.43%`
-  - `RetinaNet`: `cond(A5) 16.77 → 1.83` (**9.2×**), `theta5 = 27.68°`
-  - `FCOS`: `cond(A5) 17.97 → 1.43` (**12.6×**), `theta5 = 30.76°`
-  - `RT-DETR-L` (`s42` / `bright`): `cond(A5) 22.38 → 3.08` (**7.3×**), `theta5 = 31.79° / 31.70°`, `id_test AP = 30.57%`
-  - `YOLO11m`: `cond(A5) 24.30 → 2.45` (**9.9×**), `theta5 = 18.36°`, `id_test AP = 26.05%`
-- **Early BDD100K Policy Outcomes (live logs)**:
-  - **`YOLO11m`**: `synth_dark_055` (`LOLO=+0.970`) → **`POFA=a025 (+0.23/-0.20)`** vs `Std64 (-0.19/-2.81)`; real **`venue_night`** (`base=16.45%`, `LOLO=+0.245`) → **`POFA=keep (+0.00/+0.00)`** avoiding `Std64 (-3.30/-2.89)` & `DUA64 (-1.16/-1.50)`; **`day_rainy`** (`|u|=0.018`) → **`POFA=keep (+0.00/+0.00)`**; **`night_rainy`** (`base=19.59%`, `LOLO=+0.228`) → **`POFA=keep (+0.00/+0.00)`** avoiding `Std64 (-3.67/-2.51)` & `DUA64 (-1.19/-1.44)`.
-  - **`RT-DETR-L`**: `synth_dark_055` (`base=30.24%`, `LOLO=+0.940`) → **`POFA=prbn_3ax_obl (+0.09/-0.43)`** vs `Std64 (-0.26/-0.81)`.
+### 6.2 BDD100K Cross-Family Results (`YOLO11m` Complete 6-Regime Table + Live PRO 6000 Status)
+
+**`YOLO11m` BDD100K `s42` (`R=640`, `id_test` source `AP = 26.05%`, `cond(A5) 24.30 → 2.45` [9.9×], $\theta_{\min}(A_5,B)=18.36^\circ$) — Complete 6-Regime Zero-Retuning Audit:**
+
+| BDD100K Regime | Base Tgt (%) | `LOLO` | **`POFA-v1` (Dual-Stage)** | `OutputOnly` (Stage-2 only) | `Std-BN N64` | `DUA-N64` | Safe-Oracle Outcome |
+|---|---:|---:|---:|---:|---:|---:|:---:|
+| `id_test_synth_dark_055` | 25.10 | `+0.970` | **`a025 (+0.23/-0.20)`** | `+0.23/-0.20` | `-0.19/-2.81` | `+0.49/-0.52` | `captured_safe` |
+| `synth_dark035_warm` | 21.80 | `+0.794` | **`a025 (+0.97/-0.45)`** | `+0.97/-0.45` | `+0.33/-7.07` | `+1.98/-1.10` | `captured_safe` |
+| `venue_night` | 16.45 | `+0.245` | **`keep (+0.00/+0.00)`** | `-0.18/-0.16` | `-3.30/-2.89` | `-1.16/-1.50` | `correct_abstain` |
+| `night_rainy` | 19.59 | `+0.228` | **`keep (+0.00/+0.00)`** | **`-0.99/-0.16`** | `-3.67/-2.51` | `-1.19/-1.44` | `correct_abstain` |
+| `day_rainy` | 26.02 | `+0.635` *(`|u|=0.018`)* | **`keep (+0.00/+0.00)`** | `-0.02/-0.05` | `-0.50/-0.44` | `-0.41/-0.21` | `missed_safe` |
+| `synth_dark055_blur_noise` | 3.08 | `+0.098` | **`keep (+0.00/+0.00)`** | `+0.00/+0.00` | `-1.39/-8.91` | `+1.25/-4.52` | `correct_abstain` |
+
+> **Dual-Stage Separation Confirmed**: Together with AntMoving (`RetinaNet`/`FCOS`), we now have symmetric evidence for **both stages**: Stage-2 protects against Stage-1-only (`PhysGate-0.25`) crashes on `RetinaNet` (`-8.69 → +0.00 pp`) and `FCOS` (`-0.35 → +0.00 pp`), while **Stage-1 protects against Stage-2-only (`OutputOnly`) regressions on BDD100K `YOLO11m`** (`night_rainy -0.99 → +0.00 pp`, `venue_night -0.18 → +0.00 pp`, `day_rainy -0.02 → +0.00 pp`), achieving **`0/6` negative regressions and `0/6` safety violations** on `YOLO11m BDD100K`.
+
+- **Remaining BDD100K Families (Evaluating on PRO 6000, `99%` GPU, `35.7/97.9 GiB` VRAM)**:
+  - `RT-DETR-L` (`id_test AP = 30.57%`, `cond 22.38 → 3.08` [7.3×]): `synth_dark_055` (`LOLO=+0.940`) → `POFA = prbn_3ax_obl (+0.09/-0.43)` vs `Std64 (-0.26/-0.81)`; remaining targets in progress.
+  - `Faster R-CNN` (`s42` / `bright`, `id_test AP = 25.37% / 25.43%`, `cond 15.78 → 1.72` [9.2×]), `RetinaNet` (`16.77 → 1.83` [9.2×]), `FCOS` (`17.97 → 1.43` [12.6×]), and `YOLO11m` supplements in progress.
 
 ---
 
-## 7. Next Automatic Sync Milestones
+## 7. Stage-1 IROR (Intervention-Response Object Recovery) Oracle Diagnostic Preview
 
-- **Next check (`17:10 CST`)**: Pull full completed `BDD100K s42` cross-family JSONs (`YOLO11m`, `RT-DETR-L` ×2, `Faster R-CNN` ×2, `FCOS`, `RetinaNet`) + local `BDD100K s43/s44` & `AntMoving s44` results, update this report with the complete BDD100K cross-family table, and push.
-- **Stage A Complete (`AntMoving + BDD100K + TiROD`)**: Pull full 7-architecture × 3-benchmark archive (`visage_stageA_s42_snapshot.tar.gz`), update report with full cross-benchmark synthesis, and push.
-- **Stage B Complete (`s42/43/44` 3-seed)**: Pull final 3-seed archive, write final statistical report (mean ± std across seeds), push, and release PRO 6000.
+See the full standalone Go/No-Go report in [IROR_STAGE1_ORACLE_REPORT.md](file:///C:/Users/16275/Desktop/VISAGE/reports/iror_stage1/IROR_STAGE1_ORACLE_REPORT.md) (`AntMoving` + `TiROD` complete; `BDD100K` running now on local 4090):
+- **Strong positive signal on real-world public `TiROD`**:
+  - `venue_low`: `Keep 17.75%` → `Best-1 (Tent) 20.12%` → `TTA6-WBF 19.99%` → **`MS6-WBF 21.47%`** → **`Oracle-MS9-WBF 30.20%`** (`+8.75 pp` ranking headroom above WBF; **`+8.4%` internal-only `R@0.25` missed by 6-view Input TTA**); rescued-cluster 5-fold CV AUROC jumps from **`0.3526` (`s_max` alone) → `0.8472` (10-dim trajectory $\mathbf{r}_i$, `+49.5 pts`!)**.
+  - `Low_Rain`: `Keep 7.66%` → `TTA6-WBF 9.92%` → `Best-1 (DUA) 14.20%` → **`MS6-WBF 15.30%` (`+5.38 pp` over Equal-Pass TTA)** → **`Oracle-MS9-WBF 20.79%`**; rescued-cluster CV AUROC jumps **`0.4465 → 0.6822` (`+23.6 pts`)**.
+- **`AntMoving R=160` (`YOLO11n`)**: Pure input-space physical inversion **`phys_inv` ($T_{-\hat{\mathbf{u}}}(x)$) hits `68.21%` (`+10.15 pp` over `Keep 58.06%`)** with zero BN modification; `Oracle-MS9-WBF = 73.35%`, `Oracle-MS9-BestBox = 78.24%`; rescued-cluster CV AUROC **`0.9044 → 0.9496`**.
+
+---
+
+## 8. Next Automatic Sync Milestones
+
+- **Next check (`17:40 CST`)**: Pull completed `BDD100K` Stage-1 IROR Oracle (`venue_night`, `night_rainy`, `synth_dark`) + PRO 6000 `RT-DETR-L` / `Faster R-CNN` / `YOLO11m` BDD100K JSONs + local `BDD100K s44` & `AntMoving s44` JSONs, finalize the full 3-benchmark IROR Go/No-Go verdict, and push.

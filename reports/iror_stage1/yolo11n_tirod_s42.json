@@ -1,0 +1,1933 @@
+{
+  "protocol_version": "iror_stage1_oracle_v1",
+  "family": "yolo11n",
+  "dataset": "tirod",
+  "ckpt_path": "C:\\Users\\16275\\Desktop\\VISAGE\\runs\\p2_tirod_sanity_v3\\pre640_ep20\\best.pt",
+  "imgsz": 640,
+  "states_9": [
+    "keep",
+    "bn_a025",
+    "bn_a050",
+    "seq_bn",
+    "prbn_3ax",
+    "dua_n64",
+    "tent_n64",
+    "sar_n64",
+    "phys_inv"
+  ],
+  "states_6_diverse": [
+    "keep",
+    "bn_a025",
+    "bn_a050",
+    "dua_n64",
+    "tent_n64",
+    "phys_inv"
+  ],
+  "tta_6_views": [
+    "orig",
+    "hflip",
+    "bright_115",
+    "bright_130",
+    "bright_085",
+    "gamma_080"
+  ],
+  "elapsed_sec": 111.2,
+  "targets": {
+    "venue_high": {
+      "n_eval": 270,
+      "total_gt": 390,
+      "u_3ax_obl": [
+        -0.0164,
+        -0.0153,
+        0.0377
+      ],
+      "phys_inv_rgb_gains": [
+        1.0519,
+        0.9789,
+        1.0201
+      ],
+      "summary": {
+        "keep_ap": 5.77,
+        "best_single_state": "tent_n64",
+        "best_single_ap": 6.16,
+        "input_tta6_wbf_ap": 6.18,
+        "multistate6_wbf_ap": 6.25,
+        "multistate9_wbf_ap": 6.35,
+        "multistate9_nms_ap": 6.74,
+        "oracle_rescore_keep_ap": 12.54,
+        "oracle_tta6_wbf_rank_ap": 16.47,
+        "oracle_ms6_wbf_rank_ap": 15.58,
+        "oracle_ms9_wbf_rank_ap": 15.74,
+        "oracle_ms9_bestbox_rank_ap": 17.6,
+        "gap_ms6_wbf_vs_best_single_pp": 0.09,
+        "gap_ms6_wbf_vs_tta6_wbf_pp": 0.07,
+        "gap_orac9_wbf_vs_ms9_wbf_pp": 9.4,
+        "gap_orac9_bestbox_vs_wbf_pp": 1.86,
+        "gap_orac9_wbf_vs_rescore_keep_pp": 3.2,
+        "gap_orac6_ms_vs_orac6_tta_pp": -0.89
+      },
+      "state_aps": {
+        "keep": {
+          "AP50_95": 5.7685,
+          "AP50": 9.7326,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 2.2477,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 15.0579,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a025": {
+          "AP50_95": 4.0074,
+          "AP50": 6.9412,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 2.2009,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 9.8212,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a050": {
+          "AP50_95": 2.9411,
+          "AP50": 5.3851,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.1404,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 5.6828,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "seq_bn": {
+          "AP50_95": 3.1823,
+          "AP50": 6.2596,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 4.17,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 5.377,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "prbn_3ax": {
+          "AP50_95": 4.6308,
+          "AP50": 7.6128,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 1.6135,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 12.2788,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "dua_n64": {
+          "AP50_95": 5.6502,
+          "AP50": 12.0816,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 4.8519,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 12.0987,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "tent_n64": {
+          "AP50_95": 6.1645,
+          "AP50": 11.7037,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 4.0128,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 14.4807,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "sar_n64": {
+          "AP50_95": 6.0728,
+          "AP50": 11.5611,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.7947,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 14.4237,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "phys_inv": {
+          "AP50_95": 3.6617,
+          "AP50": 5.9896,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 1.3086,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 9.6765,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        }
+      },
+      "agg_and_oracle_aps": {
+        "input_tta6_wbf": {
+          "AP50_95": 6.182,
+          "AP50": 10.4749
+        },
+        "input_tta6_nms": {
+          "AP50_95": 6.5576,
+          "AP50": 11.3148
+        },
+        "multistate6_wbf": {
+          "AP50_95": 6.2535,
+          "AP50": 11.8179
+        },
+        "multistate9_wbf": {
+          "AP50_95": 6.3466,
+          "AP50": 12.0057
+        },
+        "multistate9_nms": {
+          "AP50_95": 6.7437,
+          "AP50": 12.9879
+        },
+        "oracle_rescore_keep_only": {
+          "AP50_95": 12.5413,
+          "AP50": 20.462
+        },
+        "oracle_tta6_wbf_rank": {
+          "AP50_95": 16.4686,
+          "AP50": 27.0627
+        },
+        "oracle_ms6_wbf_rank": {
+          "AP50_95": 15.5776,
+          "AP50": 29.0429
+        },
+        "oracle_ms6_bestbox_rank": {
+          "AP50_95": 17.3267,
+          "AP50": 29.0429
+        },
+        "oracle_ms9_wbf_rank": {
+          "AP50_95": 15.7426,
+          "AP50": 29.703
+        },
+        "oracle_ms9_bestbox_rank": {
+          "AP50_95": 17.6009,
+          "AP50": 29.703
+        }
+      },
+      "complementarity": {
+        "conf_0.250": {
+          "total_gt": 390,
+          "R_keep_pct": 0.51,
+          "best_single_state": "dua_n64",
+          "R_best_single_pct": 1.03,
+          "R_union_tta6_pct": 0.51,
+          "R_union_bn6_pct": 1.03,
+          "R_union_div6_pct": 1.03,
+          "R_union_all9_pct": 1.03,
+          "gain_union9_over_best_single_pp": 0.0,
+          "gain_union9_over_keep_pp": 0.51,
+          "internal_only_not_in_tta6_cnt": 2,
+          "internal_only_not_in_tta6_pct": 0.51,
+          "per_state_recall_pct": {
+            "keep": 0.51,
+            "bn_a025": 0.0,
+            "bn_a050": 0.0,
+            "seq_bn": 0.0,
+            "prbn_3ax": 0.26,
+            "dua_n64": 1.03,
+            "tent_n64": 0.51,
+            "sar_n64": 0.51,
+            "phys_inv": 0.0
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 0,
+            "dua_n64": 2,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 0,
+            "dua_n64": 2,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.050": {
+          "total_gt": 390,
+          "R_keep_pct": 4.1,
+          "best_single_state": "tent_n64",
+          "R_best_single_pct": 5.13,
+          "R_union_tta6_pct": 7.95,
+          "R_union_bn6_pct": 6.67,
+          "R_union_div6_pct": 7.18,
+          "R_union_all9_pct": 7.18,
+          "gain_union9_over_best_single_pp": 2.05,
+          "gain_union9_over_keep_pp": 3.08,
+          "internal_only_not_in_tta6_cnt": 7,
+          "internal_only_not_in_tta6_pct": 1.79,
+          "per_state_recall_pct": {
+            "keep": 4.1,
+            "bn_a025": 1.79,
+            "bn_a050": 1.03,
+            "seq_bn": 1.28,
+            "prbn_3ax": 1.03,
+            "dua_n64": 4.62,
+            "tent_n64": 5.13,
+            "sar_n64": 5.13,
+            "phys_inv": 1.28
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 1,
+            "bn_a050": 2,
+            "seq_bn": 3,
+            "prbn_3ax": 0,
+            "dua_n64": 9,
+            "tent_n64": 9,
+            "sar_n64": 9,
+            "phys_inv": 0
+          },
+          "unique_only_cnt": {
+            "keep": 4,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 0,
+            "dua_n64": 3,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.001": {
+          "total_gt": 390,
+          "R_keep_pct": 22.31,
+          "best_single_state": "tent_n64",
+          "R_best_single_pct": 25.9,
+          "R_union_tta6_pct": 30.0,
+          "R_union_bn6_pct": 31.79,
+          "R_union_div6_pct": 32.56,
+          "R_union_all9_pct": 32.82,
+          "gain_union9_over_best_single_pp": 6.92,
+          "gain_union9_over_keep_pp": 10.51,
+          "internal_only_not_in_tta6_cnt": 32,
+          "internal_only_not_in_tta6_pct": 8.21,
+          "per_state_recall_pct": {
+            "keep": 22.31,
+            "bn_a025": 17.95,
+            "bn_a050": 13.08,
+            "seq_bn": 13.85,
+            "prbn_3ax": 19.49,
+            "dua_n64": 23.33,
+            "tent_n64": 25.9,
+            "sar_n64": 25.9,
+            "phys_inv": 17.18
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 9,
+            "bn_a050": 17,
+            "seq_bn": 21,
+            "prbn_3ax": 8,
+            "dua_n64": 33,
+            "tent_n64": 30,
+            "sar_n64": 30,
+            "phys_inv": 6
+          },
+          "unique_only_cnt": {
+            "keep": 7,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 1,
+            "dua_n64": 6,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 1
+          }
+        }
+      },
+      "trajectory_separability": {
+        "all_clusters_smax005": {
+          "n": 199,
+          "n_tp": 25,
+          "n_fp": 174,
+          "tp_rate_pct": 12.56,
+          "single_feature_auroc": {
+            "s0_keep": 0.6494,
+            "s_max": 0.5336,
+            "s_mean": 0.6149,
+            "delta_s": 0.4463,
+            "support_010": 0.5113,
+            "support_025": 0.4763,
+            "geo_iou_stab": 0.5979,
+            "size_cv": 0.5391,
+            "hflip_iou": 0.5807,
+            "pre_nms_keep": 0.5637
+          },
+          "cv_smax_only": {
+            "n": 199,
+            "n_pos": 25,
+            "n_neg": 174,
+            "cv_auroc": 0.3798,
+            "cv_ap": 0.1041
+          },
+          "cv_wbf_smean_only": {
+            "n": 199,
+            "n_pos": 25,
+            "n_neg": 174,
+            "cv_auroc": 0.3821,
+            "cv_ap": 0.102
+          },
+          "cv_full_trajectory": {
+            "n": 199,
+            "n_pos": 25,
+            "n_neg": 174,
+            "cv_auroc": 0.5455,
+            "cv_ap": 0.1621
+          }
+        },
+        "rescued_clusters_s0lt25_smaxge25": {
+          "n": 24,
+          "n_tp": 2,
+          "n_fp": 22,
+          "tp_rate_pct": 8.33,
+          "single_feature_auroc": {
+            "s0_keep": 0.7727,
+            "s_max": 0.1364,
+            "s_mean": 0.4773,
+            "delta_s": 0.1364,
+            "support_010": 0.5227,
+            "support_025": 0.3636,
+            "geo_iou_stab": 0.6364,
+            "size_cv": 0.5,
+            "hflip_iou": 0.3864,
+            "pre_nms_keep": 0.7273
+          },
+          "cv_smax_only": {
+            "n": 24,
+            "n_pos": 2,
+            "n_neg": 22,
+            "cv_auroc": null,
+            "cv_ap": null
+          },
+          "cv_wbf_smean_only": {
+            "n": 24,
+            "n_pos": 2,
+            "n_neg": 22,
+            "cv_auroc": null,
+            "cv_ap": null
+          },
+          "cv_full_trajectory": {
+            "n": 24,
+            "n_pos": 2,
+            "n_neg": 22,
+            "cv_auroc": null,
+            "cv_ap": null
+          }
+        }
+      },
+      "target_wall_s": 33.1
+    },
+    "venue_low": {
+      "n_eval": 204,
+      "total_gt": 275,
+      "u_3ax_obl": [
+        -0.2351,
+        -0.0251,
+        -0.0196
+      ],
+      "phys_inv_rgb_gains": [
+        1.2846,
+        1.2901,
+        1.2216
+      ],
+      "summary": {
+        "keep_ap": 17.75,
+        "best_single_state": "tent_n64",
+        "best_single_ap": 20.12,
+        "input_tta6_wbf_ap": 19.99,
+        "multistate6_wbf_ap": 21.47,
+        "multistate9_wbf_ap": 21.45,
+        "multistate9_nms_ap": 21.19,
+        "oracle_rescore_keep_ap": 23.14,
+        "oracle_tta6_wbf_rank_ap": 27.33,
+        "oracle_ms6_wbf_rank_ap": 29.9,
+        "oracle_ms9_wbf_rank_ap": 30.2,
+        "oracle_ms9_bestbox_rank_ap": 32.31,
+        "gap_ms6_wbf_vs_best_single_pp": 1.36,
+        "gap_ms6_wbf_vs_tta6_wbf_pp": 1.48,
+        "gap_orac9_wbf_vs_ms9_wbf_pp": 8.75,
+        "gap_orac9_bestbox_vs_wbf_pp": 2.11,
+        "gap_orac9_wbf_vs_rescore_keep_pp": 7.06,
+        "gap_orac6_ms_vs_orac6_tta_pp": 2.57
+      },
+      "state_aps": {
+        "keep": {
+          "AP50_95": 17.7507,
+          "AP50": 28.3114,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 11.5841,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 41.6679,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a025": {
+          "AP50_95": 20.0561,
+          "AP50": 32.4298,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 17.4111,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 42.7571,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a050": {
+          "AP50_95": 18.7523,
+          "AP50": 31.6835,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 17.995,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 38.2619,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "seq_bn": {
+          "AP50_95": 18.8393,
+          "AP50": 30.8539,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 16.5657,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 39.9523,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "prbn_3ax": {
+          "AP50_95": 17.7695,
+          "AP50": 29.0918,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 10.0002,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 43.3082,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "dua_n64": {
+          "AP50_95": 18.6259,
+          "AP50": 29.989,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 9.0678,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 46.81,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "tent_n64": {
+          "AP50_95": 20.1172,
+          "AP50": 31.9875,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 13.6449,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 46.7066,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "sar_n64": {
+          "AP50_95": 19.797,
+          "AP50": 31.5445,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 13.4454,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 45.9455,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "phys_inv": {
+          "AP50_95": 16.5763,
+          "AP50": 27.4092,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 8.9285,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 40.8004,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        }
+      },
+      "agg_and_oracle_aps": {
+        "input_tta6_wbf": {
+          "AP50_95": 19.9937,
+          "AP50": 31.6218
+        },
+        "input_tta6_nms": {
+          "AP50_95": 19.2583,
+          "AP50": 31.3447
+        },
+        "multistate6_wbf": {
+          "AP50_95": 21.4731,
+          "AP50": 34.3107
+        },
+        "multistate9_wbf": {
+          "AP50_95": 21.4476,
+          "AP50": 34.317
+        },
+        "multistate9_nms": {
+          "AP50_95": 21.1884,
+          "AP50": 33.6152
+        },
+        "oracle_rescore_keep_only": {
+          "AP50_95": 23.1353,
+          "AP50": 34.9835
+        },
+        "oracle_tta6_wbf_rank": {
+          "AP50_95": 27.3267,
+          "AP50": 41.9142
+        },
+        "oracle_ms6_wbf_rank": {
+          "AP50_95": 29.901,
+          "AP50": 45.2145
+        },
+        "oracle_ms6_bestbox_rank": {
+          "AP50_95": 31.7822,
+          "AP50": 45.2145
+        },
+        "oracle_ms9_wbf_rank": {
+          "AP50_95": 30.198,
+          "AP50": 45.5446
+        },
+        "oracle_ms9_bestbox_rank": {
+          "AP50_95": 32.3102,
+          "AP50": 45.5446
+        }
+      },
+      "complementarity": {
+        "conf_0.250": {
+          "total_gt": 275,
+          "R_keep_pct": 2.91,
+          "best_single_state": "tent_n64",
+          "R_best_single_pct": 9.45,
+          "R_union_tta6_pct": 6.55,
+          "R_union_bn6_pct": 13.09,
+          "R_union_div6_pct": 13.82,
+          "R_union_all9_pct": 14.18,
+          "gain_union9_over_best_single_pp": 4.73,
+          "gain_union9_over_keep_pp": 11.27,
+          "internal_only_not_in_tta6_cnt": 23,
+          "internal_only_not_in_tta6_pct": 8.36,
+          "per_state_recall_pct": {
+            "keep": 2.91,
+            "bn_a025": 7.64,
+            "bn_a050": 6.55,
+            "seq_bn": 6.91,
+            "prbn_3ax": 5.09,
+            "dua_n64": 8.0,
+            "tent_n64": 9.45,
+            "sar_n64": 8.73,
+            "phys_inv": 2.91
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 13,
+            "bn_a050": 11,
+            "seq_bn": 12,
+            "prbn_3ax": 7,
+            "dua_n64": 18,
+            "tent_n64": 19,
+            "sar_n64": 18,
+            "phys_inv": 2
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 1,
+            "dua_n64": 5,
+            "tent_n64": 1,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.050": {
+          "total_gt": 275,
+          "R_keep_pct": 11.27,
+          "best_single_state": "tent_n64",
+          "R_best_single_pct": 22.18,
+          "R_union_tta6_pct": 17.82,
+          "R_union_bn6_pct": 27.27,
+          "R_union_div6_pct": 28.36,
+          "R_union_all9_pct": 28.36,
+          "gain_union9_over_best_single_pp": 6.18,
+          "gain_union9_over_keep_pp": 17.09,
+          "internal_only_not_in_tta6_cnt": 33,
+          "internal_only_not_in_tta6_pct": 12.0,
+          "per_state_recall_pct": {
+            "keep": 11.27,
+            "bn_a025": 21.09,
+            "bn_a050": 19.64,
+            "seq_bn": 20.73,
+            "prbn_3ax": 12.0,
+            "dua_n64": 18.91,
+            "tent_n64": 22.18,
+            "sar_n64": 22.18,
+            "phys_inv": 10.91
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 27,
+            "bn_a050": 26,
+            "seq_bn": 28,
+            "prbn_3ax": 4,
+            "dua_n64": 27,
+            "tent_n64": 30,
+            "sar_n64": 30,
+            "phys_inv": 5
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 1,
+            "bn_a050": 1,
+            "seq_bn": 0,
+            "prbn_3ax": 0,
+            "dua_n64": 4,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.001": {
+          "total_gt": 275,
+          "R_keep_pct": 35.27,
+          "best_single_state": "tent_n64",
+          "R_best_single_pct": 44.73,
+          "R_union_tta6_pct": 44.0,
+          "R_union_bn6_pct": 49.09,
+          "R_union_div6_pct": 49.09,
+          "R_union_all9_pct": 49.45,
+          "gain_union9_over_best_single_pp": 4.73,
+          "gain_union9_over_keep_pp": 14.18,
+          "internal_only_not_in_tta6_cnt": 18,
+          "internal_only_not_in_tta6_pct": 6.55,
+          "per_state_recall_pct": {
+            "keep": 35.27,
+            "bn_a025": 44.0,
+            "bn_a050": 42.55,
+            "seq_bn": 41.82,
+            "prbn_3ax": 36.36,
+            "dua_n64": 42.55,
+            "tent_n64": 44.73,
+            "sar_n64": 44.0,
+            "phys_inv": 36.0
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 24,
+            "bn_a050": 25,
+            "seq_bn": 24,
+            "prbn_3ax": 9,
+            "dua_n64": 24,
+            "tent_n64": 27,
+            "sar_n64": 25,
+            "phys_inv": 8
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 1,
+            "dua_n64": 3,
+            "tent_n64": 1,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        }
+      },
+      "trajectory_separability": {
+        "all_clusters_smax005": {
+          "n": 347,
+          "n_tp": 70,
+          "n_fp": 277,
+          "tp_rate_pct": 20.17,
+          "single_feature_auroc": {
+            "s0_keep": 0.6989,
+            "s_max": 0.6312,
+            "s_mean": 0.7472,
+            "delta_s": 0.6012,
+            "support_010": 0.6915,
+            "support_025": 0.6357,
+            "geo_iou_stab": 0.8002,
+            "size_cv": 0.7212,
+            "hflip_iou": 0.6275,
+            "pre_nms_keep": 0.6194
+          },
+          "cv_smax_only": {
+            "n": 347,
+            "n_pos": 70,
+            "n_neg": 277,
+            "cv_auroc": 0.6214,
+            "cv_ap": 0.3002
+          },
+          "cv_wbf_smean_only": {
+            "n": 347,
+            "n_pos": 70,
+            "n_neg": 277,
+            "cv_auroc": 0.7327,
+            "cv_ap": 0.4274
+          },
+          "cv_full_trajectory": {
+            "n": 347,
+            "n_pos": 70,
+            "n_neg": 277,
+            "cv_auroc": 0.838,
+            "cv_ap": 0.58
+          }
+        },
+        "rescued_clusters_s0lt25_smaxge25": {
+          "n": 78,
+          "n_tp": 24,
+          "n_fp": 54,
+          "tp_rate_pct": 30.77,
+          "single_feature_auroc": {
+            "s0_keep": 0.6782,
+            "s_max": 0.4877,
+            "s_mean": 0.6852,
+            "delta_s": 0.4236,
+            "support_010": 0.7488,
+            "support_025": 0.5988,
+            "geo_iou_stab": 0.7762,
+            "size_cv": 0.6265,
+            "hflip_iou": 0.7045,
+            "pre_nms_keep": 0.5833
+          },
+          "cv_smax_only": {
+            "n": 78,
+            "n_pos": 24,
+            "n_neg": 54,
+            "cv_auroc": 0.3526,
+            "cv_ap": 0.256
+          },
+          "cv_wbf_smean_only": {
+            "n": 78,
+            "n_pos": 24,
+            "n_neg": 54,
+            "cv_auroc": 0.6273,
+            "cv_ap": 0.3689
+          },
+          "cv_full_trajectory": {
+            "n": 78,
+            "n_pos": 24,
+            "n_neg": 54,
+            "cv_auroc": 0.8472,
+            "cv_ap": 0.7455
+          }
+        }
+      },
+      "target_wall_s": 19.1
+    },
+    "Low_Fog": {
+      "n_eval": 204,
+      "total_gt": 275,
+      "u_3ax_obl": [
+        -0.1474,
+        -0.0097,
+        -0.0037
+      ],
+      "phys_inv_rgb_gains": [
+        1.1679,
+        1.1631,
+        1.1456
+      ],
+      "summary": {
+        "keep_ap": 9.9,
+        "best_single_state": "bn_a050",
+        "best_single_ap": 11.09,
+        "input_tta6_wbf_ap": 11.6,
+        "multistate6_wbf_ap": 11.09,
+        "multistate9_wbf_ap": 11.06,
+        "multistate9_nms_ap": 11.05,
+        "oracle_rescore_keep_ap": 17.43,
+        "oracle_tta6_wbf_rank_ap": 21.62,
+        "oracle_ms6_wbf_rank_ap": 21.19,
+        "oracle_ms9_wbf_rank_ap": 22.08,
+        "oracle_ms9_bestbox_rank_ap": 24.09,
+        "gap_ms6_wbf_vs_best_single_pp": -0.01,
+        "gap_ms6_wbf_vs_tta6_wbf_pp": -0.51,
+        "gap_orac9_wbf_vs_ms9_wbf_pp": 11.02,
+        "gap_orac9_bestbox_vs_wbf_pp": 2.01,
+        "gap_orac9_wbf_vs_rescore_keep_pp": 4.65,
+        "gap_orac6_ms_vs_orac6_tta_pp": -0.43
+      },
+      "state_aps": {
+        "keep": {
+          "AP50_95": 9.8988,
+          "AP50": 21.1859,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 4.5379,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 25.1584,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a025": {
+          "AP50_95": 10.3639,
+          "AP50": 21.7808,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.5405,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 27.5512,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a050": {
+          "AP50_95": 11.0934,
+          "AP50": 22.7977,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 2.9817,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 30.2984,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "seq_bn": {
+          "AP50_95": 10.1646,
+          "AP50": 21.2516,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 2.0901,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 28.4038,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "prbn_3ax": {
+          "AP50_95": 10.0627,
+          "AP50": 21.5097,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.7434,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 26.4446,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "dua_n64": {
+          "AP50_95": 10.2069,
+          "AP50": 20.5127,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.1213,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 27.4996,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "tent_n64": {
+          "AP50_95": 9.7975,
+          "AP50": 20.4581,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.2728,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 26.1197,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "sar_n64": {
+          "AP50_95": 9.6332,
+          "AP50": 19.9293,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.1013,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 25.7982,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "phys_inv": {
+          "AP50_95": 10.0007,
+          "AP50": 21.1391,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.6196,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 26.3825,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        }
+      },
+      "agg_and_oracle_aps": {
+        "input_tta6_wbf": {
+          "AP50_95": 11.5972,
+          "AP50": 24.1037
+        },
+        "input_tta6_nms": {
+          "AP50_95": 11.1488,
+          "AP50": 23.5648
+        },
+        "multistate6_wbf": {
+          "AP50_95": 11.0882,
+          "AP50": 23.1405
+        },
+        "multistate9_wbf": {
+          "AP50_95": 11.0558,
+          "AP50": 23.2344
+        },
+        "multistate9_nms": {
+          "AP50_95": 11.0484,
+          "AP50": 23.0898
+        },
+        "oracle_rescore_keep_only": {
+          "AP50_95": 17.4257,
+          "AP50": 32.6733
+        },
+        "oracle_tta6_wbf_rank": {
+          "AP50_95": 21.6172,
+          "AP50": 40.264
+        },
+        "oracle_ms6_wbf_rank": {
+          "AP50_95": 21.1881,
+          "AP50": 39.934
+        },
+        "oracle_ms6_bestbox_rank": {
+          "AP50_95": 22.7063,
+          "AP50": 39.934
+        },
+        "oracle_ms9_wbf_rank": {
+          "AP50_95": 22.0792,
+          "AP50": 41.2541
+        },
+        "oracle_ms9_bestbox_rank": {
+          "AP50_95": 24.0924,
+          "AP50": 41.2541
+        }
+      },
+      "complementarity": {
+        "conf_0.250": {
+          "total_gt": 275,
+          "R_keep_pct": 5.45,
+          "best_single_state": "prbn_3ax",
+          "R_best_single_pct": 6.55,
+          "R_union_tta6_pct": 8.73,
+          "R_union_bn6_pct": 7.64,
+          "R_union_div6_pct": 7.64,
+          "R_union_all9_pct": 8.0,
+          "gain_union9_over_best_single_pp": 1.45,
+          "gain_union9_over_keep_pp": 2.55,
+          "internal_only_not_in_tta6_cnt": 2,
+          "internal_only_not_in_tta6_pct": 0.73,
+          "per_state_recall_pct": {
+            "keep": 5.45,
+            "bn_a025": 4.36,
+            "bn_a050": 4.36,
+            "seq_bn": 3.64,
+            "prbn_3ax": 6.55,
+            "dua_n64": 5.82,
+            "tent_n64": 5.09,
+            "sar_n64": 4.73,
+            "phys_inv": 6.55
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 1,
+            "bn_a050": 3,
+            "seq_bn": 2,
+            "prbn_3ax": 4,
+            "dua_n64": 4,
+            "tent_n64": 2,
+            "sar_n64": 1,
+            "phys_inv": 3
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 1,
+            "dua_n64": 0,
+            "tent_n64": 1,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.050": {
+          "total_gt": 275,
+          "R_keep_pct": 13.09,
+          "best_single_state": "phys_inv",
+          "R_best_single_pct": 14.91,
+          "R_union_tta6_pct": 21.82,
+          "R_union_bn6_pct": 20.36,
+          "R_union_div6_pct": 19.64,
+          "R_union_all9_pct": 20.36,
+          "gain_union9_over_best_single_pp": 5.45,
+          "gain_union9_over_keep_pp": 7.27,
+          "internal_only_not_in_tta6_cnt": 7,
+          "internal_only_not_in_tta6_pct": 2.55,
+          "per_state_recall_pct": {
+            "keep": 13.09,
+            "bn_a025": 12.0,
+            "bn_a050": 12.73,
+            "seq_bn": 12.0,
+            "prbn_3ax": 14.55,
+            "dua_n64": 14.55,
+            "tent_n64": 14.18,
+            "sar_n64": 13.82,
+            "phys_inv": 14.91
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 2,
+            "bn_a050": 7,
+            "seq_bn": 9,
+            "prbn_3ax": 6,
+            "dua_n64": 14,
+            "tent_n64": 9,
+            "sar_n64": 8,
+            "phys_inv": 6
+          },
+          "unique_only_cnt": {
+            "keep": 1,
+            "bn_a025": 0,
+            "bn_a050": 1,
+            "seq_bn": 1,
+            "prbn_3ax": 0,
+            "dua_n64": 2,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.001": {
+          "total_gt": 275,
+          "R_keep_pct": 34.18,
+          "best_single_state": "prbn_3ax",
+          "R_best_single_pct": 35.27,
+          "R_union_tta6_pct": 44.36,
+          "R_union_bn6_pct": 43.27,
+          "R_union_div6_pct": 42.18,
+          "R_union_all9_pct": 44.36,
+          "gain_union9_over_best_single_pp": 9.09,
+          "gain_union9_over_keep_pp": 10.18,
+          "internal_only_not_in_tta6_cnt": 11,
+          "internal_only_not_in_tta6_pct": 4.0,
+          "per_state_recall_pct": {
+            "keep": 34.18,
+            "bn_a025": 33.45,
+            "bn_a050": 31.27,
+            "seq_bn": 30.55,
+            "prbn_3ax": 35.27,
+            "dua_n64": 29.09,
+            "tent_n64": 31.27,
+            "sar_n64": 30.55,
+            "phys_inv": 34.18
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 6,
+            "bn_a050": 12,
+            "seq_bn": 12,
+            "prbn_3ax": 8,
+            "dua_n64": 9,
+            "tent_n64": 6,
+            "sar_n64": 6,
+            "phys_inv": 5
+          },
+          "unique_only_cnt": {
+            "keep": 1,
+            "bn_a025": 0,
+            "bn_a050": 2,
+            "seq_bn": 2,
+            "prbn_3ax": 4,
+            "dua_n64": 3,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 1
+          }
+        }
+      },
+      "trajectory_separability": {
+        "all_clusters_smax005": {
+          "n": 290,
+          "n_tp": 52,
+          "n_fp": 238,
+          "tp_rate_pct": 17.93,
+          "single_feature_auroc": {
+            "s0_keep": 0.7539,
+            "s_max": 0.6165,
+            "s_mean": 0.7274,
+            "delta_s": 0.4098,
+            "support_010": 0.659,
+            "support_025": 0.6014,
+            "geo_iou_stab": 0.7759,
+            "size_cv": 0.7318,
+            "hflip_iou": 0.6861,
+            "pre_nms_keep": 0.5912
+          },
+          "cv_smax_only": {
+            "n": 290,
+            "n_pos": 52,
+            "n_neg": 238,
+            "cv_auroc": 0.5431,
+            "cv_ap": 0.2052
+          },
+          "cv_wbf_smean_only": {
+            "n": 290,
+            "n_pos": 52,
+            "n_neg": 238,
+            "cv_auroc": 0.6366,
+            "cv_ap": 0.3241
+          },
+          "cv_full_trajectory": {
+            "n": 290,
+            "n_pos": 52,
+            "n_neg": 238,
+            "cv_auroc": 0.8245,
+            "cv_ap": 0.483
+          }
+        },
+        "rescued_clusters_s0lt25_smaxge25": {
+          "n": 47,
+          "n_tp": 5,
+          "n_fp": 42,
+          "tp_rate_pct": 10.64,
+          "single_feature_auroc": {
+            "s0_keep": 0.8286,
+            "s_max": 0.3857,
+            "s_mean": 0.8143,
+            "delta_s": 0.281,
+            "support_010": 0.9286,
+            "support_025": 0.7119,
+            "geo_iou_stab": 0.7,
+            "size_cv": 0.6333,
+            "hflip_iou": 0.8619,
+            "pre_nms_keep": 0.5476
+          },
+          "cv_smax_only": {
+            "n": 47,
+            "n_pos": 5,
+            "n_neg": 42,
+            "cv_auroc": 0.8095,
+            "cv_ap": 0.5956
+          },
+          "cv_wbf_smean_only": {
+            "n": 47,
+            "n_pos": 5,
+            "n_neg": 42,
+            "cv_auroc": 0.8143,
+            "cv_ap": 0.5967
+          },
+          "cv_full_trajectory": {
+            "n": 47,
+            "n_pos": 5,
+            "n_neg": 42,
+            "cv_auroc": 0.8524,
+            "cv_ap": 0.3848
+          }
+        }
+      },
+      "target_wall_s": 20.1
+    },
+    "Low_Rain": {
+      "n_eval": 204,
+      "total_gt": 275,
+      "u_3ax_obl": [
+        -0.3358,
+        -0.0121,
+        -0.012
+      ],
+      "phys_inv_rgb_gains": [
+        1.4076,
+        1.416,
+        1.374
+      ],
+      "summary": {
+        "keep_ap": 7.66,
+        "best_single_state": "dua_n64",
+        "best_single_ap": 14.2,
+        "input_tta6_wbf_ap": 9.92,
+        "multistate6_wbf_ap": 15.3,
+        "multistate9_wbf_ap": 15.09,
+        "multistate9_nms_ap": 14.69,
+        "oracle_rescore_keep_ap": 8.71,
+        "oracle_tta6_wbf_rank_ap": 12.61,
+        "oracle_ms6_wbf_rank_ap": 20.56,
+        "oracle_ms9_wbf_rank_ap": 20.79,
+        "oracle_ms9_bestbox_rank_ap": 22.54,
+        "gap_ms6_wbf_vs_best_single_pp": 1.1,
+        "gap_ms6_wbf_vs_tta6_wbf_pp": 5.38,
+        "gap_orac9_wbf_vs_ms9_wbf_pp": 5.7,
+        "gap_orac9_bestbox_vs_wbf_pp": 1.75,
+        "gap_orac9_wbf_vs_rescore_keep_pp": 12.08,
+        "gap_orac6_ms_vs_orac6_tta_pp": 7.95
+      },
+      "state_aps": {
+        "keep": {
+          "AP50_95": 7.6635,
+          "AP50": 12.2375,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 0.1155,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 22.8751,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a025": {
+          "AP50_95": 11.5471,
+          "AP50": 18.2838,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 3.763,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 30.8783,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "bn_a050": {
+          "AP50_95": 12.1768,
+          "AP50": 19.9384,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 8.7311,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 27.7994,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "seq_bn": {
+          "AP50_95": 11.5406,
+          "AP50": 19.1754,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 7.2043,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 27.4176,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "prbn_3ax": {
+          "AP50_95": 10.0156,
+          "AP50": 15.261,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 0.5724,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 29.4743,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "dua_n64": {
+          "AP50_95": 14.1975,
+          "AP50": 22.8663,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 11.0615,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 31.5311,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "tent_n64": {
+          "AP50_95": 11.5367,
+          "AP50": 18.5012,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 5.3407,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 29.2694,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "sar_n64": {
+          "AP50_95": 11.5457,
+          "AP50": 18.4305,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 5.219,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 29.4182,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        },
+        "phys_inv": {
+          "AP50_95": 9.8075,
+          "AP50": 15.2388,
+          "per_class": {
+            "bag": null,
+            "bottle": null,
+            "cardboard box": null,
+            "chair": null,
+            "potted plant": null,
+            "traffic cone": null,
+            "trashcan": null,
+            "ball": 0.3846,
+            "broom": null,
+            "garden hose": null,
+            "bucket": 29.038,
+            "bycicle": null,
+            "gardening tool": 0.0
+          }
+        }
+      },
+      "agg_and_oracle_aps": {
+        "input_tta6_wbf": {
+          "AP50_95": 9.9238,
+          "AP50": 15.4917
+        },
+        "input_tta6_nms": {
+          "AP50_95": 9.4147,
+          "AP50": 15.5093
+        },
+        "multistate6_wbf": {
+          "AP50_95": 15.2998,
+          "AP50": 24.36
+        },
+        "multistate9_wbf": {
+          "AP50_95": 15.0914,
+          "AP50": 24.1636
+        },
+        "multistate9_nms": {
+          "AP50_95": 14.6891,
+          "AP50": 23.8768
+        },
+        "oracle_rescore_keep_only": {
+          "AP50_95": 8.7129,
+          "AP50": 12.8713
+        },
+        "oracle_tta6_wbf_rank": {
+          "AP50_95": 12.6073,
+          "AP50": 18.1518
+        },
+        "oracle_ms6_wbf_rank": {
+          "AP50_95": 20.5611,
+          "AP50": 31.6832
+        },
+        "oracle_ms6_bestbox_rank": {
+          "AP50_95": 22.1122,
+          "AP50": 31.6832
+        },
+        "oracle_ms9_wbf_rank": {
+          "AP50_95": 20.7921,
+          "AP50": 32.0132
+        },
+        "oracle_ms9_bestbox_rank": {
+          "AP50_95": 22.5413,
+          "AP50": 32.0132
+        }
+      },
+      "complementarity": {
+        "conf_0.250": {
+          "total_gt": 275,
+          "R_keep_pct": 0.0,
+          "best_single_state": "dua_n64",
+          "R_best_single_pct": 5.45,
+          "R_union_tta6_pct": 0.0,
+          "R_union_bn6_pct": 5.45,
+          "R_union_div6_pct": 5.45,
+          "R_union_all9_pct": 5.45,
+          "gain_union9_over_best_single_pp": 0.0,
+          "gain_union9_over_keep_pp": 5.45,
+          "internal_only_not_in_tta6_cnt": 15,
+          "internal_only_not_in_tta6_pct": 5.45,
+          "per_state_recall_pct": {
+            "keep": 0.0,
+            "bn_a025": 0.73,
+            "bn_a050": 0.73,
+            "seq_bn": 1.09,
+            "prbn_3ax": 0.0,
+            "dua_n64": 5.45,
+            "tent_n64": 1.09,
+            "sar_n64": 1.09,
+            "phys_inv": 0.0
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 2,
+            "bn_a050": 2,
+            "seq_bn": 3,
+            "prbn_3ax": 0,
+            "dua_n64": 15,
+            "tent_n64": 3,
+            "sar_n64": 3,
+            "phys_inv": 0
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 0,
+            "prbn_3ax": 0,
+            "dua_n64": 10,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.050": {
+          "total_gt": 275,
+          "R_keep_pct": 1.09,
+          "best_single_state": "dua_n64",
+          "R_best_single_pct": 11.64,
+          "R_union_tta6_pct": 1.82,
+          "R_union_bn6_pct": 12.73,
+          "R_union_div6_pct": 12.0,
+          "R_union_all9_pct": 12.73,
+          "gain_union9_over_best_single_pp": 1.09,
+          "gain_union9_over_keep_pp": 11.64,
+          "internal_only_not_in_tta6_cnt": 30,
+          "internal_only_not_in_tta6_pct": 10.91,
+          "per_state_recall_pct": {
+            "keep": 1.09,
+            "bn_a025": 1.82,
+            "bn_a050": 4.73,
+            "seq_bn": 6.55,
+            "prbn_3ax": 1.82,
+            "dua_n64": 11.64,
+            "tent_n64": 2.55,
+            "sar_n64": 2.55,
+            "phys_inv": 1.82
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 2,
+            "bn_a050": 10,
+            "seq_bn": 15,
+            "prbn_3ax": 2,
+            "dua_n64": 29,
+            "tent_n64": 4,
+            "sar_n64": 4,
+            "phys_inv": 2
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 2,
+            "prbn_3ax": 0,
+            "dua_n64": 16,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        },
+        "conf_0.001": {
+          "total_gt": 275,
+          "R_keep_pct": 10.55,
+          "best_single_state": "dua_n64",
+          "R_best_single_pct": 29.45,
+          "R_union_tta6_pct": 15.64,
+          "R_union_bn6_pct": 33.45,
+          "R_union_div6_pct": 32.73,
+          "R_union_all9_pct": 33.45,
+          "gain_union9_over_best_single_pp": 4.0,
+          "gain_union9_over_keep_pp": 22.91,
+          "internal_only_not_in_tta6_cnt": 49,
+          "internal_only_not_in_tta6_pct": 17.82,
+          "per_state_recall_pct": {
+            "keep": 10.55,
+            "bn_a025": 20.0,
+            "bn_a050": 26.18,
+            "seq_bn": 25.82,
+            "prbn_3ax": 15.64,
+            "dua_n64": 29.45,
+            "tent_n64": 20.73,
+            "sar_n64": 20.36,
+            "phys_inv": 14.91
+          },
+          "rescued_vs_keep_cnt": {
+            "bn_a025": 26,
+            "bn_a050": 46,
+            "seq_bn": 47,
+            "prbn_3ax": 14,
+            "dua_n64": 55,
+            "tent_n64": 29,
+            "sar_n64": 28,
+            "phys_inv": 15
+          },
+          "unique_only_cnt": {
+            "keep": 0,
+            "bn_a025": 0,
+            "bn_a050": 0,
+            "seq_bn": 2,
+            "prbn_3ax": 0,
+            "dua_n64": 10,
+            "tent_n64": 0,
+            "sar_n64": 0,
+            "phys_inv": 0
+          }
+        }
+      },
+      "trajectory_separability": {
+        "all_clusters_smax005": {
+          "n": 253,
+          "n_tp": 33,
+          "n_fp": 220,
+          "tp_rate_pct": 13.04,
+          "single_feature_auroc": {
+            "s0_keep": 0.3642,
+            "s_max": 0.5927,
+            "s_mean": 0.5807,
+            "delta_s": 0.6774,
+            "support_010": 0.5466,
+            "support_025": 0.5614,
+            "geo_iou_stab": 0.7317,
+            "size_cv": 0.6884,
+            "hflip_iou": 0.4328,
+            "pre_nms_keep": 0.4038
+          },
+          "cv_smax_only": {
+            "n": 253,
+            "n_pos": 33,
+            "n_neg": 220,
+            "cv_auroc": 0.4074,
+            "cv_ap": 0.113
+          },
+          "cv_wbf_smean_only": {
+            "n": 253,
+            "n_pos": 33,
+            "n_neg": 220,
+            "cv_auroc": 0.3588,
+            "cv_ap": 0.1
+          },
+          "cv_full_trajectory": {
+            "n": 253,
+            "n_pos": 33,
+            "n_neg": 220,
+            "cv_auroc": 0.7185,
+            "cv_ap": 0.2669
+          }
+        },
+        "rescued_clusters_s0lt25_smaxge25": {
+          "n": 58,
+          "n_tp": 15,
+          "n_fp": 43,
+          "tp_rate_pct": 25.86,
+          "single_feature_auroc": {
+            "s0_keep": 0.3558,
+            "s_max": 0.4109,
+            "s_mean": 0.4295,
+            "delta_s": 0.4434,
+            "support_010": 0.493,
+            "support_025": 0.4558,
+            "geo_iou_stab": 0.7271,
+            "size_cv": 0.7287,
+            "hflip_iou": 0.4031,
+            "pre_nms_keep": 0.3744
+          },
+          "cv_smax_only": {
+            "n": 58,
+            "n_pos": 15,
+            "n_neg": 43,
+            "cv_auroc": 0.4465,
+            "cv_ap": 0.2401
+          },
+          "cv_wbf_smean_only": {
+            "n": 58,
+            "n_pos": 15,
+            "n_neg": 43,
+            "cv_auroc": 0.3333,
+            "cv_ap": 0.2182
+          },
+          "cv_full_trajectory": {
+            "n": 58,
+            "n_pos": 15,
+            "n_neg": 43,
+            "cv_auroc": 0.6822,
+            "cv_ap": 0.4168
+          }
+        }
+      },
+      "target_wall_s": 18.4
+    }
+  }
+}

@@ -185,6 +185,8 @@ def _eval_one(job: dict[str, Any], coco_workers: int, run_pofa: bool, run_supp: 
     if not os.path.exists(ckpt):
         return {"tag": job["tag"], "rc": 1, "status": "missing_ckpt", "wall_s": 0.0}
     os.makedirs(out_dir, exist_ok=True)
+    eval_bs = min(job["eval_bs"], 32) if job["dataset"] in ("bdd100k", "tirod") else job["eval_bs"]
+    stat_bs = min(eval_bs, 32)
     recs = []
     if run_pofa:
         pofa_json = os.path.join(out_dir, "eval_pofa.json")
@@ -195,8 +197,8 @@ def _eval_one(job: dict[str, Any], coco_workers: int, run_pofa: bool, run_supp: 
                 sys.executable, os.path.join(ROOT, "scripts", "eval_cross_family_pofa.py"),
                 "--ckpt", ckpt,
                 "--dataset", job["dataset"],
-                "--batch_size", str(job["eval_bs"]),
-                "--eval_batch_size", str(job["eval_bs"]),
+                "--batch_size", str(stat_bs),
+                "--eval_batch_size", str(eval_bs),
                 "--coco_workers", str(coco_workers),
                 "--out", pofa_json,
             ]
@@ -211,8 +213,8 @@ def _eval_one(job: dict[str, Any], coco_workers: int, run_pofa: bool, run_supp: 
                 sys.executable, os.path.join(ROOT, "scripts", "eval_supplements.py"),
                 "--ckpt", ckpt,
                 "--dataset", job["dataset"],
-                "--batch_size", str(job["eval_bs"]),
-                "--eval_batch_size", str(job["eval_bs"]),
+                "--batch_size", str(stat_bs),
+                "--eval_batch_size", str(eval_bs),
                 "--coco_workers", str(coco_workers),
                 "--out", supp_json,
             ]

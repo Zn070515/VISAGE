@@ -441,7 +441,7 @@ def adapt_bn_subset_alpha(
 ) -> None:
     """Schneider et al. (NeurIPS 2020) MixNorm / BN-alpha or layer-depth subset adaptation in log-var space."""
     ckpt_st = P._ckpt_bn_state(model, layer_names)
-    tgt_stats = exact_stats_multi_layer_single_pass(model, x_tcal_64, device, layer_names, batch_size=batch_size)
+    tgt_stats = exact_stats_multi_layer_single_pass(model, x_tcal_64, device, layer_names, batch_size=min(batch_size, 16))
     tgt_st = P._stats_to_state(tgt_stats, layer_names)
     deltas = {ln: float(alpha) * (tgt_st[ln] - ckpt_st[ln][2]) for ln in layer_names}
     P._apply_state_delta(model, ckpt_st, deltas)

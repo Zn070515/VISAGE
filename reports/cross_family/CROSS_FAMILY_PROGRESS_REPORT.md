@@ -1,8 +1,9 @@
 # VISAGE Cross-Family & Reviewer-Supplement Experiment Report (Live Progress)
 
-> **Last updated**: `2026-12-27 13:12 CST`  
+> **Last updated**: `2026-12-27 14:48 CST`  
 > **Hardware**: AutoDL NVIDIA RTX PRO 6000 Blackwell (96 GB VRAM, 208 CPU cores, 1 TB RAM)  
-> **Protocol**: Strict zero-retuning transfer of frozen `POFA-v1` (thresholds locked from `YOLO11n` on `AntMoving` / `TiROD` / `BDD100K`) + bit-exact `uint8` RAM caching + protocol-locked BF16 training (`VisageDataset`, `/255.0`, `hflip=0.5`, no photometric aug unless explicitly flagged `_bright`).
+> **Protocol**: Strict zero-retuning transfer of frozen `POFA-v1` (thresholds locked from `YOLO11n` on `AntMoving` / `TiROD` / `BDD100K`) + bit-exact `uint8` RAM caching + protocol-locked BF16 training (`VisageDataset`, `/255.0`, `hflip=0.5`, no photometric aug unless explicitly flagged `_bright`).  
+> **Audit Note (14:48 CST)**: Unified safety-violation criterion with codebase (`d_src < -1.5 pp` or `wc < -1.5 pp`), fixed `aggregate_summary()` stratification by `(family[+bright], dataset, resolution)`, corrected condition-number reduction range (`6.7×–16.4×`), and tightened scope/claim phrasing across Sections 3–4.
 
 ---
 
@@ -11,7 +12,7 @@
 | Stage | Scope | Status | Notes |
 |---|---|---|---|
 | **Stage A1** | `AntMoving s42`: All **7 architectures** (5 BN families + `ConvNeXt-Tiny` 0-BN + `YOLO11n R=160` supp) + **`YOLO11n R=320` (3 seeds `s42–s44`)** | **100% COMPLETE** | All 10 runs trained/evaluated; archived in [pro6000_snapshot/](file:///C:/Users/16275/Desktop/VISAGE/reports/cross_family/pro6000_snapshot) |
-| **Stage A2** | `BDD100K s42`: 5 BN families + `bright` (`Faster R-CNN`, `RT-DETR-L`) + `ConvNeXt-Tiny` 0-BN + `YOLO11n s42` supp | **RUNNING** | Started `12:58 CST`; 12.29 GB `uint8` cache built in `30.1s`; 4 parallel slots active (`98%` GPU, `95.9/97.9 GiB` VRAM) |
+| **Stage A2** | `BDD100K s42`: 5 BN families + `bright` (`Faster R-CNN`, `RT-DETR-L`) + `ConvNeXt-Tiny` 0-BN + `YOLO11n s42` supp | **RUNNING** | 5/7 trainings done (`RT-DETR` ×2, `FCOS`, `Faster R-CNN` ×2); `RetinaNet` & `YOLO11m` (`batch=32` OOM-fixed) finishing before parallel eval |
 | **Stage A3** | `TiROD s42`: 5 BN families + `ConvNeXt-Tiny` 0-BN + `YOLO11n s42` supp + Stage A archive | **QUEUED** | Auto-starts immediately after Stage A2 |
 | **Stage B** | Full **3-seed (`s43`, `s44`)** expansion for 4 core paradigms (`Faster R-CNN`, `RT-DETR-L`, `RetinaNet`, `YOLO11m`) × 3 benchmarks + `YOLO11n` supp | **QUEUED** | Auto-starts immediately after Stage A3 |
 
@@ -33,7 +34,7 @@ To eliminate architectural/protocol confounders in cross-family claims, Stage A1
 
 ### 3.1 Baseline Operating Point & Universal Fisher-Rao Geometry
 
-All six BN detector paradigms exhibit the exact same low-dimensional photometric geometry in early stem BN statistics: an **8×–16× condition-number drop** from 5-axis to 3-axis (`12.41–26.15 -> 1.58–2.21`) and tight principal angles $\theta_{\min}(A_5, B) \in [14.1^\circ, 26.8^\circ]$.
+All six BN detector paradigms exhibit a consistent low-dimensional photometric geometry in early stem BN statistics: a **6.7×–16.4× condition-number reduction** from 5-axis to 3-axis (`12.41 → 1.86` on `RetinaNet` up to `26.15 → 1.59` on `YOLO11m`) and tight principal angles $\theta_{\min}(A_5, B) \in [14.1^\circ, 26.8^\circ]$.
 
 | Model (Paradigm) | Res | Src AP (%) | Tgt AP (%) | Shift (pp) | `TP / FP` @0.25 (Src → Tgt) | `cond(A5)` → `cond(A3)` | $\theta_{\min}(A_5,B)$ Lab / Unlab | `min LOLO` Lab / Unlab | Stage-1 (`N_ref=32..192`) |
 |---|---:|---:|---:|---:|---|---:|---:|---:|:---:|
@@ -46,13 +47,13 @@ All six BN detector paradigms exhibit the exact same low-dimensional photometric
 | **`RT-DETR-L` (NMS-free ViT/CNN)** | 320 | 69.16 | 74.25 | +5.09 | 1649/256 → 2322/35 | 23.32 → 2.21 | 24.65° / **23.91°** | 0.773 / 0.829 | Pass (all) |
 | **`Faster R-CNN + ConvNeXt-T`** | 320 | 63.16 | 70.12 | +6.96 | 1656/2791 → 2435/1500 | *0 BN / 22 LN* | *N/A (0-BN)* | *N/A* | *N/A* |
 
-> **Key Finding — 100% Source-Label-Free `B_unlab` & Low Sample Budget (`N_ref=32`)**: Across all 9 BN runs (`6` paradigms + `R=160` + `R=320` 3-seed), constructing the nuisance basis purely from unlabeled source images (`B_unlab`) matches labeled `B` within **`0.04°–1.96°`**, preserves or improves `min LOLO` (`0.802–0.902`), and yields **100% Stage-1 decision agreement (`9/9`) even at `N_ref = 32` images**.
+> **Key Finding — 100% Source-Label-Free `B_unlab` & Low Sample Budget (`N_ref=32`)**: Across all 9 AntMoving BN runs (`6` paradigms + `R=160` + `R=320` 3-seed), constructing the nuisance basis purely from unlabeled source images (`B_unlab`) matches labeled `B` within **`0.04°–1.96°`**, preserves or improves `min LOLO` (`0.802–0.902`), and yields **9/9 Stage-1 pass agreement even at `N_ref = 32` images**. *Scope caveat*: because all 9 AntMoving runs represent positive photometric shifts that pass Stage-1, this confirms **positive-shift consistency**; **negative-regime rejection consistency** of `B_unlab` remains to be verified on `BDD100K` / `TiROD` and non-photometric regimes.
 
 ---
 
 ### 3.2 Zero-Retuning `POFA-v1` vs. Stage-1-Only, Equal-Budget BN, and Modern External TTA
 
-All numbers are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** relative to the frozen detector (`wc` = worst-class target delta). Violations indicate source AP drop exceeding `1.0 pp` or worst-class regression exceeding `1.5 pp`.
+All numbers are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** relative to the frozen detector (`wc` = worst-class target delta). Consistent with the codebase (`scripts/run_cross_family_pro6000.py`) and IVC protocol, a **safety violation (`Viol`)** is defined as **$\Delta\text{Src} < -1.5\text{ pp}$ or $\text{wc} < -1.5\text{ pp}$**.
 
 | Model | `POFA-v1` (Frozen) | `PhysGate-0.25` (Stage-1 only) | `Std-BN` (`N=64`) | `DUA` (`N=64`) | `Tent` (`N=64`, ICLR'21) | `SAR` (`N=64`, ICLR'23) | `MixNorm-AllBN` (NeurIPS'20) | `AdaBN-AllBN` | `Mid2 / Late2` BN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -68,28 +69,29 @@ All numbers are **$\Delta\text{Tgt} / \Delta\text{Src}$ (pp)** relative to the f
 
 ---
 
-## 4. Major Scientific Insights So Far (Stage A1)
+## 4. Major Scientific Insights & Scope Caveats (Stage A1)
 
-1. **Stage-2 Output Feedback Is Empirically Indispensable Across Families (Directly Refutes Reviewer Critique)**
-   - In the original `YOLO11n/v8n` submission, `PhysGate-0.25` never triggered a regression, making Stage-2 look redundant.
-   - Across `ResNet50-FPN` dense detectors (`RetinaNet`, `FCOS`), `Stage 1` correctly detects the genuine physical illumination shift (`min_lolo_cos = 0.825–0.850`), causing Stage-1-only `PhysGate-0.25` to apply `alpha=0.25` and crash **RetinaNet by `-8.69 / -2.62 pp` (`wc -19.10 pp`)** and **FCOS by `-0.35 / -0.54 pp` (`wc -1.95 pp`)**.
-   - Frozen **`POFA-v1` Stage-2 automatically catches both regressions and abstains (`+0.00 / +0.00 pp`)** with zero threshold retuning!
+1. **Concrete Counterfactual Evidence for Stage-2 Abstention on `FCOS` and `RetinaNet` (Not Yet Universal)**
+   - In the original `YOLO11n/v8n` submission, `PhysGate-0.25` never triggered a regression, leaving Stage-2's standalone contribution unverified.
+   - Across `ResNet50-FPN` dense detectors (`RetinaNet`, `FCOS`), `Stage 1` identifies the genuine physical illumination shift (`min_lolo_cos = 0.825–0.850`), causing Stage-1-only `PhysGate-0.25` to apply `alpha=0.25` and degrade **RetinaNet by `-8.69 / -2.62 pp` (`wc -19.10 pp`)** and **FCOS by `-0.35 / -0.54 pp` (`wc -1.95 pp`)**.
+   - Frozen **`POFA-v1` Stage-2 rejects both updates (`+0.00 / +0.00 pp`)** with zero threshold retuning, demonstrating concrete abstention value.
+   - *Important caveats*: Stage-2 is **not universally reliable** (`YOLO11n R=320` is a direct counterexample where Stage-2 still escalates and loses `-4.98 / -2.80 pp`), and because all 9 AntMoving runs passed Stage-1, AntMoving alone cannot separate the full two-stage gate from `OutputOnly` (`out_only`); that separation depends on non-photometric / multi-benchmark regimes (`BDD100K` / `TiROD`).
 
-2. **All-BN Adaptation (`AdaBN`, `MixNorm-AllBN`) Catastrophically Breaks Cross-Family Detection Safety; Mid/Late-BN Is Inert**
-   - `AdaBN-AllBN` collapses **all 7 BN configurations** by `-39.4` to `-74.3 pp` on target and `-57.3` to `-69.2 pp` on source.
-   - `MixNorm-AllBN-0.25` (Schneider et al., NeurIPS 2020) violates source safety on **100% of models** (`-2.79` to `-20.13 pp` source AP, including `-8.40 pp` even on original `YOLO11n R=160`).
-   - Adapting `Mid2` or `Late2` BN layers yields negligible change (`±0.1–0.6 pp`), proving causal localization of photometric shift to the early stem across CNN, FPN, and hybrid Transformer architectures.
+2. **Full-BN Replacement & Tested Mid/Late-BN Protocols**
+   - Under our tested `N=64` full-BN replacement protocol (`AdaBN-AllBN`, `α=1.0`), every tested BN configuration collapses (`-39.4` to `-74.3 pp` target, `-57.3` to `-69.2 pp` source); under `MixNorm-AllBN-0.25` (`α=0.25` across all BN layers), source AP drops **`-2.79` to `-20.13 pp`** across all 7 BN configurations (violating the `1.5 pp` safety criterion on `7/7`). *(Note: these results apply strictly to our batch-64 full-BN replacement / uniform mixing protocols rather than every AdaBN variant in the literature.)*
+   - Under our tested 2-layer mid/late BN intervention (`Mid2-BN` / `Late2-BN`, `α=0.25`), target and source changes remain small (`-0.14` to `+0.67 pp`), showing limited intervention leverage in those tested deeper BN layers compared with early stem BN layers.
 
-3. **Modern Gradient TTA (`Tent-N64`, `SAR-N64`) vs. Forward-Only BN: Clear Safety-Gain Trade-Off**
-   - Gradient-based `Tent` / `SAR` avoid catastrophic BN collapse on `R=320` (where target is not degraded) and achieve strong target gains (`+6.60 / +7.46 pp` on `YOLO11n R=160`, `+3.81 / +4.08 pp` on `YOLO11m`).
-   - However, **source-safety degradation is pervasive** under gradient TTA without abstention: `SAR-N64` drops source AP by **`-1.34` to `-3.60 pp`** across **all 7 BN configurations**, and `Tent-N64` drops source AP by **`-1.37` to `-1.61 pp`** on all three ResNet50-FPN detectors (`Faster R-CNN`, `FCOS`, `RetinaNet`), whereas forward-only `POFA-v1` incurs zero backprop cost and maintains `+0.00 / +0.03 pp` source stability on all three ResNet50-FPN models.
+3. **Detection-Adapted Gradient TTA (`Tent-N64`, `SAR-N64`) as Strong Competitive Baselines**
+   - `Tent-N64` and `SAR-N64` are warehouse detection-adapted implementations (updating BN affine parameters and running statistics via detection classification-entropy minimization over `N=64` target images; exact alignment with the original classification methods should be documented and audited explicitly).
+   - **`Tent-N64` is a genuinely strong competitor**: on `YOLO11n R=320` (3-seed mean) it achieves **`+1.97 / -0.58 pp`** (zero safety violations) versus `POFA-v1`'s `-4.98 / -2.80 pp`, and achieves `+6.60 / -0.60 pp` on `YOLO11n R=160` and `+3.81 / -0.36 pp` on `YOLO11m`.
+   - Trade-off under the `1.5 pp` safety criterion (`d_src < -1.5` or `wc < -1.5`): `SAR-N64` triggers safety violations on **6/9 runs** (`Faster R-CNN`, `FCOS`, `RetinaNet`, `RT-DETR-L`, `YOLO11n R160`, and `1/3` seeds of `YOLO11n R320`; only `YOLO11m` has `0` SAR violations), whereas `Tent-N64` violates only on **FCOS** (`d_src -1.61 pp`, `wc -4.02 pp`) while staying within `1.5 pp` on the other 8/9 runs (`Faster R-CNN -1.37`, `RetinaNet -1.49`, `RT-DETR-L -0.94`, `YOLO11m -0.36`, `YOLO11n -0.58/-0.60`). If gradient TTA continues to outperform forward-only BN on `BDD100K` / `TiROD`, the manuscript should state transparently where gradient adaptation beats forward-only statistic interpolation.
 
 4. **Honest Boundary Discovery: Shift Identifiability Decouples from Intervention Utility Across Operating Points**
    - Comparing `YOLO11n R=160` (`tgt=58.14% < src=61.62%`) vs `YOLO11n R=320` (`tgt=73.04% > src=65.26%`) reveals an identical photometric shift in early BN (`LOLO=0.87`, `Stage-1=True`), yet doubling resolution removes object suppression.
-   - On `YOLO11n R=320` (3/3 seeds) and `YOLO11m` (source `-4.06 pp`), frozen `POFA-v1`'s `alpha=0.50` escalation over-adapts an already-saturated detector. Meanwhile, `Stage A2 (BDD100K Day→Night)` and `Stage A3 (TiROD Low-Light)` test **true severe target degradation** (`-10` to `-30 pp`) across all 7 architectures — the decisive testbed for cross-family recovery vs. abstention.
+   - Because all 7 architectures on `AntMoving R=320` have `tgt AP > src AP`, Stage A1 primarily tests **unnecessary-intervention avoidance** under real physical shift without degradation. `Stage A2 (BDD100K Day→Night)` and `Stage A3 (TiROD Low-Light)` provide the complementary **severe-degradation recovery** testbed.
 
-5. **Pure LayerNorm Boundary (`Faster R-CNN + ConvNeXt-Tiny`, 0 BN2d / 22 LN)**
-   - Achieves `63.16%` source AP and `70.12%` target AP (`+6.96 pp`, `raw_cov=99.96%`, `joint_cov=99.31%`), confirming clean parity with ResNet50-FPN (`64.55% → 70.00%`) while establishing the explicit architectural boundary where BN-statistic adaptation does not apply.
+5. **Pure LayerNorm Structural Scope Boundary (`Faster R-CNN + ConvNeXt-Tiny`, 0 BN2d / 22 LN)**
+   - Achieves `63.16%` source AP and `70.12%` target AP (`+6.96 pp`, `raw_cov=99.96%`, `joint_cov=99.31%`), explicitly delineating the architectural scope boundary where BN running-statistic adaptation does not apply. *(Caveat: because backbone architecture, pretraining weights, and normalization type co-vary between ResNet50-FPN and ConvNeXt-Tiny, performance differences cannot be attributed solely to BN vs. LayerNorm.)*
 
 ---
 

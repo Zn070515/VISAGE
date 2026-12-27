@@ -52,13 +52,13 @@ DEFAULT_TRAIN_CFG: dict[tuple[str, str], dict[str, Any]] = {
     ("rtdetr_l",          "tirod"):     {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 18, "eval_every": 6},
     ("retinanet_r50_v2",  "tirod"):     {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 15, "eval_every": 5},
     ("fcos_r50",          "tirod"):     {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 15, "eval_every": 5},
-    ("yolo11m",           "tirod"):     {"imgsz": 640, "batch": 64, "eval_batch": 64, "epochs": 18, "eval_every": 6},
+    ("yolo11m",           "tirod"):     {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 18, "eval_every": 6},
     # BDD100K R=640 (10,003 train imgs = 313 steps/ep -> 9 ep = 2,817 steps, 12 ep = 3,756 steps)
     ("fasterrcnn_r50_v2", "bdd100k"):   {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 9,  "eval_every": 3},
     ("rtdetr_l",          "bdd100k"):   {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 12, "eval_every": 4},
     ("retinanet_r50_v2",  "bdd100k"):   {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 9,  "eval_every": 3},
     ("fcos_r50",          "bdd100k"):   {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 9,  "eval_every": 3},
-    ("yolo11m",           "bdd100k"):   {"imgsz": 640, "batch": 64, "eval_batch": 64, "epochs": 15, "eval_every": 5},
+    ("yolo11m",           "bdd100k"):   {"imgsz": 640, "batch": 32, "eval_batch": 64, "epochs": 15, "eval_every": 5},
 }
 
 YOLO11N_REF_CKPTS: dict[str, dict[int, str]] = {
@@ -232,20 +232,30 @@ def aggregate_summary(out_root: str) -> dict[str, Any]:
         if "eval_supplements.json" in fns:
             supp_files.append(os.path.join(dp, "eval_supplements.json"))
 
-    by_family: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    def _group_key(d: dict[str, Any], fp: str) -> str:
+        run_tag = os.path.basename(os.path.dirname(fp))
+        fam = d["family"]
+        ds = d["dataset"]
+        imgsz = d.get("imgsz", "?")
+        aug = "+bright" if "_bright_" in run_tag else ""
+        return f"{fam}{aug} / {ds} / R{imgsz}"
+
+    by_group: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
     geom_rows = []
     for fp in sorted(pofa_files):
         d = json.load(open(fp, encoding="utf-8"))
         fam = d["family"]
         ds = d["dataset"]
+        imgsz = d.get("imgsz", "?")
         g = d["geometry"]
         geom_rows.append({
-            "family": fam, "dataset": ds, "ckpt": os.path.basename(os.path.dirname(fp)),
+            "family": fam, "dataset": ds, "imgsz": imgsz, "ckpt": os.path.basename(os.path.dirname(fp)),
             "cond_A5": g["cond_A5"], "cond_A3": g["cond_A3"],
             "theta_min_5ax": g["theta_min_5ax_deg"], "theta_min_3ax": g["theta_min_3ax_deg"],
         })
+        gk = _group_key(d, fp)
         for tname, tr in d["targets"].items():
-            by_family[fam].append({"dataset": ds, "target": tname, "ckpt": os.path.basename(os.path.dirname(fp)), **tr})
+            by_group[gk].append({"dataset": ds, "target": tname, "ckpt": os.path.basename(os.path.dirname(fp)), **tr})
 
     def _agg_policy(rows: list[dict], getter) -> dict[str, Any]:
         vals = [getter(r) for r in rows]
@@ -264,8 +274,8 @@ def aggregate_summary(out_root: str) -> dict[str, Any]:
         }
 
     family_tables: dict[str, Any] = {}
-    for fam, rows in sorted(by_family.items()):
-        family_tables[fam] = {
+    for grp, rows in sorted(by_group.items()):
+        family_tables[grp] = {
             "n_evals": len(rows),
             "pofa_v1": _agg_policy(rows, lambda r: (r["policies"]["pofa_v1"]["d_tgt_pp"], r["policies"]["pofa_v1"]["d_src_pp"], r["policies"]["pofa_v1"]["worst_cls_delta_pp"])),
             "phys_gate_025": _agg_policy(rows, lambda r: (r["policies"]["phys_gate_025"]["d_tgt_pp"], r["policies"]["phys_gate_025"]["d_src_pp"], r["policies"]["phys_gate_025"]["worst_cls_delta_pp"])),
@@ -278,13 +288,14 @@ def aggregate_summary(out_root: str) -> dict[str, Any]:
             "oracle_outcomes": dict(collections.Counter(r["safe_oracle"]["pofa_outcome"] for r in rows)),
         }
 
-    supp_by_fam: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    supp_by_grp: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
     for fp in sorted(supp_files):
         d = json.load(open(fp, encoding="utf-8"))
+        gk = _group_key(d, fp)
         for tname, tr in d["targets"].items():
-            supp_by_fam[d["family"]].append(tr)
+            supp_by_grp[gk].append(tr)
     extra_tables = {}
-    for fam, rows in sorted(supp_by_fam.items()):
+    for grp, rows in sorted(supp_by_grp.items()):
         tb = {
             "tent_n64": _agg_policy(rows, lambda r: (r["grad_tta"]["tent_n64"]["d_tgt_pp"], r["grad_tta"]["tent_n64"]["d_src_pp"], r["grad_tta"]["tent_n64"]["worst_cls_delta_pp"])),
             "sar_n64": _agg_policy(rows, lambda r: (r["grad_tta"]["sar_n64"]["d_tgt_pp"], r["grad_tta"]["sar_n64"]["d_src_pp"], r["grad_tta"]["sar_n64"]["worst_cls_delta_pp"])),
@@ -292,11 +303,12 @@ def aggregate_summary(out_root: str) -> dict[str, Any]:
         if all("depth_and_mixnorm" in r and "mixnorm_allbn_a025" in r["depth_and_mixnorm"] for r in rows):
             for dk in ("mixnorm_allbn_a025", "adabn_allbn_a100", "mid2_bn_a025", "late2_bn_a025"):
                 tb[dk] = _agg_policy(rows, lambda r, k=dk: (r["depth_and_mixnorm"][k]["d_tgt_pp"], r["depth_and_mixnorm"][k]["d_src_pp"], r["depth_and_mixnorm"][k]["worst_cls_delta_pp"]))
-        extra_tables[fam] = tb
+        extra_tables[grp] = tb
 
     summary = {
         "n_pofa_files": len(pofa_files),
         "n_supp_files": len(supp_files),
+        "safety_violation_rule": "d_src_pp < -1.5 or worst_cls_delta_pp < -1.5",
         "geometry_rows": geom_rows,
         "family_policy_summary": family_tables,
         "extra_baselines_summary": extra_tables,
@@ -306,24 +318,25 @@ def aggregate_summary(out_root: str) -> dict[str, Any]:
         json.dump(summary, f, indent=2)
 
     lines = ["# Cross-Family VISAGE Summary\n", "## 1. Fisher-Rao Geometry\n",
-             "| Family | Dataset | Run | cond(A5) | cond(A3) | theta_min(A5,B) | theta_min(A3,B) |",
-             "|---|---|---|---:|---:|---:|---:|"]
+             "| Family | Dataset | Res | Run | cond(A5) | cond(A3) | theta_min(A5,B) | theta_min(A3,B) |",
+             "|---|---|---:|---|---:|---:|---:|---:|"]
     for g in geom_rows:
-        lines.append(f"| {g['family']} | {g['dataset']} | {g['ckpt']} | {g['cond_A5']:.2f} | {g['cond_A3']:.2f} | {g['theta_min_5ax']}° | {g['theta_min_3ax']}° |")
+        lines.append(f"| {g['family']} | {g['dataset']} | {g['imgsz']} | {g['ckpt']} | {g['cond_A5']:.2f} | {g['cond_A3']:.2f} | {g['theta_min_5ax']}° | {g['theta_min_3ax']}° |")
 
     lines.append("\n## 2. Zero-Retuning Policy & External TTA Comparison\n")
-    lines.append("| Family | Policy | N | d_tgt (pp) | d_src (pp) | wc (pp) | Neg | Viol |")
+    lines.append("> Safety violation (`Viol`): `d_src < -1.5 pp` or `wc < -1.5 pp`. Grouped strictly by `(family[+bright], dataset, resolution)`.\n")
+    lines.append("| Group (Family / Dataset / Res) | Policy | N | d_tgt (pp) | d_src (pp) | wc (pp) | Neg | Viol |")
     lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
-    all_fams = sorted(set(family_tables) | set(extra_tables))
-    for fam in all_fams:
-        if fam in family_tables:
-            tbl = family_tables[fam]
+    all_grps = sorted(set(family_tables) | set(extra_tables))
+    for grp in all_grps:
+        if grp in family_tables:
+            tbl = family_tables[grp]
             for pol in ("pofa_v1", "phys_gate_025", "phys_gate_050", "out_only", "n64_a025", "n64_std_bn", "dua_n64", "safe_oracle"):
                 m = tbl[pol]
-                lines.append(f"| {fam} | {pol} | {m['n']} | {m['d_tgt']:+.3f} | {m['d_src']:+.3f} | {m['wc']:+.3f} | {m['neg']}/{m['n']} | {m['viol']} |")
-        if fam in extra_tables:
-            for pol, m in extra_tables[fam].items():
-                lines.append(f"| {fam} | {pol} | {m['n']} | {m['d_tgt']:+.3f} | {m['d_src']:+.3f} | {m['wc']:+.3f} | {m['neg']}/{m['n']} | {m['viol']} |")
+                lines.append(f"| {grp} | {pol} | {m['n']} | {m['d_tgt']:+.3f} | {m['d_src']:+.3f} | {m['wc']:+.3f} | {m['neg']}/{m['n']} | {m['viol']} |")
+        if grp in extra_tables:
+            for pol, m in extra_tables[grp].items():
+                lines.append(f"| {grp} | {pol} | {m['n']} | {m['d_tgt']:+.3f} | {m['d_src']:+.3f} | {m['wc']:+.3f} | {m['neg']}/{m['n']} | {m['viol']} |")
 
     md_path = os.path.join(out_root, "cross_family_summary.md")
     with open(md_path, "w", encoding="utf-8") as f:

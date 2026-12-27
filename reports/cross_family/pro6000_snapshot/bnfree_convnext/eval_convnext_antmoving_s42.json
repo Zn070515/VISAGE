@@ -1,0 +1,172 @@
+{
+  "family": "fasterrcnn_convnext_t",
+  "dataset": "antmoving",
+  "ckpt_path": "runs/cross_family_pro6000/bnfree_convnext/convnext_antmoving_s42/best.pt",
+  "imgsz": 320,
+  "n_bn2d": 0,
+  "n_layernorm": 22,
+  "source": {
+    "AP50_95_macro": 63.1558,
+    "AP50_macro": 95.1981,
+    "per_class_ap50_95_pct": {
+      "baseball": 58.2413,
+      "bear_brown": 69.6628,
+      "bear_white": 66.8708,
+      "sandbag_blue": 63.7075,
+      "sandbag_red": 57.2966
+    },
+    "per_class_ap50_pct": {
+      "baseball": 98.4988,
+      "bear_brown": 98.6249,
+      "bear_white": 96.569,
+      "sandbag_blue": 95.5,
+      "sandbag_red": 86.7976
+    },
+    "AP50_95_sup": 63.1558,
+    "primary_ap": 63.1558
+  },
+  "source_raw_probe": {
+    "n_gt": 1728,
+    "raw_cov_pct": 99.19,
+    "score_med": 0.997,
+    "joint_cov_pct": 95.83,
+    "per_class": {
+      "baseball": {
+        "n_gt": 420,
+        "raw_cov_pct": 99.76,
+        "score_med": 0.9957,
+        "joint_cov_pct": 99.76
+      },
+      "bear_brown": {
+        "n_gt": 284,
+        "raw_cov_pct": 99.3,
+        "score_med": 0.9983,
+        "joint_cov_pct": 99.3
+      },
+      "bear_white": {
+        "n_gt": 190,
+        "raw_cov_pct": 98.95,
+        "score_med": 0.997,
+        "joint_cov_pct": 97.89
+      },
+      "sandbag_blue": {
+        "n_gt": 289,
+        "raw_cov_pct": 99.31,
+        "score_med": 0.9958,
+        "joint_cov_pct": 97.23
+      },
+      "sandbag_red": {
+        "n_gt": 545,
+        "raw_cov_pct": 98.72,
+        "score_med": 0.9972,
+        "joint_cov_pct": 89.54
+      }
+    }
+  },
+  "source_tp_fp": {
+    "total_gt": 1728,
+    "conf_0.05": {
+      "tp": 1693,
+      "fp": 8437,
+      "fn": 35,
+      "n_dt": 10130,
+      "precision_pct": 16.71,
+      "recall_pct": 97.97,
+      "f1_pct": 28.55
+    },
+    "conf_0.25": {
+      "tp": 1656,
+      "fp": 2791,
+      "fn": 72,
+      "n_dt": 4447,
+      "precision_pct": 37.24,
+      "recall_pct": 95.83,
+      "f1_pct": 53.64
+    }
+  },
+  "targets": {
+    "venue_exploratory": {
+      "target": {
+        "AP50_95_macro": 70.1176,
+        "AP50_macro": 98.3276,
+        "per_class_ap50_95_pct": {
+          "baseball": 70.5024,
+          "bear_brown": 74.449,
+          "bear_white": 66.1024,
+          "sandbag_blue": 64.1989,
+          "sandbag_red": 75.3353
+        },
+        "per_class_ap50_pct": {
+          "baseball": 99.1199,
+          "bear_brown": 99.733,
+          "bear_white": 95.4382,
+          "sandbag_blue": 98.2923,
+          "sandbag_red": 99.0545
+        },
+        "AP50_95_sup": 70.1176,
+        "primary_ap": 70.1176
+      },
+      "drop_vs_source_pp": 6.9618,
+      "raw_head_probe": {
+        "n_gt": 2452,
+        "raw_cov_pct": 99.96,
+        "score_med": 0.9962,
+        "joint_cov_pct": 99.31,
+        "per_class": {
+          "baseball": {
+            "n_gt": 426,
+            "raw_cov_pct": 100.0,
+            "score_med": 0.998,
+            "joint_cov_pct": 99.77
+          },
+          "bear_brown": {
+            "n_gt": 411,
+            "raw_cov_pct": 100.0,
+            "score_med": 0.9954,
+            "joint_cov_pct": 100.0
+          },
+          "bear_white": {
+            "n_gt": 425,
+            "raw_cov_pct": 100.0,
+            "score_med": 0.9818,
+            "joint_cov_pct": 98.59
+          },
+          "sandbag_blue": {
+            "n_gt": 605,
+            "raw_cov_pct": 99.83,
+            "score_med": 0.9924,
+            "joint_cov_pct": 98.68
+          },
+          "sandbag_red": {
+            "n_gt": 585,
+            "raw_cov_pct": 100.0,
+            "score_med": 0.9985,
+            "joint_cov_pct": 99.66
+          }
+        }
+      },
+      "tp_fp_decomposition": {
+        "total_gt": 2452,
+        "conf_0.05": {
+          "tp": 2448,
+          "fp": 5410,
+          "fn": 4,
+          "n_dt": 7858,
+          "precision_pct": 31.15,
+          "recall_pct": 99.84,
+          "f1_pct": 47.49
+        },
+        "conf_0.25": {
+          "tp": 2435,
+          "fp": 1500,
+          "fn": 17,
+          "n_dt": 3935,
+          "precision_pct": 61.88,
+          "recall_pct": 99.31,
+          "f1_pct": 76.25
+        }
+      }
+    }
+  },
+  "elapsed_sec": 25.9
+}

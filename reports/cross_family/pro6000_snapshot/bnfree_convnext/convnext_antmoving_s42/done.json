@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "fasterrcnn_convnext_t",
+  "dataset": "antmoving",
+  "seed": 42,
+  "epochs": 10,
+  "best_ap": 62.2428978946474,
+  "best_epoch": 9,
+  "elapsed_min": 4.09
+}

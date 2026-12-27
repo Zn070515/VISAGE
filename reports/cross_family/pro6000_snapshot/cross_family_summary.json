@@ -1,6 +1,6 @@
 {
   "n_pofa_files": 8,
-  "n_supp_files": 6,
+  "n_supp_files": 9,
   "geometry_rows": [
     {
       "family": "fasterrcnn_r50_v2",
@@ -498,6 +498,156 @@
     }
   },
   "extra_baselines_summary": {
+    "fasterrcnn_r50_v2": {
+      "tent_n64": {
+        "n": 1,
+        "d_tgt": -0.046,
+        "d_src": -1.367,
+        "wc": -1.067,
+        "neg": 1,
+        "viol": 0
+      },
+      "sar_n64": {
+        "n": 1,
+        "d_tgt": 1.617,
+        "d_src": -1.457,
+        "wc": -2.531,
+        "neg": 0,
+        "viol": 1
+      },
+      "mixnorm_allbn_a025": {
+        "n": 1,
+        "d_tgt": 0.518,
+        "d_src": -2.794,
+        "wc": -1.36,
+        "neg": 0,
+        "viol": 1
+      },
+      "adabn_allbn_a100": {
+        "n": 1,
+        "d_tgt": -39.424,
+        "d_src": -62.654,
+        "wc": -55.162,
+        "neg": 1,
+        "viol": 1
+      },
+      "mid2_bn_a025": {
+        "n": 1,
+        "d_tgt": 0.011,
+        "d_src": -0.171,
+        "wc": -0.205,
+        "neg": 0,
+        "viol": 0
+      },
+      "late2_bn_a025": {
+        "n": 1,
+        "d_tgt": 0.101,
+        "d_src": 0.194,
+        "wc": -0.199,
+        "neg": 0,
+        "viol": 0
+      }
+    },
+    "fcos_r50": {
+      "tent_n64": {
+        "n": 1,
+        "d_tgt": 0.858,
+        "d_src": -1.605,
+        "wc": -4.023,
+        "neg": 0,
+        "viol": 1
+      },
+      "sar_n64": {
+        "n": 1,
+        "d_tgt": 0.291,
+        "d_src": -3.595,
+        "wc": -3.6,
+        "neg": 0,
+        "viol": 1
+      },
+      "mixnorm_allbn_a025": {
+        "n": 1,
+        "d_tgt": -0.48,
+        "d_src": -3.354,
+        "wc": -4.28,
+        "neg": 1,
+        "viol": 1
+      },
+      "adabn_allbn_a100": {
+        "n": 1,
+        "d_tgt": -63.266,
+        "d_src": -63.212,
+        "wc": -78.129,
+        "neg": 1,
+        "viol": 1
+      },
+      "mid2_bn_a025": {
+        "n": 1,
+        "d_tgt": 0.674,
+        "d_src": -0.086,
+        "wc": -0.28,
+        "neg": 0,
+        "viol": 0
+      },
+      "late2_bn_a025": {
+        "n": 1,
+        "d_tgt": 0.289,
+        "d_src": 0.036,
+        "wc": 0.011,
+        "neg": 0,
+        "viol": 0
+      }
+    },
+    "retinanet_r50_v2": {
+      "tent_n64": {
+        "n": 1,
+        "d_tgt": 0.837,
+        "d_src": -1.49,
+        "wc": -0.996,
+        "neg": 0,
+        "viol": 0
+      },
+      "sar_n64": {
+        "n": 1,
+        "d_tgt": 1.168,
+        "d_src": -2.937,
+        "wc": -2.275,
+        "neg": 0,
+        "viol": 1
+      },
+      "mixnorm_allbn_a025": {
+        "n": 1,
+        "d_tgt": -4.072,
+        "d_src": -2.983,
+        "wc": -7.672,
+        "neg": 1,
+        "viol": 1
+      },
+      "adabn_allbn_a100": {
+        "n": 1,
+        "d_tgt": -67.178,
+        "d_src": -59.066,
+        "wc": -76.138,
+        "neg": 1,
+        "viol": 1
+      },
+      "mid2_bn_a025": {
+        "n": 1,
+        "d_tgt": 0.094,
+        "d_src": -0.069,
+        "wc": -0.441,
+        "neg": 0,
+        "viol": 0
+      },
+      "late2_bn_a025": {
+        "n": 1,
+        "d_tgt": 0.002,
+        "d_src": 0.015,
+        "wc": -0.243,
+        "neg": 0,
+        "viol": 0
+      }
+    },
     "rtdetr_l": {
       "tent_n64": {
         "n": 1,

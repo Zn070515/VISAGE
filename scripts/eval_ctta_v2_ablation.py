@@ -778,7 +778,7 @@ def run_ctta_v2_ablation(
             d_ckpt = {ln: t_state[ln] - ckpt_bn[ln][2] for ln in obs_layers}
             d_jw = W_joint * P._stack_layers(d_pool, obs_layers)
             u3 = P._solve_inversion(A3_joint_w, QB_joint, d_jw, use_oblique=True, lam_rel=0.05)
-            inv_gains = IR._u3_to_inverse_rgb_gains(u3, max_gain=2.5, min_gain=0.5)
+            inv_gains = IR._u3_to_inv_rgb_gains(u3)
 
             lolo_vals = []
             for hold_ln in obs_layers:

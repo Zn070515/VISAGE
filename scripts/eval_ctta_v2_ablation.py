@@ -807,14 +807,11 @@ def run_ctta_v2_ablation(
             unc_boxes = pl_pack["uncertain"]
             pl_meta = pl_pack["meta"]
 
-            # P1-1 Automatic keep vs a025 warm-start rule (strictly unlabeled!)
+            # P1-1 Automatic keep vs a025 warm-start rule (strictly unlabeled output-consistency guard!)
             use_a025_auto = (
-                s1_pass
-                or (
-                    pl_meta["a025_ret_025"] >= 0.90
-                    and 0.85 <= pl_meta["a025_det_ratio_025"] <= 2.50
-                    and pl_meta["a025_mean_score_delta"] >= -0.01
-                )
+                pl_meta["a025_ret_025"] >= 0.88
+                and 0.90 <= pl_meta["a025_det_ratio_025"] <= 2.50
+                and pl_meta["a025_mean_score_delta"] >= -0.02
             )
             a025_delta = {m1: 0.25 * d_ckpt[m1], m2: 0.25 * d_ckpt[m2]}
 

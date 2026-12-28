@@ -447,6 +447,54 @@ def _detection_entropy_loss(
 
 
 @torch.no_grad()
+def adapt_bn_sequential_online(
+    model: nn.Module,
+    full_bn_snap: dict[str, dict[str, Any]],
+    x_tcal_64: torch.Tensor,
+    alpha: float,
+    device: torch.device,
+    batch_size: int = 16,
+) -> None:
+    """True sequential/online All-BN recalibration (upstream BN updates propagate to downstream layers).
+
+    Unlike simultaneous frozen-snapshot replacement (`adapt_bn_subset_alpha`), this runs forward passes
+    with all BatchNorm2d layers in `train()` mode and `momentum=None` (exact cumulative moving average)
+    so downstream BN layers observe the post-adaptation activation distribution of upstream layers.
+    For `alpha < 1.0` (sequential MixNorm), geometrically interpolates each layer's sequential target
+    statistics with its frozen source checkpoint statistics in log-variance space.
+    """
+    _restore_bn_full(model, full_bn_snap)
+    bns = [(n, m) for n, m in model.named_modules() if isinstance(m, nn.BatchNorm2d)]
+    if not bns:
+        return
+    model.eval()
+    for _, m in bns:
+        m.train()
+        m.reset_running_stats()
+        m.momentum = None  # exact cumulative average across mini-batches
+    try:
+        for s in range(0, x_tcal_64.shape[0], batch_size):
+            xb = x_tcal_64[s:s + batch_size].to(device, non_blocking=True)
+            _ = model(xb)
+    finally:
+        model.eval()
+        for n, m in bns:
+            m.momentum = full_bn_snap[n]["mom"]
+
+    if alpha < 1.0:
+        a = float(alpha)
+        for n, m in bns:
+            src_rm = full_bn_snap[n]["rm"].to(m.running_mean.device, dtype=torch.float64)
+            src_rv = full_bn_snap[n]["rv"].to(m.running_var.device, dtype=torch.float64).clamp(min=1e-6)
+            tgt_rm = m.running_mean.detach().to(torch.float64)
+            tgt_rv = m.running_var.detach().to(torch.float64).clamp(min=1e-6)
+            new_rm = (1.0 - a) * src_rm + a * tgt_rm
+            new_lv = (1.0 - a) * torch.log(src_rv) + a * torch.log(tgt_rv)
+            m.running_mean.data.copy_(new_rm.to(m.running_mean.dtype))
+            m.running_var.data.copy_(torch.exp(new_lv.clamp(-20.0, 20.0)).to(m.running_var.dtype))
+
+
+@torch.no_grad()
 def adapt_bn_subset_alpha(
     model: nn.Module,
     layer_names: list[str],
@@ -816,7 +864,7 @@ def run_supplements_for_ckpt(
             all_bn_stats_64 = exact_stats_multi_layer_single_pass(
                 model, x_tcal_64, device, all_bn_names, batch_size=min(batch_size, 32)
             ) if all_bn_names else {}
-            depth_futs: dict[str, tuple[list[str], float, Any, Any]] = {}
+            depth_futs: dict[str, tuple[list[str], float, str, Any, Any]] = {}
             for dname, lnames, alpha_val in depth_specs:
                 if not lnames:
                     continue
@@ -831,8 +879,24 @@ def run_supplements_for_ckpt(
                 depth_futs[dname] = (
                     lnames,
                     alpha_val,
+                    "simultaneous_frozen_snapshot",
                     coco_pool.submit(P._eval_compact_worker, (f"{tname}_{dname}_t", vkey, dt_t)),
                     coco_pool.submit(P._eval_compact_worker, (f"{tname}_{dname}_s", "src", dt_s)),
+                )
+            # Fair sequential/online All-BN comparators (upstream updates propagate to downstream layers)
+            for sname, alpha_val in (("seq_mixnorm_allbn_a025", 0.25), ("seq_adabn_allbn_a100", 1.00)):
+                if not all_bn_names:
+                    continue
+                adapt_bn_sequential_online(model, full_bn_snap, x_tcal_64, alpha=alpha_val, device=device, batch_size=min(batch_size, 16))
+                dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
+                dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
+                _restore_bn_full(model, full_bn_snap)
+                depth_futs[sname] = (
+                    all_bn_names,
+                    alpha_val,
+                    "sequential_online_propagation",
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{sname}_t", vkey, dt_t)),
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{sname}_s", "src", dt_s)),
                 )
 
             grad_tta = {}
@@ -848,12 +912,13 @@ def run_supplements_for_ckpt(
                 }
 
             depth_ablation = {}
-            for dname, (lnames, alpha_val, ft, fs) in depth_futs.items():
+            for dname, (lnames, alpha_val, proto_tag, ft, fs) in depth_futs.items():
                 _, mt = ft.result()
                 _, ms = fs.result()
                 depth_ablation[dname] = {
                     "layers": lnames if len(lnames) <= 4 else f"all_{len(lnames)}_bn",
                     "alpha": alpha_val,
+                    "protocol": proto_tag,
                     "d_tgt_pp": round(mt["primary_ap"] - tgt_base_ap["primary_ap"], 4),
                     "d_src_pp": round(ms["primary_ap"] - src_base_ap["primary_ap"], 4),
                     "worst_cls_delta_pp": E5._worst_cls_delta(base_pc, mt["per_class_ap50_95_pct"], dataset_name),

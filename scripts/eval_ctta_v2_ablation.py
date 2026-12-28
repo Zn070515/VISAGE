@@ -328,6 +328,7 @@ def _yolo_weighted_masked_loss(
     use_uncertain_mask: bool,
 ) -> torch.Tensor:
     """Exact v8DetectionLoss extended with per-box trajectory weights w_i & uncertain-region bg masking."""
+    import inspect
     from ultralytics.utils.tal import make_anchors
 
     if not use_traj_weights and not use_uncertain_mask:
@@ -355,14 +356,17 @@ def _yolo_weighted_masked_loss(
     max_n = gt_bboxes.shape[1]
 
     pred_bboxes = crit.bbox_decode(anchor_points, pred_distri)
-    _, target_bboxes, target_scores, fg_mask, target_gt_idx = crit.assigner(
+    assign_args = [
         pred_scores.detach().sigmoid(),
         (pred_bboxes.detach() * stride_tensor).type(gt_bboxes.dtype),
         anchor_points * stride_tensor,
         gt_labels,
         gt_bboxes,
         mask_gt,
-    )
+    ]
+    if "anc_strides" in inspect.signature(crit.assigner.forward).parameters:
+        assign_args.append(stride_tensor.view(-1))
+    _, target_bboxes, target_scores, fg_mask, target_gt_idx = crit.assigner(*assign_args)
 
     # Build per-anchor trajectory weights (B, A)
     w_anchor = torch.ones((B, pred_scores.shape[1]), device=xb.device, dtype=dtype)

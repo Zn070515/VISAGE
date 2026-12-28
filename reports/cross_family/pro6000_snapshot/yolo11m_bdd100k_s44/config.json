@@ -1,0 +1,64 @@
+{
+  "family": "yolo11m",
+  "dataset": "bdd100k",
+  "condition": "rgb_full",
+  "seed": 44,
+  "epochs": 15,
+  "imgsz": 640,
+  "batch": 32,
+  "eval_batch": 64,
+  "workers": 8,
+  "device": "cuda:0",
+  "lr": 0.0005,
+  "backbone_lr_mult": 1.0,
+  "weight_decay": 0.0001,
+  "warmup_epochs": 1.0,
+  "grad_clip": 10.0,
+  "hflip": 0.5,
+  "photometric": "none",
+  "amp_mode": "bf16",
+  "eval_every": 5,
+  "init_weights": null,
+  "u8_cache_dir": "/root/autodl-tmp/cache_u8",
+  "out": "runs/cross_family_pro6000/yolo11m_bdd100k_s44",
+  "allow_overwrite": true,
+  "limit_train": 0,
+  "limit_val": 0,
+  "params": 20060718,
+  "classes": [
+    "pedestrian",
+    "rider",
+    "car",
+    "truck",
+    "bus",
+    "train",
+    "motorcycle",
+    "bicycle",
+    "traffic light",
+    "traffic sign"
+  ],
+  "init_info": {
+    "family": "yolo11m",
+    "pretrained": true,
+    "loaded_keys": 643,
+    "weights_path": "/root/autodl-tmp/VISAGE/work/pretrained/yolo11m.pt"
+  },
+  "family_spec": {
+    "paradigm": "1-stage anchor-free CNN (medium scale)",
+    "norm_type": "BatchNorm2d",
+    "postproc": "NMS",
+    "obs_layers": [
+      "model.0.bn",
+      "model.1.bn",
+      "model.2.cv1.bn"
+    ],
+    "act_layers": [
+      "model.1.bn",
+      "model.2.cv1.bn"
+    ],
+    "yaml": "yolo11m.yaml"
+  },
+  "train_n": 10003,
+  "val_n": 1507,
+  "started": "2026-12-28T00:44:44"
+}

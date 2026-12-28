@@ -1,0 +1,66 @@
+{
+  "family": "fasterrcnn_r50_v2",
+  "dataset": "tirod",
+  "condition": "rgb_full",
+  "seed": 42,
+  "epochs": 15,
+  "imgsz": 640,
+  "batch": 32,
+  "eval_batch": 64,
+  "workers": 8,
+  "device": "cuda:0",
+  "lr": 0.00015,
+  "backbone_lr_mult": 0.5,
+  "weight_decay": 0.0001,
+  "warmup_epochs": 1.0,
+  "grad_clip": 10.0,
+  "hflip": 0.5,
+  "photometric": "none",
+  "amp_mode": "bf16",
+  "eval_every": 5,
+  "init_weights": null,
+  "u8_cache_dir": "/root/autodl-tmp/cache_u8",
+  "out": "runs/cross_family_pro6000/fasterrcnn_tirod_s42",
+  "allow_overwrite": true,
+  "limit_train": 0,
+  "limit_val": 0,
+  "params": 43317653,
+  "classes": [
+    "bag",
+    "bottle",
+    "cardboard box",
+    "chair",
+    "potted plant",
+    "traffic cone",
+    "trashcan",
+    "ball",
+    "broom",
+    "garden hose",
+    "bucket",
+    "bycicle",
+    "gardening tool"
+  ],
+  "init_info": {
+    "family": "fasterrcnn_r50_v2",
+    "pretrained": true,
+    "n_bn2d": 65,
+    "n_frozen_bn": 0
+  },
+  "family_spec": {
+    "paradigm": "2-stage RPN+RoIAlign CNN",
+    "norm_type": "BatchNorm2d (trainable, 0 FrozenBN)",
+    "postproc": "NMS",
+    "obs_layers": [
+      "backbone.body.bn1",
+      "backbone.body.layer1.0.bn1",
+      "backbone.body.layer1.0.bn2"
+    ],
+    "act_layers": [
+      "backbone.body.layer1.0.bn1",
+      "backbone.body.layer1.0.bn2"
+    ]
+  },
+  "train_n": 2070,
+  "val_n": 360,
+  "started": "2026-12-27T19:02:12"
+}

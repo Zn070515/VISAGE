@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "fcos_r50",
+  "dataset": "bdd100k",
+  "seed": 42,
+  "epochs": 9,
+  "best_ap": 17.004042556456028,
+  "best_epoch": 5,
+  "elapsed_min": 39.72
+}

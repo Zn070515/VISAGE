@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "fasterrcnn_convnext_t",
+  "dataset": "tirod",
+  "seed": 42,
+  "epochs": 15,
+  "best_ap": 16.124371439450748,
+  "best_epoch": 14,
+  "elapsed_min": 23.03
+}

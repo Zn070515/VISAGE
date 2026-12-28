@@ -1,0 +1,62 @@
+{
+  "family": "rtdetr_l",
+  "dataset": "antmoving",
+  "condition": "rgb_full",
+  "seed": 44,
+  "epochs": 12,
+  "imgsz": 320,
+  "batch": 64,
+  "eval_batch": 128,
+  "workers": 8,
+  "device": "cuda:0",
+  "lr": 0.0002,
+  "backbone_lr_mult": 0.2,
+  "weight_decay": 0.0001,
+  "warmup_epochs": 1.0,
+  "grad_clip": 1.0,
+  "hflip": 0.5,
+  "photometric": "none",
+  "amp_mode": "bf16",
+  "eval_every": 4,
+  "init_weights": null,
+  "u8_cache_dir": "/root/autodl-tmp/cache_u8",
+  "out": "runs/cross_family_pro6000/rtdetr_antmoving_s44",
+  "allow_overwrite": true,
+  "limit_train": 0,
+  "limit_val": 0,
+  "params": 32816351,
+  "classes": [
+    "baseball",
+    "bear_brown",
+    "bear_white",
+    "sandbag_blue",
+    "sandbag_red"
+  ],
+  "init_info": {
+    "family": "rtdetr_l",
+    "pretrained": true,
+    "weights_path": "/root/autodl-tmp/VISAGE/work/pretrained/rtdetr-l.pt",
+    "loaded_keys": 926,
+    "total_keys": 941,
+    "skipped_keys": 15,
+    "cls_prior_bias": -4.5951
+  },
+  "family_spec": {
+    "paradigm": "Hybrid CNN-Transformer (DETR)",
+    "norm_type": "HGNetV2 BN stem + Transformer LN",
+    "postproc": "NMS-free (Hungarian)",
+    "obs_layers": [
+      "model.0.stem1.bn",
+      "model.0.stem3.bn",
+      "model.0.stem4.bn"
+    ],
+    "act_layers": [
+      "model.0.stem3.bn",
+      "model.0.stem4.bn"
+    ],
+    "yaml": "rtdetr-l.yaml"
+  },
+  "train_n": 4027,
+  "val_n": 849,
+  "started": "2026-12-27T23:42:49"
+}

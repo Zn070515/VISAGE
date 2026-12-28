@@ -1,0 +1,6248 @@
+{
+  "protocol_version": "cross_family_three_pillar_v2_opt",
+  "family": "rtdetr_l",
+  "family_spec": {
+    "paradigm": "Hybrid CNN-Transformer (DETR)",
+    "norm_type": "HGNetV2 BN stem + Transformer LN",
+    "postproc": "NMS-free (Hungarian)",
+    "obs_layers": [
+      "model.0.stem1.bn",
+      "model.0.stem3.bn",
+      "model.0.stem4.bn"
+    ],
+    "act_layers": [
+      "model.0.stem3.bn",
+      "model.0.stem4.bn"
+    ],
+    "yaml": "rtdetr-l.yaml"
+  },
+  "dataset": "bdd100k",
+  "ckpt_path": "runs/cross_family_pro6000/rtdetr_bdd100k_s44/best.pt",
+  "imgsz": 640,
+  "pofa_v1_cfg": {
+    "lolo_thr": 0.45,
+    "lvr_max": 0.1,
+    "u_exp_min": 0.05,
+    "tret_min": 0.8,
+    "sret_min": 0.92,
+    "det05_max": 1.35,
+    "score_key": "max_uncond_score"
+  },
+  "geometry": {
+    "obs_layers": [
+      "model.0.stem1.bn",
+      "model.0.stem3.bn",
+      "model.0.stem4.bn"
+    ],
+    "act_layers": [
+      "model.0.stem3.bn",
+      "model.0.stem4.bn"
+    ],
+    "obs_state_dim": 224,
+    "offline_basis_s": 60.11,
+    "cond_A5": 22.35,
+    "cond_A3": 3.05,
+    "eff_rank_A5": 2.73,
+    "eff_rank_A3": 2.2,
+    "rank_B": 3,
+    "n_B_contrasts": 10,
+    "max_luma_gap_B": 0.01017,
+    "theta_min_5ax_deg": 31.83,
+    "theta_all_5ax_deg": [
+      31.83,
+      36.9,
+      43.94
+    ],
+    "theta_min_3ax_deg": 35.86,
+    "theta_all_3ax_deg": [
+      35.86,
+      41.84,
+      80.45
+    ]
+  },
+  "source_raw_probe": {
+    "n_gt": 105388,
+    "raw_cov_pct": 85.66,
+    "score_med": 0.6742,
+    "joint_cov_pct": 74.77,
+    "per_class": {
+      "pedestrian": {
+        "n_gt": 9366,
+        "raw_cov_pct": 84.07,
+        "score_med": 0.5933,
+        "joint_cov_pct": 69.47
+      },
+      "rider": {
+        "n_gt": 478,
+        "raw_cov_pct": 84.73,
+        "score_med": 0.4805,
+        "joint_cov_pct": 53.35
+      },
+      "car": {
+        "n_gt": 57833,
+        "raw_cov_pct": 88.58,
+        "score_med": 0.757,
+        "joint_cov_pct": 81.01
+      },
+      "truck": {
+        "n_gt": 3125,
+        "raw_cov_pct": 92.45,
+        "score_med": 0.5423,
+        "joint_cov_pct": 70.11
+      },
+      "bus": {
+        "n_gt": 1156,
+        "raw_cov_pct": 92.73,
+        "score_med": 0.5246,
+        "joint_cov_pct": 67.65
+      },
+      "train": {
+        "n_gt": 8,
+        "raw_cov_pct": 75.0,
+        "score_med": 0.0453,
+        "joint_cov_pct": 0.0
+      },
+      "motorcycle": {
+        "n_gt": 329,
+        "raw_cov_pct": 86.02,
+        "score_med": 0.4389,
+        "joint_cov_pct": 55.93
+      },
+      "bicycle": {
+        "n_gt": 751,
+        "raw_cov_pct": 82.96,
+        "score_med": 0.4559,
+        "joint_cov_pct": 57.39
+      },
+      "traffic light": {
+        "n_gt": 12867,
+        "raw_cov_pct": 78.67,
+        "score_med": 0.5821,
+        "joint_cov_pct": 68.22
+      },
+      "traffic sign": {
+        "n_gt": 19475,
+        "raw_cov_pct": 81.01,
+        "score_med": 0.5796,
+        "joint_cov_pct": 65.82
+      }
+    }
+  },
+  "source_tp_fp": {
+    "total_gt": 105388,
+    "conf_0.05": {
+      "tp": 88657,
+      "fp": 1034020,
+      "fn": 16731,
+      "n_dt": 1122677,
+      "precision_pct": 7.9,
+      "recall_pct": 84.12,
+      "f1_pct": 14.44
+    },
+    "conf_0.25": {
+      "tp": 78332,
+      "fp": 105244,
+      "fn": 27056,
+      "n_dt": 183576,
+      "precision_pct": 42.67,
+      "recall_pct": 74.33,
+      "f1_pct": 54.22
+    }
+  },
+  "elapsed_sec": 6006.3,
+  "targets": {
+    "id_test_synth_dark_055": {
+      "n_pool": 128,
+      "n_calib": 32,
+      "n_fb": 32,
+      "n_eval": 5258,
+      "target_base": {
+        "AP50_95_macro": 27.2857,
+        "AP50_macro": 48.685,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.1817,
+          "rider": 23.6169,
+          "car": 46.37,
+          "truck": 39.8117,
+          "bus": 41.6285,
+          "train": 0.0384,
+          "motorcycle": 21.5126,
+          "bicycle": 19.9139,
+          "traffic light": 21.8704,
+          "traffic sign": 27.9132
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.5132,
+          "rider": 46.1842,
+          "car": 75.7401,
+          "truck": 56.1317,
+          "bus": 54.1908,
+          "train": 0.0532,
+          "motorcycle": 42.8273,
+          "bicycle": 41.5779,
+          "traffic light": 55.5025,
+          "traffic sign": 54.1295
+        },
+        "AP50_95_sup9": 30.3132,
+        "primary_ap": 30.3132
+      },
+      "source_base": {
+        "AP50_95_macro": 27.6528,
+        "AP50_macro": 49.5624,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.5804,
+          "rider": 24.0121,
+          "car": 46.5626,
+          "truck": 40.0052,
+          "bus": 41.7441,
+          "train": 0.0905,
+          "motorcycle": 21.6955,
+          "bicycle": 20.8308,
+          "traffic light": 22.5567,
+          "traffic sign": 28.4502
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.9684,
+          "rider": 47.4989,
+          "car": 75.9923,
+          "truck": 56.3437,
+          "bus": 54.6346,
+          "train": 0.125,
+          "motorcycle": 44.2148,
+          "bicycle": 43.1963,
+          "traffic light": 57.1733,
+          "traffic sign": 55.477
+        },
+        "AP50_95_sup9": 30.7153,
+        "primary_ap": 30.7153
+      },
+      "n32_physics": {
+        "min_lolo_cos": 0.9469,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.9577,
+          "model.0.stem3.bn": 0.969,
+          "model.0.stem4.bn": 0.9469
+        },
+        "lvr_m1_signed": -0.516,
+        "u_3ax_obl": [
+          -0.3192,
+          0.0225,
+          -0.0058
+        ],
+        "u_exp_abs": 0.3192,
+        "r2_A5": 0.9271,
+        "r2_A3": 0.9244,
+        "r2_B": 0.6406,
+        "r2_AB": 0.9539
+      },
+      "n32_feedback": {
+        "keep": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6623,
+          "n_base_025": 1036,
+          "n_act_005": 6623,
+          "n_act_025": 1036,
+          "low_support_025": false,
+          "tgt_ret_025": 1.0,
+          "tgt_ret_010": 1.0,
+          "tgt_ret_eff": 1.0,
+          "src_ret_025": 1.0,
+          "det_ratio_005": 1.0,
+          "det_ratio_025": 1.0,
+          "snr_exp_ratio": 1.0,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.7656,
+          "hflip_tp_count": 774,
+          "new_det_025_count": 0,
+          "new_det_hflip_verified": 0,
+          "new_det_hflip_prec": 0.0,
+          "micro_photo_f1": 0.9663,
+          "fisher_norm": 0.0
+        },
+        "m1_m2_interp_a025": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6623,
+          "n_base_025": 1036,
+          "n_act_005": 6875,
+          "n_act_025": 1066,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9662,
+          "tgt_ret_010": 0.9503,
+          "tgt_ret_eff": 0.9662,
+          "src_ret_025": 0.9712,
+          "det_ratio_005": 1.038,
+          "det_ratio_025": 1.0289,
+          "snr_exp_ratio": 0.9912,
+          "matched_score_delta": 0.0039,
+          "uncond_score_delta": 0.0029,
+          "hflip_f1": 0.7555,
+          "hflip_tp_count": 791,
+          "new_det_025_count": 65,
+          "new_det_hflip_verified": 16,
+          "new_det_hflip_prec": 0.2462,
+          "micro_photo_f1": 0.9703,
+          "fisher_norm": 0.9821
+        },
+        "m1_m2_interp_a050": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6623,
+          "n_base_025": 1036,
+          "n_act_005": 7106,
+          "n_act_025": 1108,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9508,
+          "tgt_ret_010": 0.9229,
+          "tgt_ret_eff": 0.9508,
+          "src_ret_025": 0.9506,
+          "det_ratio_005": 1.0729,
+          "det_ratio_025": 1.0694,
+          "snr_exp_ratio": 0.9968,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": 0.0049,
+          "hflip_f1": 0.742,
+          "hflip_tp_count": 808,
+          "new_det_025_count": 123,
+          "new_det_hflip_verified": 43,
+          "new_det_hflip_prec": 0.3496,
+          "micro_photo_f1": 0.9671,
+          "fisher_norm": 1.9642
+        },
+        "m1_m2_std_seq": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6623,
+          "n_base_025": 1036,
+          "n_act_005": 7181,
+          "n_act_025": 1136,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9392,
+          "tgt_ret_010": 0.9168,
+          "tgt_ret_eff": 0.9392,
+          "src_ret_025": 0.9283,
+          "det_ratio_005": 1.0842,
+          "det_ratio_025": 1.0964,
+          "snr_exp_ratio": 1.0112,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": 0.0054,
+          "hflip_f1": 0.7426,
+          "hflip_tp_count": 825,
+          "new_det_025_count": 163,
+          "new_det_hflip_verified": 68,
+          "new_det_hflip_prec": 0.4172,
+          "micro_photo_f1": 0.9746,
+          "fisher_norm": 2.9012
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6623,
+          "n_base_025": 1036,
+          "n_act_005": 7242,
+          "n_act_025": 1137,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9411,
+          "tgt_ret_010": 0.9252,
+          "tgt_ret_eff": 0.9411,
+          "src_ret_025": 0.9382,
+          "det_ratio_005": 1.0934,
+          "det_ratio_025": 1.0974,
+          "snr_exp_ratio": 1.0036,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": 0.0059,
+          "hflip_f1": 0.7364,
+          "hflip_tp_count": 820,
+          "new_det_025_count": 162,
+          "new_det_hflip_verified": 59,
+          "new_det_hflip_prec": 0.3642,
+          "micro_photo_f1": 0.9699,
+          "fisher_norm": 2.5796
+        }
+      },
+      "n32_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 27.2857,
+            "AP50_macro": 48.685,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1817,
+              "rider": 23.6169,
+              "car": 46.37,
+              "truck": 39.8117,
+              "bus": 41.6285,
+              "train": 0.0384,
+              "motorcycle": 21.5126,
+              "bicycle": 19.9139,
+              "traffic light": 21.8704,
+              "traffic sign": 27.9132
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5132,
+              "rider": 46.1842,
+              "car": 75.7401,
+              "truck": 56.1317,
+              "bus": 54.1908,
+              "train": 0.0532,
+              "motorcycle": 42.8273,
+              "bicycle": 41.5779,
+              "traffic light": 55.5025,
+              "traffic sign": 54.1295
+            },
+            "AP50_95_sup9": 30.3132,
+            "primary_ap": 30.3132
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.1058,
+          "d_src_pp": -0.0574,
+          "worst_cls_delta_pp": -0.1291,
+          "target": {
+            "AP50_95_macro": 27.3862,
+            "AP50_macro": 48.8363,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3582,
+              "rider": 23.4878,
+              "car": 46.4634,
+              "truck": 39.9448,
+              "bus": 41.7737,
+              "train": 0.0911,
+              "motorcycle": 21.5352,
+              "bicycle": 20.0195,
+              "traffic light": 22.0194,
+              "traffic sign": 28.1692
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5743,
+              "rider": 46.0651,
+              "car": 75.8259,
+              "truck": 56.2471,
+              "bus": 54.3341,
+              "train": 0.1198,
+              "motorcycle": 42.8539,
+              "bicycle": 41.6713,
+              "traffic light": 56.0479,
+              "traffic sign": 54.6238
+            },
+            "AP50_95_sup9": 30.419,
+            "primary_ap": 30.419
+          },
+          "source": {
+            "AP50_95_macro": 27.602,
+            "AP50_macro": 49.5372,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5246,
+              "rider": 24.0494,
+              "car": 46.5184,
+              "truck": 39.779,
+              "bus": 41.4579,
+              "train": 0.0989,
+              "motorcycle": 21.8609,
+              "bicycle": 20.7938,
+              "traffic light": 22.464,
+              "traffic sign": 28.4732
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.0152,
+              "rider": 47.2578,
+              "car": 75.9219,
+              "truck": 56.1955,
+              "bus": 54.5465,
+              "train": 0.132,
+              "motorcycle": 44.0071,
+              "bicycle": 43.4502,
+              "traffic light": 57.2945,
+              "traffic sign": 55.5513
+            },
+            "AP50_95_sup9": 30.6579,
+            "primary_ap": 30.6579
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": 0.1249,
+          "d_src_pp": -0.1932,
+          "worst_cls_delta_pp": -0.0878,
+          "target": {
+            "AP50_95_macro": 27.4053,
+            "AP50_macro": 49.0028,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3536,
+              "rider": 23.6085,
+              "car": 46.4946,
+              "truck": 39.9694,
+              "bus": 41.5407,
+              "train": 0.1102,
+              "motorcycle": 21.6187,
+              "bicycle": 19.9592,
+              "traffic light": 22.0911,
+              "traffic sign": 28.3075
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5221,
+              "rider": 46.1503,
+              "car": 75.8239,
+              "truck": 56.3492,
+              "bus": 54.3678,
+              "train": 0.1431,
+              "motorcycle": 43.8246,
+              "bicycle": 41.6824,
+              "traffic light": 56.2688,
+              "traffic sign": 54.8959
+            },
+            "AP50_95_sup9": 30.4381,
+            "primary_ap": 30.4381
+          },
+          "source": {
+            "AP50_95_macro": 27.482,
+            "AP50_macro": 49.2863,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4057,
+              "rider": 24.0158,
+              "car": 46.3906,
+              "truck": 39.6182,
+              "bus": 41.3069,
+              "train": 0.1207,
+              "motorcycle": 21.6648,
+              "bicycle": 20.6625,
+              "traffic light": 22.3037,
+              "traffic sign": 28.3312
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9186,
+              "rider": 46.4021,
+              "car": 75.7352,
+              "truck": 55.9397,
+              "bus": 54.4609,
+              "train": 0.1595,
+              "motorcycle": 42.9243,
+              "bicycle": 43.5455,
+              "traffic light": 57.3636,
+              "traffic sign": 55.4134
+            },
+            "AP50_95_sup9": 30.5221,
+            "primary_ap": 30.5221
+          }
+        },
+        "m1_m2_std_seq": {
+          "d_tgt_pp": 0.1351,
+          "d_src_pp": -0.2586,
+          "worst_cls_delta_pp": -0.1384,
+          "target": {
+            "AP50_95_macro": 27.4153,
+            "AP50_macro": 48.9103,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3553,
+              "rider": 23.6951,
+              "car": 46.4738,
+              "truck": 39.9322,
+              "bus": 41.4901,
+              "train": 0.1181,
+              "motorcycle": 21.6628,
+              "bicycle": 20.0095,
+              "traffic light": 22.1066,
+              "traffic sign": 28.3092
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5203,
+              "rider": 46.1473,
+              "car": 75.8204,
+              "truck": 56.2272,
+              "bus": 54.0409,
+              "train": 0.1548,
+              "motorcycle": 43.2058,
+              "bicycle": 41.8227,
+              "traffic light": 56.2913,
+              "traffic sign": 54.8721
+            },
+            "AP50_95_sup9": 30.4483,
+            "primary_ap": 30.4483
+          },
+          "source": {
+            "AP50_95_macro": 27.4202,
+            "AP50_macro": 49.2987,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.2854,
+              "rider": 23.9886,
+              "car": 46.3131,
+              "truck": 39.3861,
+              "bus": 41.2284,
+              "train": 0.0912,
+              "motorcycle": 21.7573,
+              "bicycle": 20.6789,
+              "traffic light": 22.2353,
+              "traffic sign": 28.2375
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.732,
+              "rider": 46.8573,
+              "car": 75.6365,
+              "truck": 55.6702,
+              "bus": 54.4731,
+              "train": 0.1337,
+              "motorcycle": 43.7129,
+              "bicycle": 43.3566,
+              "traffic light": 57.2288,
+              "traffic sign": 55.1862
+            },
+            "AP50_95_sup9": 30.4567,
+            "primary_ap": 30.4567
+          }
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "d_tgt_pp": 0.1832,
+          "d_src_pp": -0.3415,
+          "worst_cls_delta_pp": -0.0965,
+          "target": {
+            "AP50_95_macro": 27.4616,
+            "AP50_macro": 48.9932,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5162,
+              "rider": 23.7711,
+              "car": 46.5151,
+              "truck": 39.9168,
+              "bus": 41.532,
+              "train": 0.1478,
+              "motorcycle": 21.8304,
+              "bicycle": 20.1419,
+              "traffic light": 22.0831,
+              "traffic sign": 28.1612
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.8978,
+              "rider": 46.3417,
+              "car": 75.8811,
+              "truck": 56.1435,
+              "bus": 54.1036,
+              "train": 0.1706,
+              "motorcycle": 43.0939,
+              "bicycle": 42.1918,
+              "traffic light": 56.284,
+              "traffic sign": 54.824
+            },
+            "AP50_95_sup9": 30.4964,
+            "primary_ap": 30.4964
+          },
+          "source": {
+            "AP50_95_macro": 27.3472,
+            "AP50_macro": 49.229,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4706,
+              "rider": 23.4492,
+              "car": 46.3775,
+              "truck": 39.464,
+              "bus": 41.1098,
+              "train": 0.1077,
+              "motorcycle": 21.4368,
+              "bicycle": 20.6904,
+              "traffic light": 22.2144,
+              "traffic sign": 28.1514
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1646,
+              "rider": 46.2575,
+              "car": 75.7954,
+              "truck": 55.8265,
+              "bus": 54.4082,
+              "train": 0.1479,
+              "motorcycle": 42.9742,
+              "bicycle": 43.2061,
+              "traffic light": 57.2406,
+              "traffic sign": 55.2688
+            },
+            "AP50_95_sup9": 30.3738,
+            "primary_ap": 30.3738
+          }
+        }
+      },
+      "n64_physics": {
+        "min_lolo_cos": 0.9527,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.9623,
+          "model.0.stem3.bn": 0.9715,
+          "model.0.stem4.bn": 0.9527
+        },
+        "lvr_m1_signed": -0.5207,
+        "u_3ax_obl": [
+          -0.3171,
+          0.0189,
+          -0.007
+        ],
+        "u_exp_abs": 0.3171,
+        "r2_A5": 0.9337,
+        "r2_A3": 0.9319,
+        "r2_B": 0.6438,
+        "r2_AB": 0.9574
+      },
+      "n64_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 27.2857,
+            "AP50_macro": 48.685,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1817,
+              "rider": 23.6169,
+              "car": 46.37,
+              "truck": 39.8117,
+              "bus": 41.6285,
+              "train": 0.0384,
+              "motorcycle": 21.5126,
+              "bicycle": 19.9139,
+              "traffic light": 21.8704,
+              "traffic sign": 27.9132
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5132,
+              "rider": 46.1842,
+              "car": 75.7401,
+              "truck": 56.1317,
+              "bus": 54.1908,
+              "train": 0.0532,
+              "motorcycle": 42.8273,
+              "bicycle": 41.5779,
+              "traffic light": 55.5025,
+              "traffic sign": 54.1295
+            },
+            "AP50_95_sup9": 30.3132,
+            "primary_ap": 30.3132
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.0723,
+          "d_src_pp": -0.0587,
+          "worst_cls_delta_pp": -0.147,
+          "target": {
+            "AP50_95_macro": 27.3561,
+            "AP50_macro": 48.8235,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3399,
+              "rider": 23.4777,
+              "car": 46.4566,
+              "truck": 39.9445,
+              "bus": 41.751,
+              "train": 0.0916,
+              "motorcycle": 21.3656,
+              "bicycle": 19.9921,
+              "traffic light": 21.9909,
+              "traffic sign": 28.1515
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.6709,
+              "rider": 46.1533,
+              "car": 75.7897,
+              "truck": 56.3061,
+              "bus": 54.3162,
+              "train": 0.1207,
+              "motorcycle": 42.6696,
+              "bicycle": 41.8083,
+              "traffic light": 55.8283,
+              "traffic sign": 54.572
+            },
+            "AP50_95_sup9": 30.3855,
+            "primary_ap": 30.3855
+          },
+          "source": {
+            "AP50_95_macro": 27.6008,
+            "AP50_macro": 49.4871,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5162,
+              "rider": 24.09,
+              "car": 46.5301,
+              "truck": 39.821,
+              "bus": 41.4395,
+              "train": 0.0988,
+              "motorcycle": 21.8385,
+              "bicycle": 20.744,
+              "traffic light": 22.4593,
+              "traffic sign": 28.471
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.0591,
+              "rider": 47.102,
+              "car": 75.9151,
+              "truck": 56.2094,
+              "bus": 54.5721,
+              "train": 0.132,
+              "motorcycle": 43.6545,
+              "bicycle": 43.2646,
+              "traffic light": 57.3856,
+              "traffic sign": 55.5761
+            },
+            "AP50_95_sup9": 30.6566,
+            "primary_ap": 30.6566
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": 0.1207,
+          "d_src_pp": -0.1821,
+          "worst_cls_delta_pp": -0.0882,
+          "target": {
+            "AP50_95_macro": 27.4022,
+            "AP50_macro": 48.9664,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3719,
+              "rider": 23.6164,
+              "car": 46.4788,
+              "truck": 39.9929,
+              "bus": 41.5403,
+              "train": 0.1161,
+              "motorcycle": 21.4903,
+              "bicycle": 20.0023,
+              "traffic light": 22.1029,
+              "traffic sign": 28.3097
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5456,
+              "rider": 46.1084,
+              "car": 75.8262,
+              "truck": 56.3586,
+              "bus": 54.3094,
+              "train": 0.1517,
+              "motorcycle": 43.6186,
+              "bicycle": 41.6177,
+              "traffic light": 56.1893,
+              "traffic sign": 54.9382
+            },
+            "AP50_95_sup9": 30.4339,
+            "primary_ap": 30.4339
+          },
+          "source": {
+            "AP50_95_macro": 27.4895,
+            "AP50_macro": 49.4444,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3634,
+              "rider": 23.9346,
+              "car": 46.3896,
+              "truck": 39.634,
+              "bus": 41.3167,
+              "train": 0.0969,
+              "motorcycle": 21.8269,
+              "bicycle": 20.6627,
+              "traffic light": 22.3175,
+              "traffic sign": 28.3531
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.8343,
+              "rider": 47.0706,
+              "car": 75.7504,
+              "truck": 56.0106,
+              "bus": 54.4996,
+              "train": 0.1347,
+              "motorcycle": 44.0701,
+              "bicycle": 43.2573,
+              "traffic light": 57.3731,
+              "traffic sign": 55.4428
+            },
+            "AP50_95_sup9": 30.5332,
+            "primary_ap": 30.5332
+          }
+        },
+        "m1_m2_std_bn": {
+          "d_tgt_pp": -0.0848,
+          "d_src_pp": -0.7837,
+          "worst_cls_delta_pp": -0.4932,
+          "target": {
+            "AP50_95_macro": 27.2229,
+            "AP50_macro": 48.6317,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.204,
+              "rider": 24.0254,
+              "car": 46.3069,
+              "truck": 39.5153,
+              "bus": 41.161,
+              "train": 0.1737,
+              "motorcycle": 21.0194,
+              "bicycle": 19.5742,
+              "traffic light": 21.9945,
+              "traffic sign": 28.2547
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.2933,
+              "rider": 46.1917,
+              "car": 75.5855,
+              "truck": 55.8403,
+              "bus": 54.1586,
+              "train": 0.2129,
+              "motorcycle": 42.2114,
+              "bicycle": 40.9419,
+              "traffic light": 55.9834,
+              "traffic sign": 54.8979
+            },
+            "AP50_95_sup9": 30.2284,
+            "primary_ap": 30.2284
+          },
+          "source": {
+            "AP50_95_macro": 26.949,
+            "AP50_macro": 48.4856,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.8764,
+              "rider": 23.5819,
+              "car": 46.0035,
+              "truck": 38.6982,
+              "bus": 40.6918,
+              "train": 0.1057,
+              "motorcycle": 20.5365,
+              "bicycle": 20.3791,
+              "traffic light": 21.7643,
+              "traffic sign": 27.8531
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.0233,
+              "rider": 46.0161,
+              "car": 75.1838,
+              "truck": 54.9046,
+              "bus": 54.1129,
+              "train": 0.1427,
+              "motorcycle": 41.543,
+              "bicycle": 42.0888,
+              "traffic light": 56.2218,
+              "traffic sign": 54.6193
+            },
+            "AP50_95_sup9": 29.9316,
+            "primary_ap": 29.9316
+          }
+        }
+      },
+      "dua_n64": {
+        "n_images": 64,
+        "dua_batch_size": 4,
+        "n_steps": 16,
+        "final_momentum": 0.042157,
+        "adapt_wall_s": 0.5781,
+        "d_tgt_pp": 0.0752,
+        "d_src_pp": -0.387,
+        "worst_cls_delta_pp": -0.3697,
+        "target": {
+          "AP50_95_macro": 27.358,
+          "AP50_macro": 48.9132,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 30.347,
+            "rider": 23.2472,
+            "car": 46.4558,
+            "truck": 40.0066,
+            "bus": 41.5382,
+            "train": 0.0848,
+            "motorcycle": 21.2794,
+            "bicycle": 20.1645,
+            "traffic light": 22.2072,
+            "traffic sign": 28.2496
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 60.6168,
+            "rider": 45.4345,
+            "car": 75.8391,
+            "truck": 56.3823,
+            "bus": 54.2262,
+            "train": 0.112,
+            "motorcycle": 43.2762,
+            "bicycle": 41.7506,
+            "traffic light": 56.6352,
+            "traffic sign": 54.8588
+          },
+          "AP50_95_sup9": 30.3884,
+          "primary_ap": 30.3884
+        },
+        "source": {
+          "AP50_95_macro": 27.2999,
+          "AP50_macro": 49.0492,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 30.1892,
+            "rider": 23.7416,
+            "car": 46.2689,
+            "truck": 39.3622,
+            "bus": 41.0424,
+            "train": 0.0445,
+            "motorcycle": 21.076,
+            "bicycle": 20.8522,
+            "traffic light": 22.2874,
+            "traffic sign": 28.1345
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 60.4977,
+            "rider": 46.5967,
+            "car": 75.5883,
+            "truck": 55.5259,
+            "bus": 54.18,
+            "train": 0.0678,
+            "motorcycle": 42.2705,
+            "bicycle": 43.4194,
+            "traffic light": 57.2364,
+            "traffic sign": 55.1093
+          },
+          "AP50_95_sup9": 30.3283,
+          "primary_ap": 30.3283
+        }
+      },
+      "policies": {
+        "pofa_v1": {
+          "action": "m1_m2_prbn_3ax_obl",
+          "d_tgt_pp": 0.1832,
+          "d_src_pp": -0.3415,
+          "worst_cls_delta_pp": -0.0965
+        },
+        "phys_gate_025": {
+          "action": "m1_m2_interp_a025",
+          "d_tgt_pp": 0.1058,
+          "d_src_pp": -0.0574,
+          "worst_cls_delta_pp": -0.1291
+        },
+        "phys_gate_050": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": 0.1249,
+          "d_src_pp": -0.1932,
+          "worst_cls_delta_pp": -0.0878
+        },
+        "out_only_uncond": {
+          "action": "m1_m2_prbn_3ax_obl",
+          "d_tgt_pp": 0.1832,
+          "d_src_pp": -0.3415,
+          "worst_cls_delta_pp": -0.0965
+        }
+      },
+      "safe_oracle": {
+        "has_safe_positive": true,
+        "safe_candidates": [
+          "m1_m2_interp_a025",
+          "m1_m2_interp_a050",
+          "m1_m2_std_seq",
+          "m1_m2_prbn_3ax_obl"
+        ],
+        "oracle_action": "m1_m2_prbn_3ax_obl",
+        "oracle_d_tgt_pp": 0.1832,
+        "oracle_d_src_pp": -0.3415,
+        "pofa_outcome": "captured_safe",
+        "pofa_stage": "active",
+        "pofa_regret_pp": 0.0
+      },
+      "raw_head_probe": {
+        "base": {
+          "n_gt": 105388,
+          "raw_cov_pct": 85.18,
+          "score_med": 0.6675,
+          "joint_cov_pct": 73.02,
+          "per_class": {
+            "pedestrian": {
+              "n_gt": 9366,
+              "raw_cov_pct": 84.02,
+              "score_med": 0.5811,
+              "joint_cov_pct": 67.97
+            },
+            "rider": {
+              "n_gt": 478,
+              "raw_cov_pct": 86.4,
+              "score_med": 0.419,
+              "joint_cov_pct": 51.26
+            },
+            "car": {
+              "n_gt": 57833,
+              "raw_cov_pct": 88.43,
+              "score_med": 0.7504,
+              "joint_cov_pct": 79.88
+            },
+            "truck": {
+              "n_gt": 3125,
+              "raw_cov_pct": 92.16,
+              "score_med": 0.5404,
+              "joint_cov_pct": 68.48
+            },
+            "bus": {
+              "n_gt": 1156,
+              "raw_cov_pct": 91.87,
+              "score_med": 0.5097,
+              "joint_cov_pct": 66.26
+            },
+            "train": {
+              "n_gt": 8,
+              "raw_cov_pct": 75.0,
+              "score_med": 0.0365,
+              "joint_cov_pct": 0.0
+            },
+            "motorcycle": {
+              "n_gt": 329,
+              "raw_cov_pct": 86.02,
+              "score_med": 0.4393,
+              "joint_cov_pct": 55.62
+            },
+            "bicycle": {
+              "n_gt": 751,
+              "raw_cov_pct": 82.29,
+              "score_med": 0.4448,
+              "joint_cov_pct": 54.06
+            },
+            "traffic light": {
+              "n_gt": 12867,
+              "raw_cov_pct": 76.84,
+              "score_med": 0.5591,
+              "joint_cov_pct": 64.27
+            },
+            "traffic sign": {
+              "n_gt": 19475,
+              "raw_cov_pct": 80.13,
+              "score_med": 0.573,
+              "joint_cov_pct": 63.56
+            }
+          }
+        },
+        "m1_m2_std_bn": {
+          "n_gt": 105388,
+          "raw_cov_pct": 85.33,
+          "score_med": 0.6771,
+          "joint_cov_pct": 74.56,
+          "per_class": {
+            "pedestrian": {
+              "n_gt": 9366,
+              "raw_cov_pct": 83.61,
+              "score_med": 0.5984,
+              "joint_cov_pct": 69.45
+            },
+            "rider": {
+              "n_gt": 478,
+              "raw_cov_pct": 85.15,
+              "score_med": 0.4628,
+              "joint_cov_pct": 54.18
+            },
+            "car": {
+              "n_gt": 57833,
+              "raw_cov_pct": 88.51,
+              "score_med": 0.7553,
+              "joint_cov_pct": 81.13
+            },
+            "truck": {
+              "n_gt": 3125,
+              "raw_cov_pct": 91.78,
+              "score_med": 0.5187,
+              "joint_cov_pct": 68.16
+            },
+            "bus": {
+              "n_gt": 1156,
+              "raw_cov_pct": 92.39,
+              "score_med": 0.5085,
+              "joint_cov_pct": 67.56
+            },
+            "train": {
+              "n_gt": 8,
+              "raw_cov_pct": 75.0,
+              "score_med": 0.0511,
+              "joint_cov_pct": 0.0
+            },
+            "motorcycle": {
+              "n_gt": 329,
+              "raw_cov_pct": 87.23,
+              "score_med": 0.4274,
+              "joint_cov_pct": 58.05
+            },
+            "bicycle": {
+              "n_gt": 751,
+              "raw_cov_pct": 82.42,
+              "score_med": 0.4691,
+              "joint_cov_pct": 56.99
+            },
+            "traffic light": {
+              "n_gt": 12867,
+              "raw_cov_pct": 77.42,
+              "score_med": 0.586,
+              "joint_cov_pct": 66.58
+            },
+            "traffic sign": {
+              "n_gt": 19475,
+              "raw_cov_pct": 80.57,
+              "score_med": 0.5897,
+              "joint_cov_pct": 65.72
+            }
+          }
+        },
+        "dua_n64": {
+          "n_gt": 105388,
+          "raw_cov_pct": 85.41,
+          "score_med": 0.6694,
+          "joint_cov_pct": 73.73,
+          "per_class": {
+            "pedestrian": {
+              "n_gt": 9366,
+              "raw_cov_pct": 83.74,
+              "score_med": 0.5754,
+              "joint_cov_pct": 67.52
+            },
+            "rider": {
+              "n_gt": 478,
+              "raw_cov_pct": 84.73,
+              "score_med": 0.4402,
+              "joint_cov_pct": 51.67
+            },
+            "car": {
+              "n_gt": 57833,
+              "raw_cov_pct": 88.48,
+              "score_med": 0.7544,
+              "joint_cov_pct": 80.34
+            },
+            "truck": {
+              "n_gt": 3125,
+              "raw_cov_pct": 92.13,
+              "score_med": 0.5433,
+              "joint_cov_pct": 69.57
+            },
+            "bus": {
+              "n_gt": 1156,
+              "raw_cov_pct": 92.13,
+              "score_med": 0.5192,
+              "joint_cov_pct": 67.47
+            },
+            "train": {
+              "n_gt": 8,
+              "raw_cov_pct": 75.0,
+              "score_med": 0.0414,
+              "joint_cov_pct": 0.0
+            },
+            "motorcycle": {
+              "n_gt": 329,
+              "raw_cov_pct": 85.71,
+              "score_med": 0.4261,
+              "joint_cov_pct": 55.93
+            },
+            "bicycle": {
+              "n_gt": 751,
+              "raw_cov_pct": 82.29,
+              "score_med": 0.4473,
+              "joint_cov_pct": 54.99
+            },
+            "traffic light": {
+              "n_gt": 12867,
+              "raw_cov_pct": 77.96,
+              "score_med": 0.567,
+              "joint_cov_pct": 66.08
+            },
+            "traffic sign": {
+              "n_gt": 19475,
+              "raw_cov_pct": 80.65,
+              "score_med": 0.573,
+              "joint_cov_pct": 64.78
+            }
+          }
+        }
+      },
+      "tp_fp_decomposition": {
+        "keep": {
+          "total_gt": 105388,
+          "conf_0.05": {
+            "tp": 87944,
+            "fp": 947206,
+            "fn": 17444,
+            "n_dt": 1035150,
+            "precision_pct": 8.5,
+            "recall_pct": 83.45,
+            "f1_pct": 15.42
+          },
+          "conf_0.25": {
+            "tp": 76490,
+            "fp": 91955,
+            "fn": 28898,
+            "n_dt": 168445,
+            "precision_pct": 45.41,
+            "recall_pct": 72.58,
+            "f1_pct": 55.87
+          }
+        },
+        "m1_m2_std_bn_n64": {
+          "total_gt": 105388,
+          "conf_0.05": {
+            "tp": 88337,
+            "fp": 1055415,
+            "fn": 17051,
+            "n_dt": 1143752,
+            "precision_pct": 7.72,
+            "recall_pct": 83.82,
+            "f1_pct": 14.14
+          },
+          "conf_0.25": {
+            "tp": 78108,
+            "fp": 110590,
+            "fn": 27280,
+            "n_dt": 188698,
+            "precision_pct": 41.39,
+            "recall_pct": 74.11,
+            "f1_pct": 53.12
+          }
+        },
+        "dua_n64": {
+          "total_gt": 105388,
+          "conf_0.05": {
+            "tp": 88294,
+            "fp": 967375,
+            "fn": 17094,
+            "n_dt": 1055669,
+            "precision_pct": 8.36,
+            "recall_pct": 83.78,
+            "f1_pct": 15.21
+          },
+          "conf_0.25": {
+            "tp": 77218,
+            "fp": 95548,
+            "fn": 28170,
+            "n_dt": 172766,
+            "precision_pct": 44.7,
+            "recall_pct": 73.27,
+            "f1_pct": 55.52
+          }
+        }
+      }
+    },
+    "venue_night": {
+      "n_pool": 256,
+      "n_calib": 32,
+      "n_fb": 32,
+      "n_eval": 3929,
+      "target_base": {
+        "AP50_95_macro": 21.5581,
+        "AP50_macro": 40.2937,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 24.0991,
+          "rider": 16.6998,
+          "car": 34.0312,
+          "truck": 29.4468,
+          "bus": 31.9837,
+          "train": 0.0,
+          "motorcycle": 18.2035,
+          "bicycle": 21.5584,
+          "traffic light": 11.3725,
+          "traffic sign": 28.1861
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 50.0451,
+          "rider": 32.9084,
+          "car": 64.4658,
+          "truck": 41.5487,
+          "bus": 41.2736,
+          "train": 0.0,
+          "motorcycle": 37.1259,
+          "bicycle": 42.8379,
+          "traffic light": 38.3531,
+          "traffic sign": 54.3784
+        },
+        "AP50_95_sup9": 23.9534,
+        "primary_ap": 23.9534
+      },
+      "source_base": {
+        "AP50_95_macro": 27.6528,
+        "AP50_macro": 49.5624,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.5804,
+          "rider": 24.0121,
+          "car": 46.5626,
+          "truck": 40.0052,
+          "bus": 41.7441,
+          "train": 0.0905,
+          "motorcycle": 21.6955,
+          "bicycle": 20.8308,
+          "traffic light": 22.5567,
+          "traffic sign": 28.4502
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.9684,
+          "rider": 47.4989,
+          "car": 75.9923,
+          "truck": 56.3437,
+          "bus": 54.6346,
+          "train": 0.125,
+          "motorcycle": 44.2148,
+          "bicycle": 43.1963,
+          "traffic light": 57.1733,
+          "traffic sign": 55.477
+        },
+        "AP50_95_sup9": 30.7153,
+        "primary_ap": 30.7153
+      },
+      "n32_physics": {
+        "min_lolo_cos": 0.5995,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.6735,
+          "model.0.stem3.bn": 0.6131,
+          "model.0.stem4.bn": 0.5995
+        },
+        "lvr_m1_signed": -0.4714,
+        "u_3ax_obl": [
+          -0.2365,
+          0.1115,
+          -0.022
+        ],
+        "u_exp_abs": 0.2365,
+        "r2_A5": 0.736,
+        "r2_A3": 0.5647,
+        "r2_B": 0.4696,
+        "r2_AB": 0.8908
+      },
+      "n32_feedback": {
+        "keep": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6854,
+          "n_base_025": 1020,
+          "n_act_005": 6854,
+          "n_act_025": 1020,
+          "low_support_025": false,
+          "tgt_ret_025": 1.0,
+          "tgt_ret_010": 1.0,
+          "tgt_ret_eff": 1.0,
+          "src_ret_025": 1.0,
+          "det_ratio_005": 1.0,
+          "det_ratio_025": 1.0,
+          "snr_exp_ratio": 1.0,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.7635,
+          "hflip_tp_count": 783,
+          "new_det_025_count": 0,
+          "new_det_hflip_verified": 0,
+          "new_det_hflip_prec": 0.0,
+          "micro_photo_f1": 0.9458,
+          "fisher_norm": 0.0
+        },
+        "m1_m2_interp_a025": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6854,
+          "n_base_025": 1020,
+          "n_act_005": 7298,
+          "n_act_025": 1096,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9314,
+          "tgt_ret_010": 0.9199,
+          "tgt_ret_eff": 0.9314,
+          "src_ret_025": 0.9563,
+          "det_ratio_005": 1.0648,
+          "det_ratio_025": 1.0744,
+          "snr_exp_ratio": 1.0091,
+          "matched_score_delta": 0.0068,
+          "uncond_score_delta": 0.0039,
+          "hflip_f1": 0.7531,
+          "hflip_tp_count": 828,
+          "new_det_025_count": 146,
+          "new_det_hflip_verified": 57,
+          "new_det_hflip_prec": 0.3904,
+          "micro_photo_f1": 0.9408,
+          "fisher_norm": 1.3588
+        },
+        "m1_m2_interp_a050": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6854,
+          "n_base_025": 1020,
+          "n_act_005": 7607,
+          "n_act_025": 1167,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8863,
+          "tgt_ret_010": 0.8671,
+          "tgt_ret_eff": 0.8863,
+          "src_ret_025": 0.9283,
+          "det_ratio_005": 1.1098,
+          "det_ratio_025": 1.144,
+          "snr_exp_ratio": 1.0308,
+          "matched_score_delta": 0.0112,
+          "uncond_score_delta": 0.0039,
+          "hflip_f1": 0.7485,
+          "hflip_tp_count": 875,
+          "new_det_025_count": 263,
+          "new_det_hflip_verified": 115,
+          "new_det_hflip_prec": 0.4373,
+          "micro_photo_f1": 0.9513,
+          "fisher_norm": 2.7176
+        },
+        "m1_m2_std_seq": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6854,
+          "n_base_025": 1020,
+          "n_act_005": 7770,
+          "n_act_025": 1201,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8804,
+          "tgt_ret_010": 0.8542,
+          "tgt_ret_eff": 0.8804,
+          "src_ret_025": 0.9143,
+          "det_ratio_005": 1.1336,
+          "det_ratio_025": 1.1773,
+          "snr_exp_ratio": 1.0385,
+          "matched_score_delta": 0.0122,
+          "uncond_score_delta": 0.0039,
+          "hflip_f1": 0.7568,
+          "hflip_tp_count": 904,
+          "new_det_025_count": 303,
+          "new_det_hflip_verified": 139,
+          "new_det_hflip_prec": 0.4587,
+          "micro_photo_f1": 0.9433,
+          "fisher_norm": 4.24
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6854,
+          "n_base_025": 1020,
+          "n_act_005": 7262,
+          "n_act_025": 1109,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9069,
+          "tgt_ret_010": 0.8923,
+          "tgt_ret_eff": 0.9069,
+          "src_ret_025": 0.9209,
+          "det_ratio_005": 1.0595,
+          "det_ratio_025": 1.0872,
+          "snr_exp_ratio": 1.0261,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": 0.0039,
+          "hflip_f1": 0.7508,
+          "hflip_tp_count": 827,
+          "new_det_025_count": 184,
+          "new_det_hflip_verified": 62,
+          "new_det_hflip_prec": 0.337,
+          "micro_photo_f1": 0.9504,
+          "fisher_norm": 2.5465
+        }
+      },
+      "n32_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 21.5581,
+            "AP50_macro": 40.2937,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 24.0991,
+              "rider": 16.6998,
+              "car": 34.0312,
+              "truck": 29.4468,
+              "bus": 31.9837,
+              "train": 0.0,
+              "motorcycle": 18.2035,
+              "bicycle": 21.5584,
+              "traffic light": 11.3725,
+              "traffic sign": 28.1861
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 50.0451,
+              "rider": 32.9084,
+              "car": 64.4658,
+              "truck": 41.5487,
+              "bus": 41.2736,
+              "train": 0.0,
+              "motorcycle": 37.1259,
+              "bicycle": 42.8379,
+              "traffic light": 38.3531,
+              "traffic sign": 54.3784
+            },
+            "AP50_95_sup9": 23.9534,
+            "primary_ap": 23.9534
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": -0.1815,
+          "d_src_pp": -0.1129,
+          "worst_cls_delta_pp": -0.6738,
+          "target": {
+            "AP50_95_macro": 21.3947,
+            "AP50_macro": 39.875,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 24.0207,
+              "rider": 16.2358,
+              "car": 33.8963,
+              "truck": 28.773,
+              "bus": 32.2254,
+              "train": 0.0,
+              "motorcycle": 18.1093,
+              "bicycle": 21.6179,
+              "traffic light": 11.15,
+              "traffic sign": 27.9183
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 49.4239,
+              "rider": 32.4965,
+              "car": 64.1718,
+              "truck": 40.6502,
+              "bus": 42.0078,
+              "train": 0.0,
+              "motorcycle": 35.4452,
+              "bicycle": 42.7953,
+              "traffic light": 37.496,
+              "traffic sign": 54.2637
+            },
+            "AP50_95_sup9": 23.7719,
+            "primary_ap": 23.7719
+          },
+          "source": {
+            "AP50_95_macro": 27.5558,
+            "AP50_macro": 49.4335,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5031,
+              "rider": 23.9666,
+              "car": 46.5073,
+              "truck": 39.7186,
+              "bus": 41.3254,
+              "train": 0.1367,
+              "motorcycle": 21.6841,
+              "bicycle": 20.8651,
+              "traffic light": 22.49,
+              "traffic sign": 28.361
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1105,
+              "rider": 46.9633,
+              "car": 75.8883,
+              "truck": 55.8428,
+              "bus": 54.3861,
+              "train": 0.1666,
+              "motorcycle": 43.6305,
+              "bicycle": 43.5362,
+              "traffic light": 57.3634,
+              "traffic sign": 55.4472
+            },
+            "AP50_95_sup9": 30.6024,
+            "primary_ap": 30.6024
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": -0.9383,
+          "d_src_pp": -0.5365,
+          "worst_cls_delta_pp": -1.7405,
+          "target": {
+            "AP50_95_macro": 20.7136,
+            "AP50_macro": 38.6118,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 23.4458,
+              "rider": 15.5457,
+              "car": 33.381,
+              "truck": 27.7063,
+              "bus": 31.2809,
+              "train": 0.0,
+              "motorcycle": 16.8543,
+              "bicycle": 21.2704,
+              "traffic light": 10.7821,
+              "traffic sign": 26.8692
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 48.3636,
+              "rider": 31.6783,
+              "car": 63.4315,
+              "truck": 39.3981,
+              "bus": 40.9916,
+              "train": 0.0,
+              "motorcycle": 31.9531,
+              "bicycle": 40.8065,
+              "traffic light": 36.3803,
+              "traffic sign": 53.1151
+            },
+            "AP50_95_sup9": 23.0151,
+            "primary_ap": 23.0151
+          },
+          "source": {
+            "AP50_95_macro": 27.1905,
+            "AP50_macro": 48.8362,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1154,
+              "rider": 23.5379,
+              "car": 46.2268,
+              "truck": 39.0799,
+              "bus": 41.0558,
+              "train": 0.2954,
+              "motorcycle": 21.1099,
+              "bicycle": 20.3891,
+              "traffic light": 22.1321,
+              "traffic sign": 27.9623
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.3414,
+              "rider": 46.3627,
+              "car": 75.6165,
+              "truck": 55.0914,
+              "bus": 53.9678,
+              "train": 0.3218,
+              "motorcycle": 42.5353,
+              "bicycle": 42.466,
+              "traffic light": 56.848,
+              "traffic sign": 54.811
+            },
+            "AP50_95_sup9": 30.1788,
+            "primary_ap": 30.1788
+          }
+        },
+        "m1_m2_std_seq": {
+          "d_tgt_pp": -1.4349,
+          "d_src_pp": -0.8364,
+          "worst_cls_delta_pp": -2.5347,
+          "target": {
+            "AP50_95_macro": 20.2667,
+            "AP50_macro": 37.878,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 23.3267,
+              "rider": 15.24,
+              "car": 33.0415,
+              "truck": 27.0397,
+              "bus": 30.5433,
+              "train": 0.0,
+              "motorcycle": 15.6688,
+              "bicycle": 20.7428,
+              "traffic light": 10.4521,
+              "traffic sign": 26.6117
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 48.397,
+              "rider": 30.5513,
+              "car": 62.9601,
+              "truck": 38.5321,
+              "bus": 40.2549,
+              "train": 0.0,
+              "motorcycle": 30.2603,
+              "bicycle": 39.7694,
+              "traffic light": 35.5279,
+              "traffic sign": 52.5268
+            },
+            "AP50_95_sup9": 22.5185,
+            "primary_ap": 22.5185
+          },
+          "source": {
+            "AP50_95_macro": 26.9532,
+            "AP50_macro": 48.2608,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.7772,
+              "rider": 23.3915,
+              "car": 45.9893,
+              "truck": 38.8223,
+              "bus": 40.8267,
+              "train": 0.6223,
+              "motorcycle": 20.7548,
+              "bicycle": 19.8325,
+              "traffic light": 21.8747,
+              "traffic sign": 27.6411
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 59.6963,
+              "rider": 45.6657,
+              "car": 75.3624,
+              "truck": 54.5038,
+              "bus": 53.581,
+              "train": 0.6382,
+              "motorcycle": 41.3116,
+              "bicycle": 41.3354,
+              "traffic light": 56.3513,
+              "traffic sign": 54.1617
+            },
+            "AP50_95_sup9": 29.8789,
+            "primary_ap": 29.8789
+          }
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "d_tgt_pp": -0.3986,
+          "d_src_pp": -0.409,
+          "worst_cls_delta_pp": -0.8689,
+          "target": {
+            "AP50_95_macro": 21.1993,
+            "AP50_macro": 39.7297,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 24.1859,
+              "rider": 16.5993,
+              "car": 33.9334,
+              "truck": 28.9358,
+              "bus": 31.4601,
+              "train": 0.0,
+              "motorcycle": 17.5475,
+              "bicycle": 20.9074,
+              "traffic light": 10.5036,
+              "traffic sign": 27.9203
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 50.1283,
+              "rider": 32.8599,
+              "car": 64.4066,
+              "truck": 41.1289,
+              "bus": 41.3235,
+              "train": 0.0,
+              "motorcycle": 35.4518,
+              "bicycle": 41.8543,
+              "traffic light": 35.8948,
+              "traffic sign": 54.2484
+            },
+            "AP50_95_sup9": 23.5548,
+            "primary_ap": 23.5548
+          },
+          "source": {
+            "AP50_95_macro": 27.2893,
+            "AP50_macro": 48.9718,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3885,
+              "rider": 23.8077,
+              "car": 46.3048,
+              "truck": 39.3953,
+              "bus": 40.955,
+              "train": 0.1366,
+              "motorcycle": 21.1089,
+              "bicycle": 20.7604,
+              "traffic light": 21.9936,
+              "traffic sign": 28.0427
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.8054,
+              "rider": 46.3214,
+              "car": 75.6817,
+              "truck": 55.2631,
+              "bus": 53.9662,
+              "train": 0.1763,
+              "motorcycle": 42.5553,
+              "bicycle": 43.4119,
+              "traffic light": 56.5973,
+              "traffic sign": 54.9393
+            },
+            "AP50_95_sup9": 30.3063,
+            "primary_ap": 30.3063
+          }
+        }
+      },
+      "n64_physics": {
+        "min_lolo_cos": 0.6171,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.6958,
+          "model.0.stem3.bn": 0.6342,
+          "model.0.stem4.bn": 0.6171
+        },
+        "lvr_m1_signed": -0.5305,
+        "u_3ax_obl": [
+          -0.2541,
+          0.1113,
+          -0.021
+        ],
+        "u_exp_abs": 0.2541,
+        "r2_A5": 0.7401,
+        "r2_A3": 0.6308,
+        "r2_B": 0.5115,
+        "r2_AB": 0.8938
+      },
+      "n64_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 21.5581,
+            "AP50_macro": 40.2937,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 24.0991,
+              "rider": 16.6998,
+              "car": 34.0312,
+              "truck": 29.4468,
+              "bus": 31.9837,
+              "train": 0.0,
+              "motorcycle": 18.2035,
+              "bicycle": 21.5584,
+              "traffic light": 11.3725,
+              "traffic sign": 28.1861
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 50.0451,
+              "rider": 32.9084,
+              "car": 64.4658,
+              "truck": 41.5487,
+              "bus": 41.2736,
+              "train": 0.0,
+              "motorcycle": 37.1259,
+              "bicycle": 42.8379,
+              "traffic light": 38.3531,
+              "traffic sign": 54.3784
+            },
+            "AP50_95_sup9": 23.9534,
+            "primary_ap": 23.9534
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": -0.2449,
+          "d_src_pp": -0.0987,
+          "worst_cls_delta_pp": -0.7215,
+          "target": {
+            "AP50_95_macro": 21.3377,
+            "AP50_macro": 39.6603,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 23.9997,
+              "rider": 16.1881,
+              "car": 33.9014,
+              "truck": 28.7253,
+              "bus": 32.1352,
+              "train": 0.0,
+              "motorcycle": 17.939,
+              "bicycle": 21.4804,
+              "traffic light": 11.0991,
+              "traffic sign": 27.9084
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 49.4183,
+              "rider": 32.6606,
+              "car": 64.1027,
+              "truck": 40.536,
+              "bus": 41.763,
+              "train": 0.0,
+              "motorcycle": 34.5066,
+              "bicycle": 42.0395,
+              "traffic light": 37.408,
+              "traffic sign": 54.1678
+            },
+            "AP50_95_sup9": 23.7085,
+            "primary_ap": 23.7085
+          },
+          "source": {
+            "AP50_95_macro": 27.5686,
+            "AP50_macro": 49.4317,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4738,
+              "rider": 24.1408,
+              "car": 46.4878,
+              "truck": 39.6702,
+              "bus": 41.2753,
+              "train": 0.1366,
+              "motorcycle": 21.7893,
+              "bicycle": 20.8912,
+              "traffic light": 22.4556,
+              "traffic sign": 28.3649
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.0178,
+              "rider": 46.9151,
+              "car": 75.88,
+              "truck": 55.7871,
+              "bus": 54.3302,
+              "train": 0.1664,
+              "motorcycle": 44.0286,
+              "bicycle": 43.2738,
+              "traffic light": 57.4008,
+              "traffic sign": 55.5169
+            },
+            "AP50_95_sup9": 30.6166,
+            "primary_ap": 30.6166
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": -1.045,
+          "d_src_pp": -0.6268,
+          "worst_cls_delta_pp": -1.9255,
+          "target": {
+            "AP50_95_macro": 20.6175,
+            "AP50_macro": 38.4711,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 23.4152,
+              "rider": 15.5195,
+              "car": 33.3218,
+              "truck": 27.5213,
+              "bus": 31.1144,
+              "train": 0.0,
+              "motorcycle": 16.7259,
+              "bicycle": 21.1901,
+              "traffic light": 10.6318,
+              "traffic sign": 26.7355
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 48.2506,
+              "rider": 31.9546,
+              "car": 63.3466,
+              "truck": 39.142,
+              "bus": 40.8529,
+              "train": 0.0,
+              "motorcycle": 31.6731,
+              "bicycle": 40.7031,
+              "traffic light": 35.9354,
+              "traffic sign": 52.8525
+            },
+            "AP50_95_sup9": 22.9084,
+            "primary_ap": 22.9084
+          },
+          "source": {
+            "AP50_95_macro": 27.0924,
+            "AP50_macro": 48.7717,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1153,
+              "rider": 23.5008,
+              "car": 46.1416,
+              "truck": 38.9368,
+              "bus": 40.9087,
+              "train": 0.1277,
+              "motorcycle": 20.8998,
+              "bicycle": 20.3038,
+              "traffic light": 22.0684,
+              "traffic sign": 27.9213
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.3325,
+              "rider": 46.4677,
+              "car": 75.5006,
+              "truck": 54.9838,
+              "bus": 54.0564,
+              "train": 0.1439,
+              "motorcycle": 42.4378,
+              "bicycle": 42.2144,
+              "traffic light": 56.7682,
+              "traffic sign": 54.8116
+            },
+            "AP50_95_sup9": 30.0885,
+            "primary_ap": 30.0885
+          }
+        },
+        "m1_m2_std_bn": {
+          "d_tgt_pp": -4.1094,
+          "d_src_pp": -2.5417,
+          "worst_cls_delta_pp": -6.4756,
+          "target": {
+            "AP50_95_macro": 17.8596,
+            "AP50_macro": 33.975,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 21.1961,
+              "rider": 12.3098,
+              "car": 31.0344,
+              "truck": 23.6293,
+              "bus": 28.0328,
+              "train": 0.0,
+              "motorcycle": 11.7279,
+              "bicycle": 17.9216,
+              "traffic light": 9.0472,
+              "traffic sign": 23.6966
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 43.6784,
+              "rider": 25.7639,
+              "car": 59.985,
+              "truck": 34.5254,
+              "bus": 37.2866,
+              "train": 0.0,
+              "motorcycle": 24.2917,
+              "bicycle": 34.0932,
+              "traffic light": 31.5831,
+              "traffic sign": 48.5428
+            },
+            "AP50_95_sup9": 19.844,
+            "primary_ap": 19.844
+          },
+          "source": {
+            "AP50_95_macro": 25.3637,
+            "AP50_macro": 45.8827,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 28.4046,
+              "rider": 21.7937,
+              "car": 44.7661,
+              "truck": 36.2362,
+              "bus": 38.9003,
+              "train": 0.075,
+              "motorcycle": 17.6824,
+              "bicycle": 18.7511,
+              "traffic light": 20.8502,
+              "traffic sign": 26.1774
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 57.5257,
+              "rider": 43.0447,
+              "car": 73.8552,
+              "truck": 51.5714,
+              "bus": 51.724,
+              "train": 0.0968,
+              "motorcycle": 35.4837,
+              "bicycle": 39.4239,
+              "traffic light": 54.1721,
+              "traffic sign": 51.9298
+            },
+            "AP50_95_sup9": 28.1736,
+            "primary_ap": 28.1736
+          }
+        }
+      },
+      "dua_n64": {
+        "n_images": 64,
+        "dua_batch_size": 4,
+        "n_steps": 16,
+        "final_momentum": 0.042157,
+        "adapt_wall_s": 0.6531,
+        "d_tgt_pp": -2.29,
+        "d_src_pp": -1.5498,
+        "worst_cls_delta_pp": -4.3137,
+        "target": {
+          "AP50_95_macro": 19.4971,
+          "AP50_macro": 36.519,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 21.7333,
+            "rider": 14.3864,
+            "car": 31.746,
+            "truck": 25.4614,
+            "bus": 31.1217,
+            "train": 0.0,
+            "motorcycle": 13.8898,
+            "bicycle": 19.9759,
+            "traffic light": 10.0145,
+            "traffic sign": 26.6416
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 45.0804,
+            "rider": 29.6695,
+            "car": 60.7636,
+            "truck": 37.1476,
+            "bus": 41.5757,
+            "train": 0.0,
+            "motorcycle": 25.4584,
+            "bicycle": 38.7615,
+            "traffic light": 34.2175,
+            "traffic sign": 52.5155
+          },
+          "AP50_95_sup9": 21.6634,
+          "primary_ap": 21.6634
+        },
+        "source": {
+          "AP50_95_macro": 26.253,
+          "AP50_macro": 47.6134,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 29.3395,
+            "rider": 22.4949,
+            "car": 45.7875,
+            "truck": 37.3117,
+            "bus": 39.7691,
+            "train": 0.0402,
+            "motorcycle": 19.1332,
+            "bicycle": 20.1134,
+            "traffic light": 21.4248,
+            "traffic sign": 27.1157
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 59.218,
+            "rider": 44.7879,
+            "car": 75.0751,
+            "truck": 53.3463,
+            "bus": 52.6829,
+            "train": 0.047,
+            "motorcycle": 40.1171,
+            "bicycle": 41.8259,
+            "traffic light": 55.4475,
+            "traffic sign": 53.5859
+          },
+          "AP50_95_sup9": 29.1655,
+          "primary_ap": 29.1655
+        }
+      },
+      "policies": {
+        "pofa_v1": {
+          "action": "m1_m2_interp_a025",
+          "d_tgt_pp": -0.1815,
+          "d_src_pp": -0.1129,
+          "worst_cls_delta_pp": -0.6738
+        },
+        "phys_gate_025": {
+          "action": "m1_m2_interp_a025",
+          "d_tgt_pp": -0.1815,
+          "d_src_pp": -0.1129,
+          "worst_cls_delta_pp": -0.6738
+        },
+        "phys_gate_050": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": -0.9383,
+          "d_src_pp": -0.5365,
+          "worst_cls_delta_pp": -1.7405
+        },
+        "out_only_uncond": {
+          "action": "m1_m2_interp_a025",
+          "d_tgt_pp": -0.1815,
+          "d_src_pp": -0.1129,
+          "worst_cls_delta_pp": -0.6738
+        }
+      },
+      "safe_oracle": {
+        "has_safe_positive": false,
+        "safe_candidates": [],
+        "oracle_action": "keep",
+        "oracle_d_tgt_pp": 0.0,
+        "oracle_d_src_pp": 0.0,
+        "pofa_outcome": "unproductive_active",
+        "pofa_stage": "active",
+        "pofa_regret_pp": 0.1815
+      },
+      "raw_head_probe": {
+        "base": {
+          "n_gt": 64951,
+          "raw_cov_pct": 82.15,
+          "score_med": 0.569,
+          "joint_cov_pct": 68.17,
+          "per_class": {
+            "pedestrian": {
+              "n_gt": 2843,
+              "raw_cov_pct": 80.51,
+              "score_med": 0.5112,
+              "joint_cov_pct": 61.55
+            },
+            "rider": {
+              "n_gt": 125,
+              "raw_cov_pct": 74.4,
+              "score_med": 0.291,
+              "joint_cov_pct": 40.0
+            },
+            "car": {
+              "n_gt": 35927,
+              "raw_cov_pct": 85.13,
+              "score_med": 0.636,
+              "joint_cov_pct": 73.56
+            },
+            "truck": {
+              "n_gt": 747,
+              "raw_cov_pct": 92.77,
+              "score_med": 0.3965,
+              "joint_cov_pct": 60.37
+            },
+            "bus": {
+              "n_gt": 302,
+              "raw_cov_pct": 89.07,
+              "score_med": 0.3731,
+              "joint_cov_pct": 54.64
+            },
+            "train": {
+              "n_gt": 6,
+              "raw_cov_pct": 16.67,
+              "score_med": 0.0205,
+              "joint_cov_pct": 0.0
+            },
+            "motorcycle": {
+              "n_gt": 96,
+              "raw_cov_pct": 87.5,
+              "score_med": 0.3705,
+              "joint_cov_pct": 52.08
+            },
+            "bicycle": {
+              "n_gt": 191,
+              "raw_cov_pct": 87.96,
+              "score_med": 0.381,
+              "joint_cov_pct": 58.64
+            },
+            "traffic light": {
+              "n_gt": 11873,
+              "raw_cov_pct": 70.71,
+              "score_med": 0.4813,
+              "joint_cov_pct": 57.21
+            },
+            "traffic sign": {
+              "n_gt": 12841,
+              "raw_cov_pct": 83.97,
+              "score_med": 0.5429,
+              "joint_cov_pct": 66.02
+            }
+          }
+        },
+        "m1_m2_std_bn": {
+          "n_gt": 64951,
+          "raw_cov_pct": 80.0,
+          "score_med": 0.5679,
+          "joint_cov_pct": 66.16,
+          "per_class": {
+            "pedestrian": {
+              "n_gt": 2843,
+              "raw_cov_pct": 79.21,
+              "score_med": 0.4909,
+              "joint_cov_pct": 60.96
+            },
+            "rider": {
+              "n_gt": 125,
+              "raw_cov_pct": 73.6,
+              "score_med": 0.3714,
+              "joint_cov_pct": 42.4
+            },
+            "car": {
+              "n_gt": 35927,
+              "raw_cov_pct": 83.75,
+              "score_med": 0.6168,
+              "joint_cov_pct": 72.4
+            },
+            "truck": {
+              "n_gt": 747,
+              "raw_cov_pct": 89.96,
+              "score_med": 0.362,
+              "joint_cov_pct": 54.89
+            },
+            "bus": {
+              "n_gt": 302,
+              "raw_cov_pct": 90.07,
+              "score_med": 0.3823,
+              "joint_cov_pct": 57.28
+            },
+            "train": {
+              "n_gt": 6,
+              "raw_cov_pct": 16.67,
+              "score_med": 0.0172,
+              "joint_cov_pct": 0.0
+            },
+            "motorcycle": {
+              "n_gt": 96,
+              "raw_cov_pct": 85.42,
+              "score_med": 0.3798,
+              "joint_cov_pct": 53.12
+            },
+            "bicycle": {
+              "n_gt": 191,
+              "raw_cov_pct": 86.39,
+              "score_med": 0.4592,
+              "joint_cov_pct": 64.92
+            },
+            "traffic light": {
+              "n_gt": 11873,
+              "raw_cov_pct": 66.88,
+              "score_med": 0.5218,
+              "joint_cov_pct": 54.74
+            },
+            "traffic sign": {
+              "n_gt": 12841,
+              "raw_cov_pct": 80.96,
+              "score_med": 0.5088,
+              "joint_cov_pct": 61.66
+            }
+          }
+        },
+        "dua_n64": {
+          "n_gt": 64951,
+          "raw_cov_pct": 81.02,
+          "score_med": 0.5478,
+          "joint_cov_pct": 65.76,
+          "per_class": {
+            "pedestrian": {
+              "n_gt": 2843,
+              "raw_cov_pct": 79.42,
+              "score_med": 0.449,
+              "joint_cov_pct": 57.86
+            },
+            "rider": {
+              "n_gt": 125,
+              "raw_cov_pct": 76.0,
+              "score_med": 0.3358,
+              "joint_cov_pct": 42.4
+            },
+            "car": {
+              "n_gt": 35927,
+              "raw_cov_pct": 83.54,
+              "score_med": 0.6221,
+              "joint_cov_pct": 71.57
+            },
+            "truck": {
+              "n_gt": 747,
+              "raw_cov_pct": 91.83,
+              "score_med": 0.413,
+              "joint_cov_pct": 59.57
+            },
+            "bus": {
+              "n_gt": 302,
+              "raw_cov_pct": 90.07,
+              "score_med": 0.424,
+              "joint_cov_pct": 60.6
+            },
+            "train": {
+              "n_gt": 6,
+              "raw_cov_pct": 16.67,
+              "score_med": 0.017,
+              "joint_cov_pct": 0.0
+            },
+            "motorcycle": {
+              "n_gt": 96,
+              "raw_cov_pct": 87.5,
+              "score_med": 0.4197,
+              "joint_cov_pct": 53.12
+            },
+            "bicycle": {
+              "n_gt": 191,
+              "raw_cov_pct": 85.86,
+              "score_med": 0.4167,
+              "joint_cov_pct": 60.21
+            },
+            "traffic light": {
+              "n_gt": 11873,
+              "raw_cov_pct": 70.03,
+              "score_med": 0.4246,
+              "joint_cov_pct": 51.98
+            },
+            "traffic sign": {
+              "n_gt": 12841,
+              "raw_cov_pct": 83.61,
+              "score_med": 0.5292,
+              "joint_cov_pct": 64.92
+            }
+          }
+        }
+      },
+      "tp_fp_decomposition": {
+        "keep": {
+          "total_gt": 64951,
+          "conf_0.05": {
+            "tp": 52167,
+            "fp": 791430,
+            "fn": 12784,
+            "n_dt": 843597,
+            "precision_pct": 6.18,
+            "recall_pct": 80.32,
+            "f1_pct": 11.48
+          },
+          "conf_0.25": {
+            "tp": 44139,
+            "fp": 81338,
+            "fn": 20812,
+            "n_dt": 125477,
+            "precision_pct": 35.18,
+            "recall_pct": 67.96,
+            "f1_pct": 46.36
+          }
+        },
+        "m1_m2_std_bn_n64": {
+          "total_gt": 64951,
+          "conf_0.05": {
+            "tp": 50701,
+            "fp": 966816,
+            "fn": 14250,
+            "n_dt": 1017517,
+            "precision_pct": 4.98,
+            "recall_pct": 78.06,
+            "f1_pct": 9.37
+          },
+          "conf_0.25": {
+            "tp": 42787,
+            "fp": 110833,
+            "fn": 22164,
+            "n_dt": 153620,
+            "precision_pct": 27.85,
+            "recall_pct": 65.88,
+            "f1_pct": 39.15
+          }
+        },
+        "dua_n64": {
+          "total_gt": 64951,
+          "conf_0.05": {
+            "tp": 51281,
+            "fp": 837742,
+            "fn": 13670,
+            "n_dt": 889023,
+            "precision_pct": 5.77,
+            "recall_pct": 78.95,
+            "f1_pct": 10.75
+          },
+          "conf_0.25": {
+            "tp": 42569,
+            "fp": 92832,
+            "fn": 22382,
+            "n_dt": 135401,
+            "precision_pct": 31.44,
+            "recall_pct": 65.54,
+            "f1_pct": 42.49
+          }
+        }
+      }
+    },
+    "day_rainy": {
+      "n_pool": 74,
+      "n_calib": 32,
+      "n_fb": 32,
+      "n_eval": 396,
+      "target_base": {
+        "AP50_95_macro": 31.9342,
+        "AP50_macro": 57.4709,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.474,
+          "rider": 33.8129,
+          "car": 47.3288,
+          "truck": 41.9546,
+          "bus": 37.0661,
+          "train": null,
+          "motorcycle": 29.8752,
+          "bicycle": 19.409,
+          "traffic light": 19.7087,
+          "traffic sign": 27.7786
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.5643,
+          "rider": 62.1549,
+          "car": 77.1062,
+          "truck": 60.2239,
+          "bus": 48.1313,
+          "train": null,
+          "motorcycle": 56.6473,
+          "bicycle": 44.1649,
+          "traffic light": 53.4322,
+          "traffic sign": 54.8129
+        },
+        "AP50_95_sup9": 31.9342,
+        "primary_ap": 31.9342
+      },
+      "source_base": {
+        "AP50_95_macro": 27.6528,
+        "AP50_macro": 49.5624,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.5804,
+          "rider": 24.0121,
+          "car": 46.5626,
+          "truck": 40.0052,
+          "bus": 41.7441,
+          "train": 0.0905,
+          "motorcycle": 21.6955,
+          "bicycle": 20.8308,
+          "traffic light": 22.5567,
+          "traffic sign": 28.4502
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.9684,
+          "rider": 47.4989,
+          "car": 75.9923,
+          "truck": 56.3437,
+          "bus": 54.6346,
+          "train": 0.125,
+          "motorcycle": 44.2148,
+          "bicycle": 43.1963,
+          "traffic light": 57.1733,
+          "traffic sign": 55.477
+        },
+        "AP50_95_sup9": 30.7153,
+        "primary_ap": 30.7153
+      },
+      "n32_physics": {
+        "min_lolo_cos": 0.5237,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.7162,
+          "model.0.stem3.bn": 0.5237,
+          "model.0.stem4.bn": 0.6895
+        },
+        "lvr_m1_signed": -0.2159,
+        "u_3ax_obl": [
+          -0.0038,
+          0.0514,
+          -0.0258
+        ],
+        "u_exp_abs": 0.0038,
+        "r2_A5": 0.8186,
+        "r2_A3": 0.6467,
+        "r2_B": 0.7987,
+        "r2_AB": 0.9377
+      },
+      "n32_feedback": {
+        "keep": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6033,
+          "n_base_025": 932,
+          "n_act_005": 6033,
+          "n_act_025": 932,
+          "low_support_025": false,
+          "tgt_ret_025": 1.0,
+          "tgt_ret_010": 1.0,
+          "tgt_ret_eff": 1.0,
+          "src_ret_025": 1.0,
+          "det_ratio_005": 1.0,
+          "det_ratio_025": 1.0,
+          "snr_exp_ratio": 1.0,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.7792,
+          "hflip_tp_count": 713,
+          "new_det_025_count": 0,
+          "new_det_hflip_verified": 0,
+          "new_det_hflip_prec": 0.0,
+          "micro_photo_f1": 0.9557,
+          "fisher_norm": 0.0
+        },
+        "m1_m2_interp_a025": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6033,
+          "n_base_025": 932,
+          "n_act_005": 6153,
+          "n_act_025": 953,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9689,
+          "tgt_ret_010": 0.9575,
+          "tgt_ret_eff": 0.9689,
+          "src_ret_025": 0.9778,
+          "det_ratio_005": 1.0199,
+          "det_ratio_025": 1.0225,
+          "snr_exp_ratio": 1.0026,
+          "matched_score_delta": 0.002,
+          "uncond_score_delta": 0.0015,
+          "hflip_f1": 0.7812,
+          "hflip_tp_count": 732,
+          "new_det_025_count": 50,
+          "new_det_hflip_verified": 24,
+          "new_det_hflip_prec": 0.48,
+          "micro_photo_f1": 0.9556,
+          "fisher_norm": 0.5148
+        },
+        "m1_m2_interp_a050": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6033,
+          "n_base_025": 932,
+          "n_act_005": 6335,
+          "n_act_025": 977,
+          "low_support_025": false,
+          "tgt_ret_025": 0.941,
+          "tgt_ret_010": 0.9257,
+          "tgt_ret_eff": 0.941,
+          "src_ret_025": 0.9522,
+          "det_ratio_005": 1.05,
+          "det_ratio_025": 1.0482,
+          "snr_exp_ratio": 0.9983,
+          "matched_score_delta": 0.0039,
+          "uncond_score_delta": 0.002,
+          "hflip_f1": 0.7651,
+          "hflip_tp_count": 733,
+          "new_det_025_count": 100,
+          "new_det_hflip_verified": 36,
+          "new_det_hflip_prec": 0.36,
+          "micro_photo_f1": 0.9566,
+          "fisher_norm": 1.0295
+        },
+        "m1_m2_std_seq": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6033,
+          "n_base_025": 932,
+          "n_act_005": 6392,
+          "n_act_025": 979,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9345,
+          "tgt_ret_010": 0.9097,
+          "tgt_ret_eff": 0.9345,
+          "src_ret_025": 0.9349,
+          "det_ratio_005": 1.0595,
+          "det_ratio_025": 1.0504,
+          "snr_exp_ratio": 0.9914,
+          "matched_score_delta": 0.0039,
+          "uncond_score_delta": 0.001,
+          "hflip_f1": 0.7637,
+          "hflip_tp_count": 740,
+          "new_det_025_count": 108,
+          "new_det_hflip_verified": 46,
+          "new_det_hflip_prec": 0.4259,
+          "micro_photo_f1": 0.9496,
+          "fisher_norm": 1.522
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6033,
+          "n_base_025": 932,
+          "n_act_005": 6124,
+          "n_act_025": 939,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9464,
+          "tgt_ret_010": 0.9376,
+          "tgt_ret_eff": 0.9464,
+          "src_ret_025": 0.9481,
+          "det_ratio_005": 1.0151,
+          "det_ratio_025": 1.0075,
+          "snr_exp_ratio": 0.9925,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.7907,
+          "hflip_tp_count": 733,
+          "new_det_025_count": 57,
+          "new_det_hflip_verified": 27,
+          "new_det_hflip_prec": 0.4737,
+          "micro_photo_f1": 0.9589,
+          "fisher_norm": 0.9394
+        }
+      },
+      "n32_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 31.9342,
+            "AP50_macro": 57.4709,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.474,
+              "rider": 33.8129,
+              "car": 47.3288,
+              "truck": 41.9546,
+              "bus": 37.0661,
+              "train": null,
+              "motorcycle": 29.8752,
+              "bicycle": 19.409,
+              "traffic light": 19.7087,
+              "traffic sign": 27.7786
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5643,
+              "rider": 62.1549,
+              "car": 77.1062,
+              "truck": 60.2239,
+              "bus": 48.1313,
+              "train": null,
+              "motorcycle": 56.6473,
+              "bicycle": 44.1649,
+              "traffic light": 53.4322,
+              "traffic sign": 54.8129
+            },
+            "AP50_95_sup9": 31.9342,
+            "primary_ap": 31.9342
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": -0.344,
+          "d_src_pp": -0.0895,
+          "worst_cls_delta_pp": -1.9068,
+          "target": {
+            "AP50_95_macro": 31.5902,
+            "AP50_macro": 57.4546,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4781,
+              "rider": 33.0254,
+              "car": 47.3348,
+              "truck": 41.9156,
+              "bus": 36.9061,
+              "train": null,
+              "motorcycle": 27.9684,
+              "bicycle": 18.9995,
+              "traffic light": 19.7521,
+              "traffic sign": 27.9318
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.13,
+              "rider": 61.1146,
+              "car": 77.0517,
+              "truck": 60.03,
+              "bus": 48.0335,
+              "train": null,
+              "motorcycle": 56.229,
+              "bicycle": 44.7111,
+              "traffic light": 53.4989,
+              "traffic sign": 55.2929
+            },
+            "AP50_95_sup9": 31.5902,
+            "primary_ap": 31.5902
+          },
+          "source": {
+            "AP50_95_macro": 27.5767,
+            "AP50_macro": 49.4895,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.6102,
+              "rider": 23.6693,
+              "car": 46.5138,
+              "truck": 39.9089,
+              "bus": 41.5399,
+              "train": 0.135,
+              "motorcycle": 21.7625,
+              "bicycle": 20.7453,
+              "traffic light": 22.4122,
+              "traffic sign": 28.4702
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.2225,
+              "rider": 47.2007,
+              "car": 75.9206,
+              "truck": 56.2236,
+              "bus": 54.5151,
+              "train": 0.1781,
+              "motorcycle": 43.7396,
+              "bicycle": 43.2691,
+              "traffic light": 57.0497,
+              "traffic sign": 55.5759
+            },
+            "AP50_95_sup9": 30.6258,
+            "primary_ap": 30.6258
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": -0.4303,
+          "d_src_pp": -0.1965,
+          "worst_cls_delta_pp": -1.4208,
+          "target": {
+            "AP50_95_macro": 31.5039,
+            "AP50_macro": 57.1412,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.0276,
+              "rider": 32.9239,
+              "car": 47.3104,
+              "truck": 41.4643,
+              "bus": 37.1147,
+              "train": null,
+              "motorcycle": 28.4544,
+              "bicycle": 19.1967,
+              "traffic light": 19.4215,
+              "traffic sign": 27.6212
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.6187,
+              "rider": 61.8439,
+              "car": 76.9508,
+              "truck": 59.2587,
+              "bus": 48.4272,
+              "train": null,
+              "motorcycle": 55.9395,
+              "bicycle": 43.2539,
+              "traffic light": 52.9379,
+              "traffic sign": 55.0406
+            },
+            "AP50_95_sup9": 31.5039,
+            "primary_ap": 31.5039
+          },
+          "source": {
+            "AP50_95_macro": 27.4853,
+            "AP50_macro": 49.3043,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5441,
+              "rider": 23.7701,
+              "car": 46.4265,
+              "truck": 39.6137,
+              "bus": 41.3313,
+              "train": 0.1836,
+              "motorcycle": 21.7061,
+              "bicycle": 20.7352,
+              "traffic light": 22.2161,
+              "traffic sign": 28.3265
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1288,
+              "rider": 46.9251,
+              "car": 75.803,
+              "truck": 55.802,
+              "bus": 54.1662,
+              "train": 0.2414,
+              "motorcycle": 43.5386,
+              "bicycle": 43.0508,
+              "traffic light": 56.8612,
+              "traffic sign": 55.5254
+            },
+            "AP50_95_sup9": 30.5188,
+            "primary_ap": 30.5188
+          }
+        },
+        "m1_m2_std_seq": {
+          "d_tgt_pp": -0.6121,
+          "d_src_pp": -0.2865,
+          "worst_cls_delta_pp": -2.8252,
+          "target": {
+            "AP50_95_macro": 31.3221,
+            "AP50_macro": 56.3774,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1032,
+              "rider": 32.7907,
+              "car": 47.2515,
+              "truck": 41.3608,
+              "bus": 37.3344,
+              "train": null,
+              "motorcycle": 27.05,
+              "bicycle": 19.2277,
+              "traffic light": 19.2272,
+              "traffic sign": 27.553
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.4599,
+              "rider": 57.9599,
+              "car": 76.8799,
+              "truck": 59.0217,
+              "bus": 48.6533,
+              "train": null,
+              "motorcycle": 54.2907,
+              "bicycle": 42.3157,
+              "traffic light": 52.7554,
+              "traffic sign": 55.0604
+            },
+            "AP50_95_sup9": 31.3221,
+            "primary_ap": 31.3221
+          },
+          "source": {
+            "AP50_95_macro": 27.4086,
+            "AP50_macro": 49.1481,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4549,
+              "rider": 23.7185,
+              "car": 46.3604,
+              "truck": 39.5294,
+              "bus": 41.3149,
+              "train": 0.227,
+              "motorcycle": 21.2503,
+              "bicycle": 20.8497,
+              "traffic light": 22.1326,
+              "traffic sign": 28.2485
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9591,
+              "rider": 46.2608,
+              "car": 75.7618,
+              "truck": 55.6013,
+              "bus": 54.4065,
+              "train": 0.3061,
+              "motorcycle": 43.2871,
+              "bicycle": 42.9413,
+              "traffic light": 56.6389,
+              "traffic sign": 55.3178
+            },
+            "AP50_95_sup9": 30.4288,
+            "primary_ap": 30.4288
+          }
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "d_tgt_pp": 0.3392,
+          "d_src_pp": -0.1912,
+          "worst_cls_delta_pp": -0.4878,
+          "target": {
+            "AP50_95_macro": 32.2734,
+            "AP50_macro": 57.4272,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.538,
+              "rider": 34.9667,
+              "car": 47.3916,
+              "truck": 41.8711,
+              "bus": 36.5783,
+              "train": null,
+              "motorcycle": 31.8765,
+              "bicycle": 19.8107,
+              "traffic light": 19.7025,
+              "traffic sign": 27.7249
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.7296,
+              "rider": 60.3442,
+              "car": 77.1515,
+              "truck": 60.0812,
+              "bus": 47.9257,
+              "train": null,
+              "motorcycle": 56.8743,
+              "bicycle": 44.7481,
+              "traffic light": 53.7896,
+              "traffic sign": 55.2006
+            },
+            "AP50_95_sup9": 32.2734,
+            "primary_ap": 32.2734
+          },
+          "source": {
+            "AP50_95_macro": 27.4833,
+            "AP50_macro": 49.3194,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.6183,
+              "rider": 23.778,
+              "car": 46.522,
+              "truck": 39.8595,
+              "bus": 41.3627,
+              "train": 0.1162,
+              "motorcycle": 21.0398,
+              "bicycle": 20.6916,
+              "traffic light": 22.4117,
+              "traffic sign": 28.433
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1322,
+              "rider": 46.2291,
+              "car": 75.9668,
+              "truck": 56.0779,
+              "bus": 54.3266,
+              "train": 0.1535,
+              "motorcycle": 43.3814,
+              "bicycle": 43.3758,
+              "traffic light": 57.056,
+              "traffic sign": 55.4943
+            },
+            "AP50_95_sup9": 30.5241,
+            "primary_ap": 30.5241
+          }
+        }
+      },
+      "n64_physics": {
+        "min_lolo_cos": 0.5176,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.7203,
+          "model.0.stem3.bn": 0.5176,
+          "model.0.stem4.bn": 0.6743
+        },
+        "lvr_m1_signed": -0.2174,
+        "u_3ax_obl": [
+          0.0035,
+          0.0418,
+          -0.023
+        ],
+        "u_exp_abs": 0.0035,
+        "r2_A5": 0.8195,
+        "r2_A3": 0.608,
+        "r2_B": 0.8444,
+        "r2_AB": 0.94
+      },
+      "n64_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 31.9342,
+            "AP50_macro": 57.4709,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.474,
+              "rider": 33.8129,
+              "car": 47.3288,
+              "truck": 41.9546,
+              "bus": 37.0661,
+              "train": null,
+              "motorcycle": 29.8752,
+              "bicycle": 19.409,
+              "traffic light": 19.7087,
+              "traffic sign": 27.7786
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5643,
+              "rider": 62.1549,
+              "car": 77.1062,
+              "truck": 60.2239,
+              "bus": 48.1313,
+              "train": null,
+              "motorcycle": 56.6473,
+              "bicycle": 44.1649,
+              "traffic light": 53.4322,
+              "traffic sign": 54.8129
+            },
+            "AP50_95_sup9": 31.9342,
+            "primary_ap": 31.9342
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": -0.1483,
+          "d_src_pp": -0.0994,
+          "worst_cls_delta_pp": -1.7584,
+          "target": {
+            "AP50_95_macro": 31.7859,
+            "AP50_macro": 57.1244,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.3876,
+              "rider": 34.8219,
+              "car": 47.3749,
+              "truck": 41.855,
+              "bus": 36.8564,
+              "train": null,
+              "motorcycle": 28.1168,
+              "bicycle": 19.039,
+              "traffic light": 19.7014,
+              "traffic sign": 27.9203
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.0732,
+              "rider": 62.7007,
+              "car": 77.1151,
+              "truck": 59.8698,
+              "bus": 48.0446,
+              "train": null,
+              "motorcycle": 52.5491,
+              "bicycle": 44.3447,
+              "traffic light": 53.1764,
+              "traffic sign": 55.246
+            },
+            "AP50_95_sup9": 31.7859,
+            "primary_ap": 31.7859
+          },
+          "source": {
+            "AP50_95_macro": 27.566,
+            "AP50_macro": 49.4293,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5844,
+              "rider": 23.6791,
+              "car": 46.5131,
+              "truck": 39.9417,
+              "bus": 41.4792,
+              "train": 0.1172,
+              "motorcycle": 21.6162,
+              "bicycle": 20.838,
+              "traffic light": 22.4031,
+              "traffic sign": 28.4879
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1058,
+              "rider": 46.6816,
+              "car": 75.9197,
+              "truck": 56.1817,
+              "bus": 54.4884,
+              "train": 0.159,
+              "motorcycle": 43.6731,
+              "bicycle": 43.3887,
+              "traffic light": 57.0411,
+              "traffic sign": 55.6536
+            },
+            "AP50_95_sup9": 30.6159,
+            "primary_ap": 30.6159
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": -0.2991,
+          "d_src_pp": -0.1662,
+          "worst_cls_delta_pp": -1.8789,
+          "target": {
+            "AP50_95_macro": 31.6351,
+            "AP50_macro": 56.6025,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.0935,
+              "rider": 33.7849,
+              "car": 47.3452,
+              "truck": 41.5841,
+              "bus": 37.1179,
+              "train": null,
+              "motorcycle": 27.9963,
+              "bicycle": 19.6119,
+              "traffic light": 19.444,
+              "traffic sign": 27.7379
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.5059,
+              "rider": 62.1518,
+              "car": 76.9867,
+              "truck": 59.2633,
+              "bus": 48.009,
+              "train": null,
+              "motorcycle": 51.6515,
+              "bicycle": 43.0727,
+              "traffic light": 52.6971,
+              "traffic sign": 55.0849
+            },
+            "AP50_95_sup9": 31.6351,
+            "primary_ap": 31.6351
+          },
+          "source": {
+            "AP50_95_macro": 27.5151,
+            "AP50_macro": 49.3155,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5171,
+              "rider": 23.7618,
+              "car": 46.4315,
+              "truck": 39.6632,
+              "bus": 41.3128,
+              "train": 0.2086,
+              "motorcycle": 21.75,
+              "bicycle": 20.9094,
+              "traffic light": 22.2433,
+              "traffic sign": 28.353
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1183,
+              "rider": 46.8279,
+              "car": 75.808,
+              "truck": 55.8172,
+              "bus": 54.3132,
+              "train": 0.2807,
+              "motorcycle": 43.3696,
+              "bicycle": 43.2272,
+              "traffic light": 56.867,
+              "traffic sign": 55.5257
+            },
+            "AP50_95_sup9": 30.5491,
+            "primary_ap": 30.5491
+          }
+        },
+        "m1_m2_std_bn": {
+          "d_tgt_pp": -0.7576,
+          "d_src_pp": -0.7194,
+          "worst_cls_delta_pp": -2.8284,
+          "target": {
+            "AP50_95_macro": 31.1766,
+            "AP50_macro": 56.2072,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.7346,
+              "rider": 33.5383,
+              "car": 47.0947,
+              "truck": 40.8569,
+              "bus": 37.6368,
+              "train": null,
+              "motorcycle": 27.0468,
+              "bicycle": 18.8685,
+              "traffic light": 18.6711,
+              "traffic sign": 27.1415
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.2288,
+              "rider": 63.2468,
+              "car": 76.7694,
+              "truck": 58.1961,
+              "bus": 49.2726,
+              "train": null,
+              "motorcycle": 53.2412,
+              "bicycle": 39.7385,
+              "traffic light": 50.9373,
+              "traffic sign": 54.2338
+            },
+            "AP50_95_sup9": 31.1766,
+            "primary_ap": 31.1766
+          },
+          "source": {
+            "AP50_95_macro": 27.2305,
+            "AP50_macro": 48.7439,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1078,
+              "rider": 23.191,
+              "car": 46.0915,
+              "truck": 39.0089,
+              "bus": 40.7924,
+              "train": 2.3413,
+              "motorcycle": 20.935,
+              "bicycle": 20.6414,
+              "traffic light": 21.4345,
+              "traffic sign": 27.7609
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.2607,
+              "rider": 46.0133,
+              "car": 75.4026,
+              "truck": 54.6638,
+              "bus": 53.529,
+              "train": 2.6968,
+              "motorcycle": 42.0273,
+              "bicycle": 42.8713,
+              "traffic light": 55.2742,
+              "traffic sign": 54.6994
+            },
+            "AP50_95_sup9": 29.9959,
+            "primary_ap": 29.9959
+          }
+        }
+      },
+      "dua_n64": {
+        "n_images": 64,
+        "dua_batch_size": 4,
+        "n_steps": 16,
+        "final_momentum": 0.042157,
+        "adapt_wall_s": 0.4668,
+        "d_tgt_pp": -0.364,
+        "d_src_pp": -0.1186,
+        "worst_cls_delta_pp": -2.8245,
+        "target": {
+          "AP50_95_macro": 31.5702,
+          "AP50_macro": 55.8263,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 30.0827,
+            "rider": 33.5885,
+            "car": 47.3547,
+            "truck": 42.0476,
+            "bus": 37.4491,
+            "train": null,
+            "motorcycle": 27.0507,
+            "bicycle": 19.0167,
+            "traffic light": 19.893,
+            "traffic sign": 27.6488
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 60.2289,
+            "rider": 58.4645,
+            "car": 77.1589,
+            "truck": 59.9414,
+            "bus": 48.5973,
+            "train": null,
+            "motorcycle": 51.1035,
+            "bicycle": 38.2842,
+            "traffic light": 54.0638,
+            "traffic sign": 54.5941
+          },
+          "AP50_95_sup9": 31.5702,
+          "primary_ap": 31.5702
+        },
+        "source": {
+          "AP50_95_macro": 27.5467,
+          "AP50_macro": 49.5175,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 30.5274,
+            "rider": 23.6556,
+            "car": 46.501,
+            "truck": 39.7668,
+            "bus": 41.5235,
+            "train": 0.0969,
+            "motorcycle": 21.6159,
+            "bicycle": 21.122,
+            "traffic light": 22.4262,
+            "traffic sign": 28.2315
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 61.2561,
+            "rider": 47.0172,
+            "car": 75.9317,
+            "truck": 55.9706,
+            "bus": 54.6794,
+            "train": 0.1311,
+            "motorcycle": 43.9429,
+            "bicycle": 43.7392,
+            "traffic light": 57.2633,
+            "traffic sign": 55.2439
+          },
+          "AP50_95_sup9": 30.5967,
+          "primary_ap": 30.5967
+        }
+      },
+      "policies": {
+        "pofa_v1": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        },
+        "phys_gate_025": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        },
+        "phys_gate_050": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        },
+        "out_only_uncond": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": -0.4303,
+          "d_src_pp": -0.1965,
+          "worst_cls_delta_pp": -1.4208
+        }
+      },
+      "safe_oracle": {
+        "has_safe_positive": true,
+        "safe_candidates": [
+          "m1_m2_prbn_3ax_obl"
+        ],
+        "oracle_action": "m1_m2_prbn_3ax_obl",
+        "oracle_d_tgt_pp": 0.3392,
+        "oracle_d_src_pp": -0.1912,
+        "pofa_outcome": "missed_safe",
+        "pofa_stage": "stage1",
+        "pofa_regret_pp": 0.3392
+      },
+      "raw_head_probe": null,
+      "tp_fp_decomposition": null
+    },
+    "night_rainy": {
+      "n_pool": 71,
+      "n_calib": 32,
+      "n_fb": 32,
+      "n_eval": 286,
+      "target_base": {
+        "AP50_95_macro": 22.8037,
+        "AP50_macro": 40.6798,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 17.1236,
+          "rider": 16.6397,
+          "car": 33.7577,
+          "truck": 32.4012,
+          "bus": 35.9025,
+          "train": 0.0,
+          "motorcycle": 18.3055,
+          "bicycle": 35.0572,
+          "traffic light": 10.4226,
+          "traffic sign": 28.4274
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 37.9067,
+          "rider": 31.4137,
+          "car": 61.6309,
+          "truck": 46.4078,
+          "bus": 45.3882,
+          "train": 0.0,
+          "motorcycle": 39.1984,
+          "bicycle": 56.4486,
+          "traffic light": 34.2344,
+          "traffic sign": 54.1695
+        },
+        "AP50_95_sup9": 25.3375,
+        "primary_ap": 25.3375
+      },
+      "source_base": {
+        "AP50_95_macro": 27.6528,
+        "AP50_macro": 49.5624,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.5804,
+          "rider": 24.0121,
+          "car": 46.5626,
+          "truck": 40.0052,
+          "bus": 41.7441,
+          "train": 0.0905,
+          "motorcycle": 21.6955,
+          "bicycle": 20.8308,
+          "traffic light": 22.5567,
+          "traffic sign": 28.4502
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.9684,
+          "rider": 47.4989,
+          "car": 75.9923,
+          "truck": 56.3437,
+          "bus": 54.6346,
+          "train": 0.125,
+          "motorcycle": 44.2148,
+          "bicycle": 43.1963,
+          "traffic light": 57.1733,
+          "traffic sign": 55.477
+        },
+        "AP50_95_sup9": 30.7153,
+        "primary_ap": 30.7153
+      },
+      "n32_physics": {
+        "min_lolo_cos": 0.5866,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.6483,
+          "model.0.stem3.bn": 0.5866,
+          "model.0.stem4.bn": 0.6015
+        },
+        "lvr_m1_signed": -0.5061,
+        "u_3ax_obl": [
+          -0.2357,
+          0.1043,
+          -0.0179
+        ],
+        "u_exp_abs": 0.2357,
+        "r2_A5": 0.7135,
+        "r2_A3": 0.5904,
+        "r2_B": 0.482,
+        "r2_AB": 0.8697
+      },
+      "n32_feedback": {
+        "keep": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6746,
+          "n_base_025": 883,
+          "n_act_005": 6746,
+          "n_act_025": 883,
+          "low_support_025": false,
+          "tgt_ret_025": 1.0,
+          "tgt_ret_010": 1.0,
+          "tgt_ret_eff": 1.0,
+          "src_ret_025": 1.0,
+          "det_ratio_005": 1.0,
+          "det_ratio_025": 1.0,
+          "snr_exp_ratio": 1.0,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.7336,
+          "hflip_tp_count": 643,
+          "new_det_025_count": 0,
+          "new_det_hflip_verified": 0,
+          "new_det_hflip_prec": 0.0,
+          "micro_photo_f1": 0.9452,
+          "fisher_norm": 0.0
+        },
+        "m1_m2_interp_a025": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6746,
+          "n_base_025": 883,
+          "n_act_005": 7121,
+          "n_act_025": 953,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9105,
+          "tgt_ret_010": 0.8929,
+          "tgt_ret_eff": 0.9105,
+          "src_ret_025": 0.9572,
+          "det_ratio_005": 1.0556,
+          "det_ratio_025": 1.0792,
+          "snr_exp_ratio": 1.0224,
+          "matched_score_delta": 0.0049,
+          "uncond_score_delta": 0.002,
+          "hflip_f1": 0.7077,
+          "hflip_tp_count": 667,
+          "new_det_025_count": 149,
+          "new_det_hflip_verified": 50,
+          "new_det_hflip_prec": 0.3356,
+          "micro_photo_f1": 0.9443,
+          "fisher_norm": 1.3487
+        },
+        "m1_m2_interp_a050": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6746,
+          "n_base_025": 883,
+          "n_act_005": 7516,
+          "n_act_025": 957,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8528,
+          "tgt_ret_010": 0.833,
+          "tgt_ret_eff": 0.8528,
+          "src_ret_025": 0.93,
+          "det_ratio_005": 1.1141,
+          "det_ratio_025": 1.0837,
+          "snr_exp_ratio": 0.9727,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": -0.0024,
+          "hflip_f1": 0.6894,
+          "hflip_tp_count": 676,
+          "new_det_025_count": 204,
+          "new_det_hflip_verified": 75,
+          "new_det_hflip_prec": 0.3676,
+          "micro_photo_f1": 0.9382,
+          "fisher_norm": 2.6974
+        },
+        "m1_m2_std_seq": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6746,
+          "n_base_025": 883,
+          "n_act_005": 7635,
+          "n_act_025": 999,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8267,
+          "tgt_ret_010": 0.8124,
+          "tgt_ret_eff": 0.8267,
+          "src_ret_025": 0.9077,
+          "det_ratio_005": 1.1318,
+          "det_ratio_025": 1.1312,
+          "snr_exp_ratio": 0.9995,
+          "matched_score_delta": 0.0088,
+          "uncond_score_delta": -0.0039,
+          "hflip_f1": 0.6862,
+          "hflip_tp_count": 691,
+          "new_det_025_count": 269,
+          "new_det_hflip_verified": 106,
+          "new_det_hflip_prec": 0.3941,
+          "micro_photo_f1": 0.926,
+          "fisher_norm": 4.1817
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6746,
+          "n_base_025": 883,
+          "n_act_005": 7049,
+          "n_act_025": 948,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8913,
+          "tgt_ret_010": 0.871,
+          "tgt_ret_eff": 0.8913,
+          "src_ret_025": 0.9267,
+          "det_ratio_005": 1.0449,
+          "det_ratio_025": 1.0735,
+          "snr_exp_ratio": 1.0274,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": 0.0024,
+          "hflip_f1": 0.7164,
+          "hflip_tp_count": 682,
+          "new_det_025_count": 161,
+          "new_det_hflip_verified": 58,
+          "new_det_hflip_prec": 0.3602,
+          "micro_photo_f1": 0.9364,
+          "fisher_norm": 2.4581
+        }
+      },
+      "n32_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 22.8037,
+            "AP50_macro": 40.6798,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 17.1236,
+              "rider": 16.6397,
+              "car": 33.7577,
+              "truck": 32.4012,
+              "bus": 35.9025,
+              "train": 0.0,
+              "motorcycle": 18.3055,
+              "bicycle": 35.0572,
+              "traffic light": 10.4226,
+              "traffic sign": 28.4274
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 37.9067,
+              "rider": 31.4137,
+              "car": 61.6309,
+              "truck": 46.4078,
+              "bus": 45.3882,
+              "train": 0.0,
+              "motorcycle": 39.1984,
+              "bicycle": 56.4486,
+              "traffic light": 34.2344,
+              "traffic sign": 54.1695
+            },
+            "AP50_95_sup9": 25.3375,
+            "primary_ap": 25.3375
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.6493,
+          "d_src_pp": -0.1045,
+          "worst_cls_delta_pp": -0.5168,
+          "target": {
+            "AP50_95_macro": 23.3882,
+            "AP50_macro": 41.4749,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 17.2067,
+              "rider": 16.1229,
+              "car": 33.4163,
+              "truck": 32.941,
+              "bus": 37.489,
+              "train": 0.0,
+              "motorcycle": 21.308,
+              "bicycle": 37.0764,
+              "traffic light": 10.3112,
+              "traffic sign": 28.0101
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 37.3296,
+              "rider": 31.5139,
+              "car": 61.1594,
+              "truck": 46.8085,
+              "bus": 47.168,
+              "train": 0.0,
+              "motorcycle": 43.5995,
+              "bicycle": 59.4304,
+              "traffic light": 33.4898,
+              "traffic sign": 54.2498
+            },
+            "AP50_95_sup9": 25.9868,
+            "primary_ap": 25.9868
+          },
+          "source": {
+            "AP50_95_macro": 27.5627,
+            "AP50_macro": 49.4808,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4668,
+              "rider": 24.1514,
+              "car": 46.4767,
+              "truck": 39.6324,
+              "bus": 41.3082,
+              "train": 0.1305,
+              "motorcycle": 21.8092,
+              "bicycle": 20.8362,
+              "traffic light": 22.4656,
+              "traffic sign": 28.3504
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.018,
+              "rider": 47.1098,
+              "car": 75.8531,
+              "truck": 55.8344,
+              "bus": 54.332,
+              "train": 0.1637,
+              "motorcycle": 44.1696,
+              "bicycle": 43.5255,
+              "traffic light": 57.3315,
+              "traffic sign": 55.4706
+            },
+            "AP50_95_sup9": 30.6108,
+            "primary_ap": 30.6108
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": 0.313,
+          "d_src_pp": -0.6356,
+          "worst_cls_delta_pp": -1.5797,
+          "target": {
+            "AP50_95_macro": 23.0855,
+            "AP50_macro": 40.9661,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 16.3875,
+              "rider": 15.8392,
+              "car": 32.5479,
+              "truck": 32.5613,
+              "bus": 36.9523,
+              "train": 0.0,
+              "motorcycle": 23.6938,
+              "bicycle": 36.4082,
+              "traffic light": 9.6169,
+              "traffic sign": 26.8477
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 35.4229,
+              "rider": 30.344,
+              "car": 60.1381,
+              "truck": 47.7955,
+              "bus": 46.2708,
+              "train": 0.0,
+              "motorcycle": 46.2871,
+              "bicycle": 59.1856,
+              "traffic light": 31.7119,
+              "traffic sign": 52.5054
+            },
+            "AP50_95_sup9": 25.6505,
+            "primary_ap": 25.6505
+          },
+          "source": {
+            "AP50_95_macro": 27.1008,
+            "AP50_macro": 48.7444,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.0749,
+              "rider": 23.4719,
+              "car": 46.1499,
+              "truck": 38.9708,
+              "bus": 40.964,
+              "train": 0.2911,
+              "motorcycle": 20.8952,
+              "bicycle": 20.19,
+              "traffic light": 22.1096,
+              "traffic sign": 27.8906
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.1977,
+              "rider": 46.1408,
+              "car": 75.5128,
+              "truck": 54.9743,
+              "bus": 54.0719,
+              "train": 0.3191,
+              "motorcycle": 42.3819,
+              "bicycle": 42.2838,
+              "traffic light": 56.7784,
+              "traffic sign": 54.7832
+            },
+            "AP50_95_sup9": 30.0797,
+            "primary_ap": 30.0797
+          }
+        },
+        "m1_m2_std_seq": {
+          "d_tgt_pp": -0.3347,
+          "d_src_pp": -0.9497,
+          "worst_cls_delta_pp": -1.8745,
+          "target": {
+            "AP50_95_macro": 22.5025,
+            "AP50_macro": 40.2013,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 15.6517,
+              "rider": 15.1115,
+              "car": 32.1324,
+              "truck": 30.6672,
+              "bus": 36.6238,
+              "train": 0.0,
+              "motorcycle": 21.8772,
+              "bicycle": 37.1128,
+              "traffic light": 9.2958,
+              "traffic sign": 26.5529
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 33.982,
+              "rider": 29.2258,
+              "car": 59.7307,
+              "truck": 47.2567,
+              "bus": 45.9811,
+              "train": 0.0,
+              "motorcycle": 43.313,
+              "bicycle": 59.2657,
+              "traffic light": 30.9172,
+              "traffic sign": 52.3413
+            },
+            "AP50_95_sup9": 25.0028,
+            "primary_ap": 25.0028
+          },
+          "source": {
+            "AP50_95_macro": 27.0509,
+            "AP50_macro": 48.403,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.6874,
+              "rider": 23.2044,
+              "car": 45.8824,
+              "truck": 38.7077,
+              "bus": 40.6918,
+              "train": 2.6188,
+              "motorcycle": 20.5204,
+              "bicycle": 19.8352,
+              "traffic light": 21.8296,
+              "traffic sign": 27.5317
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 59.4169,
+              "rider": 46.0427,
+              "car": 75.1844,
+              "truck": 54.3747,
+              "bus": 53.2669,
+              "train": 2.6378,
+              "motorcycle": 41.5765,
+              "bicycle": 41.3861,
+              "traffic light": 56.1194,
+              "traffic sign": 54.0245
+            },
+            "AP50_95_sup9": 29.7656,
+            "primary_ap": 29.7656
+          }
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "d_tgt_pp": 0.3189,
+          "d_src_pp": -0.331,
+          "worst_cls_delta_pp": -1.1695,
+          "target": {
+            "AP50_95_macro": 23.0907,
+            "AP50_macro": 40.7681,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 16.9728,
+              "rider": 16.5708,
+              "car": 33.4197,
+              "truck": 32.1756,
+              "bus": 37.6203,
+              "train": 0.0,
+              "motorcycle": 18.0785,
+              "bicycle": 38.6393,
+              "traffic light": 9.2531,
+              "traffic sign": 28.1771
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 36.6076,
+              "rider": 31.1577,
+              "car": 61.4709,
+              "truck": 46.7724,
+              "bus": 46.4069,
+              "train": 0.0,
+              "motorcycle": 44.129,
+              "bicycle": 56.0809,
+              "traffic light": 30.6829,
+              "traffic sign": 54.3726
+            },
+            "AP50_95_sup9": 25.6564,
+            "primary_ap": 25.6564
+          },
+          "source": {
+            "AP50_95_macro": 27.3574,
+            "AP50_macro": 49.0546,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.385,
+              "rider": 23.9075,
+              "car": 46.3249,
+              "truck": 39.4329,
+              "bus": 41.0283,
+              "train": 0.1153,
+              "motorcycle": 21.4029,
+              "bicycle": 20.8199,
+              "traffic light": 22.0719,
+              "traffic sign": 28.0855
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.8125,
+              "rider": 46.0781,
+              "car": 75.6958,
+              "truck": 55.4037,
+              "bus": 54.008,
+              "train": 0.1488,
+              "motorcycle": 43.1634,
+              "bicycle": 43.4891,
+              "traffic light": 56.7555,
+              "traffic sign": 54.9907
+            },
+            "AP50_95_sup9": 30.3843,
+            "primary_ap": 30.3843
+          }
+        }
+      },
+      "n64_physics": {
+        "min_lolo_cos": 0.5973,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.6298,
+          "model.0.stem3.bn": 0.5973,
+          "model.0.stem4.bn": 0.6054
+        },
+        "lvr_m1_signed": -0.4713,
+        "u_3ax_obl": [
+          -0.2187,
+          0.1185,
+          -0.0245
+        ],
+        "u_exp_abs": 0.2187,
+        "r2_A5": 0.7205,
+        "r2_A3": 0.5308,
+        "r2_B": 0.4503,
+        "r2_AB": 0.8616
+      },
+      "n64_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 22.8037,
+            "AP50_macro": 40.6798,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 17.1236,
+              "rider": 16.6397,
+              "car": 33.7577,
+              "truck": 32.4012,
+              "bus": 35.9025,
+              "train": 0.0,
+              "motorcycle": 18.3055,
+              "bicycle": 35.0572,
+              "traffic light": 10.4226,
+              "traffic sign": 28.4274
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 37.9067,
+              "rider": 31.4137,
+              "car": 61.6309,
+              "truck": 46.4078,
+              "bus": 45.3882,
+              "train": 0.0,
+              "motorcycle": 39.1984,
+              "bicycle": 56.4486,
+              "traffic light": 34.2344,
+              "traffic sign": 54.1695
+            },
+            "AP50_95_sup9": 25.3375,
+            "primary_ap": 25.3375
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.5083,
+          "d_src_pp": -0.0985,
+          "worst_cls_delta_pp": -0.4362,
+          "target": {
+            "AP50_95_macro": 23.2612,
+            "AP50_macro": 41.3673,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 17.1482,
+              "rider": 16.2035,
+              "car": 33.4099,
+              "truck": 32.7877,
+              "bus": 36.2771,
+              "train": 0.0,
+              "motorcycle": 21.4128,
+              "bicycle": 36.814,
+              "traffic light": 10.4871,
+              "traffic sign": 28.0718
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 37.1915,
+              "rider": 31.4378,
+              "car": 61.2503,
+              "truck": 46.6007,
+              "bus": 46.1314,
+              "train": 0.0,
+              "motorcycle": 44.4583,
+              "bicycle": 58.9366,
+              "traffic light": 33.5558,
+              "traffic sign": 54.1106
+            },
+            "AP50_95_sup9": 25.8458,
+            "primary_ap": 25.8458
+          },
+          "source": {
+            "AP50_95_macro": 27.5718,
+            "AP50_macro": 49.4963,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5354,
+              "rider": 24.0446,
+              "car": 46.5074,
+              "truck": 39.6879,
+              "bus": 41.3622,
+              "train": 0.1667,
+              "motorcycle": 21.9062,
+              "bicycle": 20.7227,
+              "traffic light": 22.4678,
+              "traffic sign": 28.3174
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.1365,
+              "rider": 46.9824,
+              "car": 75.8634,
+              "truck": 55.907,
+              "bus": 54.4178,
+              "train": 0.1969,
+              "motorcycle": 44.2665,
+              "bicycle": 43.498,
+              "traffic light": 57.278,
+              "traffic sign": 55.4169
+            },
+            "AP50_95_sup9": 30.6168,
+            "primary_ap": 30.6168
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": 0.47,
+          "d_src_pp": -0.5691,
+          "worst_cls_delta_pp": -1.5051,
+          "target": {
+            "AP50_95_macro": 23.2267,
+            "AP50_macro": 41.2889,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 16.4988,
+              "rider": 15.6219,
+              "car": 32.747,
+              "truck": 32.2026,
+              "bus": 38.411,
+              "train": 0.0,
+              "motorcycle": 23.4989,
+              "bicycle": 36.4387,
+              "traffic light": 9.9259,
+              "traffic sign": 26.9223
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 35.1598,
+              "rider": 29.8734,
+              "car": 60.0343,
+              "truck": 47.4084,
+              "bus": 48.1524,
+              "train": 0.0,
+              "motorcycle": 47.1094,
+              "bicycle": 59.3575,
+              "traffic light": 32.912,
+              "traffic sign": 52.8814
+            },
+            "AP50_95_sup9": 25.8075,
+            "primary_ap": 25.8075
+          },
+          "source": {
+            "AP50_95_macro": 27.3497,
+            "AP50_macro": 48.9179,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.1155,
+              "rider": 23.4386,
+              "car": 46.2108,
+              "truck": 39.0838,
+              "bus": 41.1268,
+              "train": 2.1817,
+              "motorcycle": 21.041,
+              "bicycle": 20.3222,
+              "traffic light": 22.1207,
+              "traffic sign": 27.8563
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.3244,
+              "rider": 45.7013,
+              "car": 75.5477,
+              "truck": 55.0902,
+              "bus": 53.9741,
+              "train": 2.1973,
+              "motorcycle": 42.3829,
+              "bicycle": 42.6255,
+              "traffic light": 56.7349,
+              "traffic sign": 54.6011
+            },
+            "AP50_95_sup9": 30.1462,
+            "primary_ap": 30.1462
+          }
+        },
+        "m1_m2_std_bn": {
+          "d_tgt_pp": -1.8907,
+          "d_src_pp": -2.3894,
+          "worst_cls_delta_pp": -4.7744,
+          "target": {
+            "AP50_95_macro": 21.1021,
+            "AP50_macro": 37.8559,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 13.891,
+              "rider": 11.8653,
+              "car": 30.148,
+              "truck": 30.9473,
+              "bus": 33.9724,
+              "train": 0.0,
+              "motorcycle": 23.1787,
+              "bicycle": 33.8187,
+              "traffic light": 8.841,
+              "traffic sign": 24.3588
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 28.9731,
+              "rider": 22.4788,
+              "car": 57.1072,
+              "truck": 46.1271,
+              "bus": 45.6984,
+              "train": 0.0,
+              "motorcycle": 45.4796,
+              "bicycle": 54.3263,
+              "traffic light": 28.8857,
+              "traffic sign": 49.4833
+            },
+            "AP50_95_sup9": 23.4468,
+            "primary_ap": 23.4468
+          },
+          "source": {
+            "AP50_95_macro": 26.7845,
+            "AP50_macro": 47.4476,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 28.5017,
+              "rider": 21.8361,
+              "car": 44.9336,
+              "truck": 36.3755,
+              "bus": 39.0513,
+              "train": 12.9118,
+              "motorcycle": 18.2838,
+              "bicycle": 18.8477,
+              "traffic light": 20.9184,
+              "traffic sign": 26.1846
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 57.7983,
+              "rider": 43.5358,
+              "car": 74.0627,
+              "truck": 51.9002,
+              "bus": 51.7384,
+              "train": 12.9291,
+              "motorcycle": 36.7925,
+              "bicycle": 39.6853,
+              "traffic light": 54.36,
+              "traffic sign": 51.6735
+            },
+            "AP50_95_sup9": 28.3259,
+            "primary_ap": 28.3259
+          }
+        }
+      },
+      "dua_n64": {
+        "n_images": 64,
+        "dua_batch_size": 4,
+        "n_steps": 16,
+        "final_momentum": 0.042157,
+        "adapt_wall_s": 0.476,
+        "d_tgt_pp": 0.3316,
+        "d_src_pp": -1.6,
+        "worst_cls_delta_pp": -2.3689,
+        "target": {
+          "AP50_95_macro": 23.1022,
+          "AP50_macro": 39.7273,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 14.8786,
+            "rider": 16.9361,
+            "car": 31.3888,
+            "truck": 31.0196,
+            "bus": 37.9074,
+            "train": 0.0,
+            "motorcycle": 25.473,
+            "bicycle": 37.4478,
+            "traffic light": 9.2145,
+            "traffic sign": 26.7558
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 32.1561,
+            "rider": 33.3121,
+            "car": 58.4404,
+            "truck": 49.4037,
+            "bus": 46.1488,
+            "train": 0.0,
+            "motorcycle": 36.4545,
+            "bicycle": 58.5307,
+            "traffic light": 30.1008,
+            "traffic sign": 52.7256
+          },
+          "AP50_95_sup9": 25.6691,
+          "primary_ap": 25.6691
+        },
+        "source": {
+          "AP50_95_macro": 26.2062,
+          "AP50_macro": 47.4479,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 29.1713,
+            "rider": 22.5346,
+            "car": 45.7432,
+            "truck": 37.2763,
+            "bus": 39.8461,
+            "train": 0.024,
+            "motorcycle": 19.2105,
+            "bicycle": 19.8457,
+            "traffic light": 21.3324,
+            "traffic sign": 27.0779
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 59.0827,
+            "rider": 44.7082,
+            "car": 75.0199,
+            "truck": 53.2198,
+            "bus": 52.6553,
+            "train": 0.0281,
+            "motorcycle": 39.7242,
+            "bicycle": 41.2831,
+            "traffic light": 55.2304,
+            "traffic sign": 53.527
+          },
+          "AP50_95_sup9": 29.1153,
+          "primary_ap": 29.1153
+        }
+      },
+      "policies": {
+        "pofa_v1": {
+          "action": "m1_m2_prbn_3ax_obl",
+          "d_tgt_pp": 0.3189,
+          "d_src_pp": -0.331,
+          "worst_cls_delta_pp": -1.1695
+        },
+        "phys_gate_025": {
+          "action": "m1_m2_interp_a025",
+          "d_tgt_pp": 0.6493,
+          "d_src_pp": -0.1045,
+          "worst_cls_delta_pp": -0.5168
+        },
+        "phys_gate_050": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": 0.313,
+          "d_src_pp": -0.6356,
+          "worst_cls_delta_pp": -1.5797
+        },
+        "out_only_uncond": {
+          "action": "m1_m2_prbn_3ax_obl",
+          "d_tgt_pp": 0.3189,
+          "d_src_pp": -0.331,
+          "worst_cls_delta_pp": -1.1695
+        }
+      },
+      "safe_oracle": {
+        "has_safe_positive": true,
+        "safe_candidates": [
+          "m1_m2_interp_a025",
+          "m1_m2_prbn_3ax_obl"
+        ],
+        "oracle_action": "m1_m2_interp_a025",
+        "oracle_d_tgt_pp": 0.6493,
+        "oracle_d_src_pp": -0.1045,
+        "pofa_outcome": "captured_safe",
+        "pofa_stage": "active",
+        "pofa_regret_pp": 0.3304
+      },
+      "raw_head_probe": null,
+      "tp_fp_decomposition": null
+    },
+    "synth_dark035_warm": {
+      "n_pool": 128,
+      "n_calib": 32,
+      "n_fb": 32,
+      "n_eval": 5258,
+      "target_base": {
+        "AP50_95_macro": 25.9836,
+        "AP50_macro": 46.2588,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 28.6709,
+          "rider": 22.5304,
+          "car": 45.4403,
+          "truck": 38.0819,
+          "bus": 40.6779,
+          "train": 0.0275,
+          "motorcycle": 19.805,
+          "bicycle": 18.7003,
+          "traffic light": 19.9042,
+          "traffic sign": 25.998
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 57.8373,
+          "rider": 44.3377,
+          "car": 74.3349,
+          "truck": 53.5842,
+          "bus": 52.28,
+          "train": 0.0381,
+          "motorcycle": 39.034,
+          "bicycle": 39.9521,
+          "traffic light": 50.8509,
+          "traffic sign": 50.3387
+        },
+        "AP50_95_sup9": 28.8677,
+        "primary_ap": 28.8677
+      },
+      "source_base": {
+        "AP50_95_macro": 27.6528,
+        "AP50_macro": 49.5624,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.5804,
+          "rider": 24.0121,
+          "car": 46.5626,
+          "truck": 40.0052,
+          "bus": 41.7441,
+          "train": 0.0905,
+          "motorcycle": 21.6955,
+          "bicycle": 20.8308,
+          "traffic light": 22.5567,
+          "traffic sign": 28.4502
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.9684,
+          "rider": 47.4989,
+          "car": 75.9923,
+          "truck": 56.3437,
+          "bus": 54.6346,
+          "train": 0.125,
+          "motorcycle": 44.2148,
+          "bicycle": 43.1963,
+          "traffic light": 57.1733,
+          "traffic sign": 55.477
+        },
+        "AP50_95_sup9": 30.7153,
+        "primary_ap": 30.7153
+      },
+      "n32_physics": {
+        "min_lolo_cos": 0.838,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.852,
+          "model.0.stem3.bn": 0.9193,
+          "model.0.stem4.bn": 0.838
+        },
+        "lvr_m1_signed": -0.7457,
+        "u_3ax_obl": [
+          -0.3919,
+          0.1055,
+          -0.0221
+        ],
+        "u_exp_abs": 0.3919,
+        "r2_A5": 0.8397,
+        "r2_A3": 0.834,
+        "r2_B": 0.6555,
+        "r2_AB": 0.9149
+      },
+      "n32_feedback": {
+        "keep": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6112,
+          "n_base_025": 931,
+          "n_act_005": 6112,
+          "n_act_025": 931,
+          "low_support_025": false,
+          "tgt_ret_025": 1.0,
+          "tgt_ret_010": 1.0,
+          "tgt_ret_eff": 1.0,
+          "src_ret_025": 1.0,
+          "det_ratio_005": 1.0,
+          "det_ratio_025": 1.0,
+          "snr_exp_ratio": 1.0,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.759,
+          "hflip_tp_count": 685,
+          "new_det_025_count": 0,
+          "new_det_hflip_verified": 0,
+          "new_det_hflip_prec": 0.0,
+          "micro_photo_f1": 0.9729,
+          "fisher_norm": 0.0
+        },
+        "m1_m2_interp_a025": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6112,
+          "n_base_025": 931,
+          "n_act_005": 6704,
+          "n_act_025": 1011,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9538,
+          "tgt_ret_010": 0.9267,
+          "tgt_ret_eff": 0.9538,
+          "src_ret_025": 0.9555,
+          "det_ratio_005": 1.0968,
+          "det_ratio_025": 1.0858,
+          "snr_exp_ratio": 0.99,
+          "matched_score_delta": 0.0078,
+          "uncond_score_delta": 0.0059,
+          "hflip_f1": 0.759,
+          "hflip_tp_count": 745,
+          "new_det_025_count": 123,
+          "new_det_hflip_verified": 51,
+          "new_det_hflip_prec": 0.4146,
+          "micro_photo_f1": 0.9701,
+          "fisher_norm": 1.5601
+        },
+        "m1_m2_interp_a050": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6112,
+          "n_base_025": 931,
+          "n_act_005": 7224,
+          "n_act_025": 1069,
+          "low_support_025": false,
+          "tgt_ret_025": 0.913,
+          "tgt_ret_010": 0.877,
+          "tgt_ret_eff": 0.913,
+          "src_ret_025": 0.9209,
+          "det_ratio_005": 1.1819,
+          "det_ratio_025": 1.1481,
+          "snr_exp_ratio": 0.9714,
+          "matched_score_delta": 0.0137,
+          "uncond_score_delta": 0.0078,
+          "hflip_f1": 0.7416,
+          "hflip_tp_count": 775,
+          "new_det_025_count": 219,
+          "new_det_hflip_verified": 86,
+          "new_det_hflip_prec": 0.3927,
+          "micro_photo_f1": 0.9687,
+          "fisher_norm": 3.1201
+        },
+        "m1_m2_std_seq": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6112,
+          "n_base_025": 931,
+          "n_act_005": 7389,
+          "n_act_025": 1074,
+          "low_support_025": false,
+          "tgt_ret_025": 0.898,
+          "tgt_ret_010": 0.8614,
+          "tgt_ret_eff": 0.898,
+          "src_ret_025": 0.9044,
+          "det_ratio_005": 1.2089,
+          "det_ratio_025": 1.1534,
+          "snr_exp_ratio": 0.9541,
+          "matched_score_delta": 0.0156,
+          "uncond_score_delta": 0.0059,
+          "hflip_f1": 0.7353,
+          "hflip_tp_count": 778,
+          "new_det_025_count": 238,
+          "new_det_hflip_verified": 102,
+          "new_det_hflip_prec": 0.4286,
+          "micro_photo_f1": 0.9727,
+          "fisher_norm": 4.6107
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "n_fb_imgs": 32,
+          "n_base_005": 6112,
+          "n_base_025": 931,
+          "n_act_005": 7080,
+          "n_act_025": 1049,
+          "low_support_025": false,
+          "tgt_ret_025": 0.9098,
+          "tgt_ret_010": 0.8618,
+          "tgt_ret_eff": 0.9098,
+          "src_ret_025": 0.8987,
+          "det_ratio_005": 1.1584,
+          "det_ratio_025": 1.1266,
+          "snr_exp_ratio": 0.9726,
+          "matched_score_delta": 0.0129,
+          "uncond_score_delta": 0.0059,
+          "hflip_f1": 0.7484,
+          "hflip_tp_count": 775,
+          "new_det_025_count": 202,
+          "new_det_hflip_verified": 84,
+          "new_det_hflip_prec": 0.4158,
+          "micro_photo_f1": 0.9615,
+          "fisher_norm": 3.5499
+        }
+      },
+      "n32_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 25.9836,
+            "AP50_macro": 46.2588,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 28.6709,
+              "rider": 22.5304,
+              "car": 45.4403,
+              "truck": 38.0819,
+              "bus": 40.6779,
+              "train": 0.0275,
+              "motorcycle": 19.805,
+              "bicycle": 18.7003,
+              "traffic light": 19.9042,
+              "traffic sign": 25.998
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 57.8373,
+              "rider": 44.3377,
+              "car": 74.3349,
+              "truck": 53.5842,
+              "bus": 52.28,
+              "train": 0.0381,
+              "motorcycle": 39.034,
+              "bicycle": 39.9521,
+              "traffic light": 50.8509,
+              "traffic sign": 50.3387
+            },
+            "AP50_95_sup9": 28.8677,
+            "primary_ap": 28.8677
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.4103,
+          "d_src_pp": -0.1239,
+          "worst_cls_delta_pp": 0.1609,
+          "target": {
+            "AP50_95_macro": 26.3517,
+            "AP50_macro": 46.8725,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.1893,
+              "rider": 22.915,
+              "car": 45.7936,
+              "truck": 38.4822,
+              "bus": 40.8745,
+              "train": 0.0147,
+              "motorcycle": 19.9659,
+              "bicycle": 18.9207,
+              "traffic light": 20.5791,
+              "traffic sign": 26.7822
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 58.6813,
+              "rider": 44.7285,
+              "car": 74.7754,
+              "truck": 54.2353,
+              "bus": 52.748,
+              "train": 0.0209,
+              "motorcycle": 39.1336,
+              "bicycle": 40.0704,
+              "traffic light": 52.4274,
+              "traffic sign": 51.9039
+            },
+            "AP50_95_sup9": 29.278,
+            "primary_ap": 29.278
+          },
+          "source": {
+            "AP50_95_macro": 27.5426,
+            "AP50_macro": 49.442,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.4753,
+              "rider": 24.0541,
+              "car": 46.4345,
+              "truck": 39.6916,
+              "bus": 41.2521,
+              "train": 0.104,
+              "motorcycle": 21.9046,
+              "bicycle": 20.6721,
+              "traffic light": 22.422,
+              "traffic sign": 28.4162
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.0579,
+              "rider": 47.0397,
+              "car": 75.792,
+              "truck": 55.9627,
+              "bus": 54.3765,
+              "train": 0.1381,
+              "motorcycle": 43.7791,
+              "bicycle": 43.4024,
+              "traffic light": 57.3068,
+              "traffic sign": 55.5651
+            },
+            "AP50_95_sup9": 30.5914,
+            "primary_ap": 30.5914
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": 0.4676,
+          "d_src_pp": -0.5511,
+          "worst_cls_delta_pp": -0.0319,
+          "target": {
+            "AP50_95_macro": 26.4031,
+            "AP50_macro": 46.9294,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.3139,
+              "rider": 23.266,
+              "car": 45.7406,
+              "truck": 38.2429,
+              "bus": 40.646,
+              "train": 0.013,
+              "motorcycle": 19.9378,
+              "bicycle": 19.0324,
+              "traffic light": 20.8148,
+              "traffic sign": 27.023
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 58.8465,
+              "rider": 44.9369,
+              "car": 74.8889,
+              "truck": 53.7323,
+              "bus": 52.7322,
+              "train": 0.0185,
+              "motorcycle": 38.6882,
+              "bicycle": 39.9616,
+              "traffic light": 53.161,
+              "traffic sign": 52.3274
+            },
+            "AP50_95_sup9": 29.3353,
+            "primary_ap": 29.3353
+          },
+          "source": {
+            "AP50_95_macro": 27.1579,
+            "AP50_macro": 48.7911,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.036,
+              "rider": 23.6385,
+              "car": 46.1423,
+              "truck": 39.1522,
+              "bus": 40.872,
+              "train": 0.1005,
+              "motorcycle": 21.0759,
+              "bicycle": 20.4809,
+              "traffic light": 22.0363,
+              "traffic sign": 28.044
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.3327,
+              "rider": 46.1539,
+              "car": 75.4382,
+              "truck": 55.1523,
+              "bus": 53.9408,
+              "train": 0.1345,
+              "motorcycle": 42.4476,
+              "bicycle": 42.7659,
+              "traffic light": 56.7118,
+              "traffic sign": 54.8332
+            },
+            "AP50_95_sup9": 30.1642,
+            "primary_ap": 30.1642
+          }
+        },
+        "m1_m2_std_seq": {
+          "d_tgt_pp": 0.3353,
+          "d_src_pp": -0.686,
+          "worst_cls_delta_pp": -0.4199,
+          "target": {
+            "AP50_95_macro": 26.2841,
+            "AP50_macro": 46.7193,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.2369,
+              "rider": 23.1834,
+              "car": 45.5935,
+              "truck": 37.9125,
+              "bus": 40.258,
+              "train": 0.0137,
+              "motorcycle": 19.9479,
+              "bicycle": 19.0394,
+              "traffic light": 20.7612,
+              "traffic sign": 26.8945
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 58.7695,
+              "rider": 44.3786,
+              "car": 74.8069,
+              "truck": 53.2287,
+              "bus": 52.3453,
+              "train": 0.0196,
+              "motorcycle": 39.1073,
+              "bicycle": 39.5347,
+              "traffic light": 53.0917,
+              "traffic sign": 51.9109
+            },
+            "AP50_95_sup9": 29.203,
+            "primary_ap": 29.203
+          },
+          "source": {
+            "AP50_95_macro": 27.0374,
+            "AP50_macro": 48.6017,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.857,
+              "rider": 23.737,
+              "car": 46.013,
+              "truck": 38.8072,
+              "bus": 40.6294,
+              "train": 0.1102,
+              "motorcycle": 21.2236,
+              "bicycle": 20.3394,
+              "traffic light": 21.8022,
+              "traffic sign": 27.8548
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 59.8182,
+              "rider": 46.4894,
+              "car": 75.2651,
+              "truck": 54.5557,
+              "bus": 53.7833,
+              "train": 0.1487,
+              "motorcycle": 42.9401,
+              "bicycle": 42.3302,
+              "traffic light": 56.386,
+              "traffic sign": 54.3
+            },
+            "AP50_95_sup9": 30.0293,
+            "primary_ap": 30.0293
+          }
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "d_tgt_pp": 0.4288,
+          "d_src_pp": -0.7044,
+          "worst_cls_delta_pp": 0.0155,
+          "target": {
+            "AP50_95_macro": 26.3685,
+            "AP50_macro": 46.8659,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.3339,
+              "rider": 23.2903,
+              "car": 45.6665,
+              "truck": 38.0974,
+              "bus": 40.7475,
+              "train": 0.0162,
+              "motorcycle": 20.1014,
+              "bicycle": 19.3372,
+              "traffic light": 20.5589,
+              "traffic sign": 26.5354
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 58.9585,
+              "rider": 45.0252,
+              "car": 74.7176,
+              "truck": 53.6943,
+              "bus": 52.6741,
+              "train": 0.0231,
+              "motorcycle": 39.0388,
+              "bicycle": 40.6242,
+              "traffic light": 52.402,
+              "traffic sign": 51.5009
+            },
+            "AP50_95_sup9": 29.2965,
+            "primary_ap": 29.2965
+          },
+          "source": {
+            "AP50_95_macro": 27.0251,
+            "AP50_macro": 48.6041,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.0993,
+              "rider": 23.5216,
+              "car": 46.1086,
+              "truck": 38.8909,
+              "bus": 40.7432,
+              "train": 0.153,
+              "motorcycle": 20.9354,
+              "bicycle": 20.493,
+              "traffic light": 21.6421,
+              "traffic sign": 27.6639
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.6127,
+              "rider": 45.5893,
+              "car": 75.4313,
+              "truck": 54.6578,
+              "bus": 53.8216,
+              "train": 0.2058,
+              "motorcycle": 42.4065,
+              "bicycle": 42.7816,
+              "traffic light": 56.0691,
+              "traffic sign": 54.465
+            },
+            "AP50_95_sup9": 30.0109,
+            "primary_ap": 30.0109
+          }
+        }
+      },
+      "n64_physics": {
+        "min_lolo_cos": 0.845,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.8608,
+          "model.0.stem3.bn": 0.9236,
+          "model.0.stem4.bn": 0.845
+        },
+        "lvr_m1_signed": -0.7586,
+        "u_3ax_obl": [
+          -0.3927,
+          0.1055,
+          -0.0234
+        ],
+        "u_exp_abs": 0.3927,
+        "r2_A5": 0.8454,
+        "r2_A3": 0.841,
+        "r2_B": 0.6611,
+        "r2_AB": 0.9175
+      },
+      "n64_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 25.9836,
+            "AP50_macro": 46.2588,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 28.6709,
+              "rider": 22.5304,
+              "car": 45.4403,
+              "truck": 38.0819,
+              "bus": 40.6779,
+              "train": 0.0275,
+              "motorcycle": 19.805,
+              "bicycle": 18.7003,
+              "traffic light": 19.9042,
+              "traffic sign": 25.998
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 57.8373,
+              "rider": 44.3377,
+              "car": 74.3349,
+              "truck": 53.5842,
+              "bus": 52.28,
+              "train": 0.0381,
+              "motorcycle": 39.034,
+              "bicycle": 39.9521,
+              "traffic light": 50.8509,
+              "traffic sign": 50.3387
+            },
+            "AP50_95_sup9": 28.8677,
+            "primary_ap": 28.8677
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.4136,
+          "d_src_pp": -0.1154,
+          "worst_cls_delta_pp": 0.0179,
+          "target": {
+            "AP50_95_macro": 26.3547,
+            "AP50_macro": 46.8366,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.1632,
+              "rider": 23.0739,
+              "car": 45.7816,
+              "truck": 38.4777,
+              "bus": 40.8752,
+              "train": 0.015,
+              "motorcycle": 19.8229,
+              "bicycle": 18.9787,
+              "traffic light": 20.5589,
+              "traffic sign": 26.8
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 58.6355,
+              "rider": 44.7319,
+              "car": 74.7362,
+              "truck": 54.1608,
+              "bus": 52.7264,
+              "train": 0.0214,
+              "motorcycle": 38.9493,
+              "bicycle": 40.0444,
+              "traffic light": 52.4078,
+              "traffic sign": 51.9523
+            },
+            "AP50_95_sup9": 29.2813,
+            "primary_ap": 29.2813
+          },
+          "source": {
+            "AP50_95_macro": 27.5504,
+            "AP50_macro": 49.453,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.482,
+              "rider": 24.0708,
+              "car": 46.4402,
+              "truck": 39.7238,
+              "bus": 41.2575,
+              "train": 0.1047,
+              "motorcycle": 21.9208,
+              "bicycle": 20.7254,
+              "traffic light": 22.3735,
+              "traffic sign": 28.4051
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 61.0574,
+              "rider": 47.04,
+              "car": 75.8056,
+              "truck": 56.0234,
+              "bus": 54.3069,
+              "train": 0.1392,
+              "motorcycle": 43.8028,
+              "bicycle": 43.5681,
+              "traffic light": 57.2822,
+              "traffic sign": 55.5044
+            },
+            "AP50_95_sup9": 30.5999,
+            "primary_ap": 30.5999
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": 0.4901,
+          "d_src_pp": -0.6031,
+          "worst_cls_delta_pp": -0.0553,
+          "target": {
+            "AP50_95_macro": 26.4233,
+            "AP50_macro": 46.9295,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.3308,
+              "rider": 23.2578,
+              "car": 45.7378,
+              "truck": 38.258,
+              "bus": 40.6226,
+              "train": 0.0132,
+              "motorcycle": 20.0993,
+              "bicycle": 19.0761,
+              "traffic light": 20.81,
+              "traffic sign": 27.0277
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 58.865,
+              "rider": 45.0594,
+              "car": 74.7445,
+              "truck": 53.7344,
+              "bus": 52.5494,
+              "train": 0.0188,
+              "motorcycle": 38.9988,
+              "bicycle": 39.9262,
+              "traffic light": 53.0556,
+              "traffic sign": 52.3426
+            },
+            "AP50_95_sup9": 29.3578,
+            "primary_ap": 29.3578
+          },
+          "source": {
+            "AP50_95_macro": 27.1113,
+            "AP50_macro": 48.7579,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.054,
+              "rider": 23.5719,
+              "car": 46.145,
+              "truck": 39.0789,
+              "bus": 40.7834,
+              "train": 0.104,
+              "motorcycle": 21.0393,
+              "bicycle": 20.2895,
+              "traffic light": 22.0149,
+              "traffic sign": 28.0325
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.3013,
+              "rider": 45.9552,
+              "car": 75.4347,
+              "truck": 55.1315,
+              "bus": 53.8641,
+              "train": 0.1392,
+              "motorcycle": 42.5542,
+              "bicycle": 42.6925,
+              "traffic light": 56.7072,
+              "traffic sign": 54.7995
+            },
+            "AP50_95_sup9": 30.1122,
+            "primary_ap": 30.1122
+          }
+        },
+        "m1_m2_std_bn": {
+          "d_tgt_pp": -0.6629,
+          "d_src_pp": -2.1929,
+          "worst_cls_delta_pp": -1.943,
+          "target": {
+            "AP50_95_macro": 25.3853,
+            "AP50_macro": 45.4631,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 28.4734,
+              "rider": 22.2238,
+              "car": 44.7674,
+              "truck": 36.1389,
+              "bus": 39.1232,
+              "train": 0.0094,
+              "motorcycle": 17.9216,
+              "bicycle": 18.5085,
+              "traffic light": 20.3775,
+              "traffic sign": 26.3089
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 57.4637,
+              "rider": 43.058,
+              "car": 73.7532,
+              "truck": 51.3089,
+              "bus": 51.7055,
+              "train": 0.0134,
+              "motorcycle": 35.2888,
+              "bicycle": 38.7459,
+              "traffic light": 52.2943,
+              "traffic sign": 50.9992
+            },
+            "AP50_95_sup9": 28.2048,
+            "primary_ap": 28.2048
+          },
+          "source": {
+            "AP50_95_macro": 25.6722,
+            "AP50_macro": 46.4557,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 28.6617,
+              "rider": 22.115,
+              "car": 44.9146,
+              "truck": 36.4961,
+              "bus": 38.9801,
+              "train": 0.0202,
+              "motorcycle": 19.3213,
+              "bicycle": 19.6634,
+              "traffic light": 20.4109,
+              "traffic sign": 26.1386
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 57.8943,
+              "rider": 44.3104,
+              "car": 73.8169,
+              "truck": 51.8832,
+              "bus": 51.8595,
+              "train": 0.0289,
+              "motorcycle": 38.476,
+              "bicycle": 41.4467,
+              "traffic light": 53.3718,
+              "traffic sign": 51.4695
+            },
+            "AP50_95_sup9": 28.5224,
+            "primary_ap": 28.5224
+          }
+        }
+      },
+      "dua_n64": {
+        "n_images": 64,
+        "dua_batch_size": 4,
+        "n_steps": 16,
+        "final_momentum": 0.042157,
+        "adapt_wall_s": 0.421,
+        "d_tgt_pp": 0.8874,
+        "d_src_pp": -0.8853,
+        "worst_cls_delta_pp": 0.0301,
+        "target": {
+          "AP50_95_macro": 26.7813,
+          "AP50_macro": 47.8383,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 29.6847,
+            "rider": 22.9705,
+            "car": 45.9681,
+            "truck": 38.9214,
+            "bus": 40.708,
+            "train": 0.0177,
+            "motorcycle": 21.0837,
+            "bicycle": 19.9786,
+            "traffic light": 21.207,
+            "traffic sign": 27.2734
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 59.5899,
+            "rider": 44.9059,
+            "car": 75.251,
+            "truck": 55.0415,
+            "bus": 52.9979,
+            "train": 0.0252,
+            "motorcycle": 41.9956,
+            "bicycle": 41.3733,
+            "traffic light": 54.1432,
+            "traffic sign": 53.0598
+          },
+          "AP50_95_sup9": 29.7551,
+          "primary_ap": 29.7551
+        },
+        "source": {
+          "AP50_95_macro": 26.8508,
+          "AP50_macro": 48.2148,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 29.6522,
+            "rider": 23.0857,
+            "car": 45.9757,
+            "truck": 38.4553,
+            "bus": 40.289,
+            "train": 0.0375,
+            "motorcycle": 21.0314,
+            "bicycle": 20.4696,
+            "traffic light": 21.8095,
+            "traffic sign": 27.7019
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 59.5851,
+            "rider": 44.8998,
+            "car": 75.1762,
+            "truck": 54.2716,
+            "bus": 53.3194,
+            "train": 0.0572,
+            "motorcycle": 42.0267,
+            "bicycle": 42.2356,
+            "traffic light": 56.1194,
+            "traffic sign": 54.4569
+          },
+          "AP50_95_sup9": 29.83,
+          "primary_ap": 29.83
+        }
+      },
+      "policies": {
+        "pofa_v1": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": 0.4676,
+          "d_src_pp": -0.5511,
+          "worst_cls_delta_pp": -0.0319
+        },
+        "phys_gate_025": {
+          "action": "m1_m2_interp_a025",
+          "d_tgt_pp": 0.4103,
+          "d_src_pp": -0.1239,
+          "worst_cls_delta_pp": 0.1609
+        },
+        "phys_gate_050": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": 0.4676,
+          "d_src_pp": -0.5511,
+          "worst_cls_delta_pp": -0.0319
+        },
+        "out_only_uncond": {
+          "action": "m1_m2_interp_a050",
+          "d_tgt_pp": 0.4676,
+          "d_src_pp": -0.5511,
+          "worst_cls_delta_pp": -0.0319
+        }
+      },
+      "safe_oracle": {
+        "has_safe_positive": true,
+        "safe_candidates": [
+          "m1_m2_interp_a025",
+          "m1_m2_interp_a050",
+          "m1_m2_std_seq",
+          "m1_m2_prbn_3ax_obl"
+        ],
+        "oracle_action": "m1_m2_interp_a050",
+        "oracle_d_tgt_pp": 0.4676,
+        "oracle_d_src_pp": -0.5511,
+        "pofa_outcome": "captured_safe",
+        "pofa_stage": "active",
+        "pofa_regret_pp": 0.0
+      },
+      "raw_head_probe": null,
+      "tp_fp_decomposition": null
+    },
+    "synth_dark055_blur_noise": {
+      "n_pool": 128,
+      "n_calib": 32,
+      "n_fb": 32,
+      "n_eval": 5258,
+      "target_base": {
+        "AP50_95_macro": 10.4018,
+        "AP50_macro": 18.7282,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 9.4336,
+          "rider": 4.0116,
+          "car": 27.0388,
+          "truck": 17.2697,
+          "bus": 21.073,
+          "train": 0.0107,
+          "motorcycle": 4.0323,
+          "bicycle": 3.217,
+          "traffic light": 7.7075,
+          "traffic sign": 10.2239
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 21.0721,
+          "rider": 9.4538,
+          "car": 48.2384,
+          "truck": 25.1467,
+          "bus": 27.6255,
+          "train": 0.0134,
+          "motorcycle": 9.0127,
+          "bicycle": 6.5577,
+          "traffic light": 19.6028,
+          "traffic sign": 20.5587
+        },
+        "AP50_95_sup9": 11.5564,
+        "primary_ap": 11.5564
+      },
+      "source_base": {
+        "AP50_95_macro": 27.6528,
+        "AP50_macro": 49.5624,
+        "per_class_ap50_95_pct": {
+          "pedestrian": 30.5804,
+          "rider": 24.0121,
+          "car": 46.5626,
+          "truck": 40.0052,
+          "bus": 41.7441,
+          "train": 0.0905,
+          "motorcycle": 21.6955,
+          "bicycle": 20.8308,
+          "traffic light": 22.5567,
+          "traffic sign": 28.4502
+        },
+        "per_class_ap50_pct": {
+          "pedestrian": 60.9684,
+          "rider": 47.4989,
+          "car": 75.9923,
+          "truck": 56.3437,
+          "bus": 54.6346,
+          "train": 0.125,
+          "motorcycle": 44.2148,
+          "bicycle": 43.1963,
+          "traffic light": 57.1733,
+          "traffic sign": 55.477
+        },
+        "AP50_95_sup9": 30.7153,
+        "primary_ap": 30.7153
+      },
+      "n32_physics": {
+        "min_lolo_cos": 0.2512,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.5205,
+          "model.0.stem3.bn": 0.2757,
+          "model.0.stem4.bn": 0.2512
+        },
+        "lvr_m1_signed": -0.3853,
+        "u_3ax_obl": [
+          -0.4218,
+          0.0292,
+          -0.0173
+        ],
+        "u_exp_abs": 0.4218,
+        "r2_A5": 0.1377,
+        "r2_A3": 0.1251,
+        "r2_B": 0.0169,
+        "r2_AB": 0.2237
+      },
+      "n32_feedback": {
+        "keep": {
+          "n_fb_imgs": 32,
+          "n_base_005": 5647,
+          "n_base_025": 561,
+          "n_act_005": 5647,
+          "n_act_025": 561,
+          "low_support_025": false,
+          "tgt_ret_025": 1.0,
+          "tgt_ret_010": 1.0,
+          "tgt_ret_eff": 1.0,
+          "src_ret_025": 1.0,
+          "det_ratio_005": 1.0,
+          "det_ratio_025": 1.0,
+          "snr_exp_ratio": 1.0,
+          "matched_score_delta": 0.0,
+          "uncond_score_delta": 0.0,
+          "hflip_f1": 0.7334,
+          "hflip_tp_count": 421,
+          "new_det_025_count": 0,
+          "new_det_hflip_verified": 0,
+          "new_det_hflip_prec": 0.0,
+          "micro_photo_f1": 0.9407,
+          "fisher_norm": 0.0
+        },
+        "m1_m2_interp_a025": {
+          "n_fb_imgs": 32,
+          "n_base_005": 5647,
+          "n_base_025": 561,
+          "n_act_005": 6020,
+          "n_act_025": 588,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8235,
+          "tgt_ret_010": 0.7602,
+          "tgt_ret_eff": 0.8235,
+          "src_ret_025": 0.8394,
+          "det_ratio_005": 1.066,
+          "det_ratio_025": 1.048,
+          "snr_exp_ratio": 0.9831,
+          "matched_score_delta": 0.0068,
+          "uncond_score_delta": -0.0103,
+          "hflip_f1": 0.7076,
+          "hflip_tp_count": 432,
+          "new_det_025_count": 126,
+          "new_det_hflip_verified": 53,
+          "new_det_hflip_prec": 0.4206,
+          "micro_photo_f1": 0.9308,
+          "fisher_norm": 1.9096
+        },
+        "m1_m2_interp_a050": {
+          "n_fb_imgs": 32,
+          "n_base_005": 5647,
+          "n_base_025": 561,
+          "n_act_005": 5655,
+          "n_act_025": 559,
+          "low_support_025": false,
+          "tgt_ret_025": 0.6756,
+          "tgt_ret_010": 0.5633,
+          "tgt_ret_eff": 0.6756,
+          "src_ret_025": 0.7125,
+          "det_ratio_005": 1.0014,
+          "det_ratio_025": 0.9964,
+          "snr_exp_ratio": 0.995,
+          "matched_score_delta": -0.0068,
+          "uncond_score_delta": -0.0586,
+          "hflip_f1": 0.669,
+          "hflip_tp_count": 381,
+          "new_det_025_count": 180,
+          "new_det_hflip_verified": 70,
+          "new_det_hflip_prec": 0.3889,
+          "micro_photo_f1": 0.9343,
+          "fisher_norm": 3.8193
+        },
+        "m1_m2_std_seq": {
+          "n_fb_imgs": 32,
+          "n_base_005": 5647,
+          "n_base_025": 561,
+          "n_act_005": 6248,
+          "n_act_025": 585,
+          "low_support_025": false,
+          "tgt_ret_025": 0.5971,
+          "tgt_ret_010": 0.4914,
+          "tgt_ret_eff": 0.5971,
+          "src_ret_025": 0.6318,
+          "det_ratio_005": 1.1064,
+          "det_ratio_025": 1.0427,
+          "snr_exp_ratio": 0.9424,
+          "matched_score_delta": -0.0137,
+          "uncond_score_delta": -0.1008,
+          "hflip_f1": 0.6878,
+          "hflip_tp_count": 401,
+          "new_det_025_count": 250,
+          "new_det_hflip_verified": 119,
+          "new_det_hflip_prec": 0.476,
+          "micro_photo_f1": 0.9374,
+          "fisher_norm": 5.9093
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "n_fb_imgs": 32,
+          "n_base_005": 5647,
+          "n_base_025": 561,
+          "n_act_005": 7647,
+          "n_act_025": 674,
+          "low_support_025": false,
+          "tgt_ret_025": 0.8895,
+          "tgt_ret_010": 0.8507,
+          "tgt_ret_eff": 0.8895,
+          "src_ret_025": 0.9242,
+          "det_ratio_005": 1.3541,
+          "det_ratio_025": 1.2011,
+          "snr_exp_ratio": 0.887,
+          "matched_score_delta": 0.0171,
+          "uncond_score_delta": 0.0059,
+          "hflip_f1": 0.6864,
+          "hflip_tp_count": 476,
+          "new_det_025_count": 175,
+          "new_det_hflip_verified": 68,
+          "new_det_hflip_prec": 0.3886,
+          "micro_photo_f1": 0.9337,
+          "fisher_norm": 3.4433
+        }
+      },
+      "n32_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 10.4018,
+            "AP50_macro": 18.7282,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 9.4336,
+              "rider": 4.0116,
+              "car": 27.0388,
+              "truck": 17.2697,
+              "bus": 21.073,
+              "train": 0.0107,
+              "motorcycle": 4.0323,
+              "bicycle": 3.217,
+              "traffic light": 7.7075,
+              "traffic sign": 10.2239
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 21.0721,
+              "rider": 9.4538,
+              "car": 48.2384,
+              "truck": 25.1467,
+              "bus": 27.6255,
+              "train": 0.0134,
+              "motorcycle": 9.0127,
+              "bicycle": 6.5577,
+              "traffic light": 19.6028,
+              "traffic sign": 20.5587
+            },
+            "AP50_95_sup9": 11.5564,
+            "primary_ap": 11.5564
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.0918,
+          "d_src_pp": -0.9389,
+          "worst_cls_delta_pp": -0.4632,
+          "target": {
+            "AP50_95_macro": 10.4843,
+            "AP50_macro": 19.0059,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 9.5793,
+              "rider": 3.6613,
+              "car": 26.756,
+              "truck": 17.7702,
+              "bus": 21.4449,
+              "train": 0.0095,
+              "motorcycle": 4.3594,
+              "bicycle": 2.7538,
+              "traffic light": 8.115,
+              "traffic sign": 10.3936
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 21.8423,
+              "rider": 9.2998,
+              "car": 47.7671,
+              "truck": 25.7356,
+              "bus": 28.1443,
+              "train": 0.0118,
+              "motorcycle": 9.6478,
+              "bicycle": 5.7477,
+              "traffic light": 20.6041,
+              "traffic sign": 21.258
+            },
+            "AP50_95_sup9": 11.6482,
+            "primary_ap": 11.6482
+          },
+          "source": {
+            "AP50_95_macro": 28.0951,
+            "AP50_macro": 49.3025,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.6587,
+              "rider": 22.6985,
+              "car": 45.8617,
+              "truck": 38.8389,
+              "bus": 41.0845,
+              "train": 12.9633,
+              "motorcycle": 19.9851,
+              "bicycle": 20.3043,
+              "traffic light": 21.6913,
+              "traffic sign": 27.8648
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 59.5171,
+              "rider": 44.414,
+              "car": 74.7469,
+              "truck": 55.1028,
+              "bus": 53.522,
+              "train": 13.0178,
+              "motorcycle": 40.116,
+              "bicycle": 42.5642,
+              "traffic light": 55.5567,
+              "traffic sign": 54.4676
+            },
+            "AP50_95_sup9": 29.7764,
+            "primary_ap": 29.7764
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": -1.968,
+          "d_src_pp": -2.9028,
+          "worst_cls_delta_pp": -4.6021,
+          "target": {
+            "AP50_95_macro": 8.6304,
+            "AP50_macro": 15.7616,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 7.9794,
+              "rider": 2.4558,
+              "car": 24.0115,
+              "truck": 14.4855,
+              "bus": 16.4709,
+              "train": 0.0084,
+              "motorcycle": 2.8688,
+              "bicycle": 1.6076,
+              "traffic light": 7.1545,
+              "traffic sign": 9.2614
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 18.3037,
+              "rider": 6.6043,
+              "car": 43.3115,
+              "truck": 21.4367,
+              "bus": 21.957,
+              "train": 0.012,
+              "motorcycle": 5.7994,
+              "bicycle": 3.2054,
+              "traffic light": 18.031,
+              "traffic sign": 18.9548
+            },
+            "AP50_95_sup9": 9.5884,
+            "primary_ap": 9.5884
+          },
+          "source": {
+            "AP50_95_macro": 25.6818,
+            "AP50_macro": 45.5437,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 27.4549,
+              "rider": 20.4273,
+              "car": 44.4329,
+              "truck": 36.1087,
+              "bus": 39.1337,
+              "train": 6.5053,
+              "motorcycle": 18.0737,
+              "bicycle": 18.2,
+              "traffic light": 20.1317,
+              "traffic sign": 26.3499
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 55.9427,
+              "rider": 40.2998,
+              "car": 72.5393,
+              "truck": 51.8444,
+              "bus": 50.8405,
+              "train": 6.5553,
+              "motorcycle": 35.6403,
+              "bicycle": 37.9613,
+              "traffic light": 52.0432,
+              "traffic sign": 51.7702
+            },
+            "AP50_95_sup9": 27.8125,
+            "primary_ap": 27.8125
+          }
+        },
+        "m1_m2_std_seq": {
+          "d_tgt_pp": -3.7692,
+          "d_src_pp": -4.7299,
+          "worst_cls_delta_pp": -9.0816,
+          "target": {
+            "AP50_95_macro": 7.0085,
+            "AP50_macro": 12.9383,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 6.2241,
+              "rider": 1.7258,
+              "car": 21.1912,
+              "truck": 10.8233,
+              "bus": 11.9914,
+              "train": 0.0,
+              "motorcycle": 1.8911,
+              "bicycle": 1.2408,
+              "traffic light": 6.8216,
+              "traffic sign": 8.1754
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 14.408,
+              "rider": 4.2059,
+              "car": 39.0882,
+              "truck": 16.0234,
+              "bus": 16.0705,
+              "train": 0.0,
+              "motorcycle": 3.7024,
+              "bicycle": 2.1751,
+              "traffic light": 17.0158,
+              "traffic sign": 16.694
+            },
+            "AP50_95_sup9": 7.7872,
+            "primary_ap": 7.7872
+          },
+          "source": {
+            "AP50_95_macro": 23.3917,
+            "AP50_macro": 41.7912,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 25.9058,
+              "rider": 18.0319,
+              "car": 43.3969,
+              "truck": 32.989,
+              "bus": 37.9635,
+              "train": 0.0485,
+              "motorcycle": 15.45,
+              "bicycle": 15.6459,
+              "traffic light": 18.9871,
+              "traffic sign": 25.4988
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 53.2494,
+              "rider": 36.6728,
+              "car": 70.6179,
+              "truck": 47.1897,
+              "bus": 49.3223,
+              "train": 0.0766,
+              "motorcycle": 30.4883,
+              "bicycle": 32.1635,
+              "traffic light": 48.5049,
+              "traffic sign": 49.6265
+            },
+            "AP50_95_sup9": 25.9854,
+            "primary_ap": 25.9854
+          }
+        },
+        "m1_m2_prbn_3ax_obl": {
+          "d_tgt_pp": -0.7742,
+          "d_src_pp": -0.5686,
+          "worst_cls_delta_pp": -1.5263,
+          "target": {
+            "AP50_95_macro": 9.705,
+            "AP50_macro": 17.6844,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 8.9905,
+              "rider": 3.4286,
+              "car": 26.415,
+              "truck": 15.8673,
+              "bus": 19.7409,
+              "train": 0.0101,
+              "motorcycle": 2.506,
+              "bicycle": 2.6596,
+              "traffic light": 7.479,
+              "traffic sign": 9.953
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 20.2213,
+              "rider": 8.6099,
+              "car": 47.2079,
+              "truck": 23.7428,
+              "bus": 25.8824,
+              "train": 0.0202,
+              "motorcycle": 6.0533,
+              "bicycle": 5.9532,
+              "traffic light": 18.9709,
+              "traffic sign": 20.1818
+            },
+            "AP50_95_sup9": 10.7822,
+            "primary_ap": 10.7822
+          },
+          "source": {
+            "AP50_95_macro": 27.1395,
+            "AP50_macro": 48.819,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.2854,
+              "rider": 23.626,
+              "car": 46.2172,
+              "truck": 39.1294,
+              "bus": 40.9731,
+              "train": 0.074,
+              "motorcycle": 20.9529,
+              "bicycle": 20.3911,
+              "traffic light": 21.9095,
+              "traffic sign": 27.836
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.894,
+              "rider": 46.0525,
+              "car": 75.5556,
+              "truck": 55.3824,
+              "bus": 54.1425,
+              "train": 0.0955,
+              "motorcycle": 42.0641,
+              "bicycle": 42.4919,
+              "traffic light": 56.7648,
+              "traffic sign": 54.7463
+            },
+            "AP50_95_sup9": 30.1467,
+            "primary_ap": 30.1467
+          }
+        }
+      },
+      "n64_physics": {
+        "min_lolo_cos": 0.25,
+        "lolo_by_layer": {
+          "model.0.stem1.bn": 0.5131,
+          "model.0.stem3.bn": 0.2753,
+          "model.0.stem4.bn": 0.25
+        },
+        "lvr_m1_signed": -0.3891,
+        "u_3ax_obl": [
+          -0.4198,
+          0.0234,
+          -0.0166
+        ],
+        "u_exp_abs": 0.4198,
+        "r2_A5": 0.1341,
+        "r2_A3": 0.1233,
+        "r2_B": 0.0174,
+        "r2_AB": 0.2233
+      },
+      "n64_evals": {
+        "keep": {
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 10.4018,
+            "AP50_macro": 18.7282,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 9.4336,
+              "rider": 4.0116,
+              "car": 27.0388,
+              "truck": 17.2697,
+              "bus": 21.073,
+              "train": 0.0107,
+              "motorcycle": 4.0323,
+              "bicycle": 3.217,
+              "traffic light": 7.7075,
+              "traffic sign": 10.2239
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 21.0721,
+              "rider": 9.4538,
+              "car": 48.2384,
+              "truck": 25.1467,
+              "bus": 27.6255,
+              "train": 0.0134,
+              "motorcycle": 9.0127,
+              "bicycle": 6.5577,
+              "traffic light": 19.6028,
+              "traffic sign": 20.5587
+            },
+            "AP50_95_sup9": 11.5564,
+            "primary_ap": 11.5564
+          },
+          "source": {
+            "AP50_95_macro": 27.6528,
+            "AP50_macro": 49.5624,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 30.5804,
+              "rider": 24.0121,
+              "car": 46.5626,
+              "truck": 40.0052,
+              "bus": 41.7441,
+              "train": 0.0905,
+              "motorcycle": 21.6955,
+              "bicycle": 20.8308,
+              "traffic light": 22.5567,
+              "traffic sign": 28.4502
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 60.9684,
+              "rider": 47.4989,
+              "car": 75.9923,
+              "truck": 56.3437,
+              "bus": 54.6346,
+              "train": 0.125,
+              "motorcycle": 44.2148,
+              "bicycle": 43.1963,
+              "traffic light": 57.1733,
+              "traffic sign": 55.477
+            },
+            "AP50_95_sup9": 30.7153,
+            "primary_ap": 30.7153
+          }
+        },
+        "m1_m2_interp_a025": {
+          "d_tgt_pp": 0.0958,
+          "d_src_pp": -0.9376,
+          "worst_cls_delta_pp": -0.458,
+          "target": {
+            "AP50_95_macro": 10.4878,
+            "AP50_macro": 19.0009,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 9.5733,
+              "rider": 3.6143,
+              "car": 26.76,
+              "truck": 17.7859,
+              "bus": 21.4813,
+              "train": 0.0083,
+              "motorcycle": 4.4141,
+              "bicycle": 2.759,
+              "traffic light": 8.1163,
+              "traffic sign": 10.366
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 21.8338,
+              "rider": 9.2227,
+              "car": 47.7538,
+              "truck": 25.7744,
+              "bus": 28.1507,
+              "train": 0.0104,
+              "motorcycle": 9.7007,
+              "bicycle": 5.7929,
+              "traffic light": 20.5713,
+              "traffic sign": 21.1983
+            },
+            "AP50_95_sup9": 11.6522,
+            "primary_ap": 11.6522
+          },
+          "source": {
+            "AP50_95_macro": 28.0964,
+            "AP50_macro": 49.3183,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 29.6407,
+              "rider": 22.7533,
+              "car": 45.859,
+              "truck": 38.8938,
+              "bus": 41.0109,
+              "train": 12.9643,
+              "motorcycle": 20.0766,
+              "bicycle": 20.2105,
+              "traffic light": 21.6906,
+              "traffic sign": 27.8642
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 59.5538,
+              "rider": 44.6113,
+              "car": 74.7321,
+              "truck": 55.0981,
+              "bus": 53.5068,
+              "train": 13.0197,
+              "motorcycle": 40.0629,
+              "bicycle": 42.6395,
+              "traffic light": 55.4817,
+              "traffic sign": 54.4778
+            },
+            "AP50_95_sup9": 29.7777,
+            "primary_ap": 29.7777
+          }
+        },
+        "m1_m2_interp_a050": {
+          "d_tgt_pp": -1.9361,
+          "d_src_pp": -2.8865,
+          "worst_cls_delta_pp": -4.5026,
+          "target": {
+            "AP50_95_macro": 8.6592,
+            "AP50_macro": 15.815,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 7.9855,
+              "rider": 2.5092,
+              "car": 24.0735,
+              "truck": 14.5014,
+              "bus": 16.5704,
+              "train": 0.0091,
+              "motorcycle": 2.8834,
+              "bicycle": 1.6559,
+              "traffic light": 7.1535,
+              "traffic sign": 9.2501
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 18.3358,
+              "rider": 6.7695,
+              "car": 43.3531,
+              "truck": 21.483,
+              "bus": 22.1011,
+              "train": 0.0114,
+              "motorcycle": 5.9277,
+              "bicycle": 3.2686,
+              "traffic light": 17.9942,
+              "traffic sign": 18.9057
+            },
+            "AP50_95_sup9": 9.6203,
+            "primary_ap": 9.6203
+          },
+          "source": {
+            "AP50_95_macro": 25.695,
+            "AP50_macro": 45.5394,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 27.4331,
+              "rider": 20.4347,
+              "car": 44.4328,
+              "truck": 36.0775,
+              "bus": 39.1701,
+              "train": 6.4911,
+              "motorcycle": 18.1955,
+              "bicycle": 18.1919,
+              "traffic light": 20.1615,
+              "traffic sign": 26.362
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 55.8858,
+              "rider": 40.3533,
+              "car": 72.5377,
+              "truck": 51.9024,
+              "bus": 50.909,
+              "train": 6.5325,
+              "motorcycle": 35.7786,
+              "bicycle": 37.6813,
+              "traffic light": 52.041,
+              "traffic sign": 51.7721
+            },
+            "AP50_95_sup9": 27.8288,
+            "primary_ap": 27.8288
+          }
+        },
+        "m1_m2_std_bn": {
+          "d_tgt_pp": -5.8804,
+          "d_src_pp": -9.157,
+          "worst_cls_delta_pp": -13.3715,
+          "target": {
+            "AP50_95_macro": 5.1087,
+            "AP50_macro": 9.6326,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 4.6287,
+              "rider": 1.1051,
+              "car": 17.5743,
+              "truck": 5.9816,
+              "bus": 7.7015,
+              "train": 0.0035,
+              "motorcycle": 1.58,
+              "bicycle": 0.8066,
+              "traffic light": 5.2978,
+              "traffic sign": 6.4083
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 10.3836,
+              "rider": 3.2818,
+              "car": 32.0696,
+              "truck": 9.8885,
+              "bus": 10.7255,
+              "train": 0.0119,
+              "motorcycle": 3.0657,
+              "bicycle": 1.199,
+              "traffic light": 13.1126,
+              "traffic sign": 12.5875
+            },
+            "AP50_95_sup9": 5.676,
+            "primary_ap": 5.676
+          },
+          "source": {
+            "AP50_95_macro": 19.4114,
+            "AP50_macro": 35.3643,
+            "per_class_ap50_95_pct": {
+              "pedestrian": 21.2668,
+              "rider": 15.1356,
+              "car": 40.359,
+              "truck": 26.4997,
+              "bus": 30.3081,
+              "train": 0.0891,
+              "motorcycle": 12.8762,
+              "bicycle": 9.4856,
+              "traffic light": 16.2806,
+              "traffic sign": 21.8128
+            },
+            "per_class_ap50_pct": {
+              "pedestrian": 45.4502,
+              "rider": 31.0986,
+              "car": 65.9588,
+              "truck": 38.8313,
+              "bus": 39.9194,
+              "train": 0.1465,
+              "motorcycle": 25.1004,
+              "bicycle": 21.3249,
+              "traffic light": 42.7663,
+              "traffic sign": 43.047
+            },
+            "AP50_95_sup9": 21.5583,
+            "primary_ap": 21.5583
+          }
+        }
+      },
+      "dua_n64": {
+        "n_images": 64,
+        "dua_batch_size": 4,
+        "n_steps": 16,
+        "final_momentum": 0.042157,
+        "adapt_wall_s": 0.5075,
+        "d_tgt_pp": 1.7366,
+        "d_src_pp": -3.2046,
+        "worst_cls_delta_pp": 0.499,
+        "target": {
+          "AP50_95_macro": 11.968,
+          "AP50_macro": 21.8698,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 10.7522,
+            "rider": 5.8751,
+            "car": 28.4578,
+            "truck": 20.4718,
+            "bus": 22.863,
+            "train": 0.0423,
+            "motorcycle": 6.6288,
+            "bicycle": 3.716,
+            "traffic light": 9.1028,
+            "traffic sign": 11.7697
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 24.4216,
+            "rider": 13.0042,
+            "car": 50.4239,
+            "truck": 30.2298,
+            "bus": 30.548,
+            "train": 0.0604,
+            "motorcycle": 14.2965,
+            "bicycle": 7.9103,
+            "traffic light": 23.4025,
+            "traffic sign": 24.4008
+          },
+          "AP50_95_sup9": 13.293,
+          "primary_ap": 13.293
+        },
+        "source": {
+          "AP50_95_macro": 24.7645,
+          "AP50_macro": 44.6386,
+          "per_class_ap50_95_pct": {
+            "pedestrian": 27.9068,
+            "rider": 20.3756,
+            "car": 44.3744,
+            "truck": 35.9229,
+            "bus": 39.0582,
+            "train": 0.0484,
+            "motorcycle": 17.0279,
+            "bicycle": 17.2048,
+            "traffic light": 20.409,
+            "traffic sign": 25.3168
+          },
+          "per_class_ap50_pct": {
+            "pedestrian": 56.6726,
+            "rider": 39.7605,
+            "car": 72.8069,
+            "truck": 51.3255,
+            "bus": 51.3314,
+            "train": 0.0633,
+            "motorcycle": 35.2404,
+            "bicycle": 36.6945,
+            "traffic light": 52.2104,
+            "traffic sign": 50.2802
+          },
+          "AP50_95_sup9": 27.5107,
+          "primary_ap": 27.5107
+        }
+      },
+      "policies": {
+        "pofa_v1": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        },
+        "phys_gate_025": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        },
+        "phys_gate_050": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        },
+        "out_only_uncond": {
+          "action": "keep",
+          "d_tgt_pp": 0.0,
+          "d_src_pp": 0.0,
+          "worst_cls_delta_pp": 0.0
+        }
+      },
+      "safe_oracle": {
+        "has_safe_positive": true,
+        "safe_candidates": [
+          "m1_m2_interp_a025"
+        ],
+        "oracle_action": "m1_m2_interp_a025",
+        "oracle_d_tgt_pp": 0.0918,
+        "oracle_d_src_pp": -0.9389,
+        "pofa_outcome": "missed_safe",
+        "pofa_stage": "stage1",
+        "pofa_regret_pp": 0.0918
+      },
+      "raw_head_probe": null,
+      "tp_fp_decomposition": null
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "fasterrcnn_convnext_t",
+  "dataset": "bdd100k",
+  "seed": 42,
+  "epochs": 9,
+  "best_ap": 17.648450029291926,
+  "best_epoch": 8,
+  "elapsed_min": 44.37
+}

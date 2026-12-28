@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "fasterrcnn_r50_v2",
+  "dataset": "bdd100k",
+  "seed": 44,
+  "epochs": 9,
+  "best_ap": 22.1396280108023,
+  "best_epoch": 8,
+  "elapsed_min": 85.85
+}

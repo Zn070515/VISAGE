@@ -1,0 +1,10 @@
+{
+  "done": true,
+  "family": "retinanet_r50_v2",
+  "dataset": "bdd100k",
+  "seed": 44,
+  "epochs": 9,
+  "best_ap": 15.80482577950324,
+  "best_epoch": 8,
+  "elapsed_min": 84.17
+}

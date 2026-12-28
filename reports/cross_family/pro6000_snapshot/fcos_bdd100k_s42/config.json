@@ -1,0 +1,64 @@
+{
+  "family": "fcos_r50",
+  "dataset": "bdd100k",
+  "condition": "rgb_full",
+  "seed": 42,
+  "epochs": 9,
+  "imgsz": 640,
+  "batch": 32,
+  "eval_batch": 64,
+  "workers": 8,
+  "device": "cuda:0",
+  "lr": 0.00015,
+  "backbone_lr_mult": 0.5,
+  "weight_decay": 0.0001,
+  "warmup_epochs": 1.0,
+  "grad_clip": 10.0,
+  "hflip": 0.5,
+  "photometric": "none",
+  "amp_mode": "bf16",
+  "eval_every": 3,
+  "init_weights": null,
+  "u8_cache_dir": "/root/autodl-tmp/cache_u8",
+  "out": "runs/cross_family_pro6000/fcos_bdd100k_s42",
+  "allow_overwrite": true,
+  "limit_train": 0,
+  "limit_val": 0,
+  "params": 32138320,
+  "classes": [
+    "pedestrian",
+    "rider",
+    "car",
+    "truck",
+    "bus",
+    "train",
+    "motorcycle",
+    "bicycle",
+    "traffic light",
+    "traffic sign"
+  ],
+  "init_info": {
+    "family": "fcos_r50",
+    "pretrained": true,
+    "n_bn2d": 53,
+    "n_frozen_bn": 0,
+    "n_unfrozen_bn": 53
+  },
+  "family_spec": {
+    "paradigm": "1-stage anchor-free ResNet-FPN CNN",
+    "norm_type": "BatchNorm2d (trainable, 0 FrozenBN)",
+    "postproc": "NMS",
+    "obs_layers": [
+      "backbone.body.bn1",
+      "backbone.body.layer1.0.bn1",
+      "backbone.body.layer1.0.bn2"
+    ],
+    "act_layers": [
+      "backbone.body.layer1.0.bn1",
+      "backbone.body.layer1.0.bn2"
+    ]
+  },
+  "train_n": 10003,
+  "val_n": 1507,
+  "started": "2026-12-27T13:54:00"
+}

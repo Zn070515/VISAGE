@@ -1,0 +1,58 @@
+{
+  "family": "retinanet_r50_v2",
+  "dataset": "antmoving",
+  "condition": "rgb_full",
+  "seed": 44,
+  "epochs": 10,
+  "imgsz": 320,
+  "batch": 64,
+  "eval_batch": 128,
+  "workers": 8,
+  "device": "cuda:0",
+  "lr": 0.00015,
+  "backbone_lr_mult": 0.5,
+  "weight_decay": 0.0001,
+  "warmup_epochs": 1.0,
+  "grad_clip": 10.0,
+  "hflip": 0.5,
+  "photometric": "none",
+  "amp_mode": "bf16",
+  "eval_every": 5,
+  "init_weights": null,
+  "u8_cache_dir": "/root/autodl-tmp/cache_u8",
+  "out": "runs/cross_family_pro6000/retinanet_antmoving_s44",
+  "allow_overwrite": true,
+  "limit_train": 0,
+  "limit_val": 0,
+  "params": 36434586,
+  "classes": [
+    "baseball",
+    "bear_brown",
+    "bear_white",
+    "sandbag_blue",
+    "sandbag_red"
+  ],
+  "init_info": {
+    "family": "retinanet_r50_v2",
+    "pretrained": true,
+    "n_bn2d": 53,
+    "n_frozen_bn": 0
+  },
+  "family_spec": {
+    "paradigm": "1-stage anchor-based Focal-Loss CNN",
+    "norm_type": "BatchNorm2d (trainable, 0 FrozenBN)",
+    "postproc": "NMS",
+    "obs_layers": [
+      "backbone.body.bn1",
+      "backbone.body.layer1.0.bn1",
+      "backbone.body.layer1.0.bn2"
+    ],
+    "act_layers": [
+      "backbone.body.layer1.0.bn1",
+      "backbone.body.layer1.0.bn2"
+    ]
+  },
+  "train_n": 4027,
+  "val_n": 849,
+  "started": "2026-12-27T23:42:49"
+}

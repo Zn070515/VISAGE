@@ -1,0 +1,3429 @@
+{
+  "family": "retinanet_r50_v2",
+  "dataset": "tirod",
+  "ckpt_path": "runs/cross_family_pro6000/retinanet_tirod_s44/best.pt",
+  "imgsz": 640,
+  "source_tp_fp": {
+    "total_gt": 1149,
+    "conf_0.05": {
+      "tp": 1027,
+      "fp": 40607,
+      "fn": 122,
+      "n_dt": 41634,
+      "precision_pct": 2.47,
+      "recall_pct": 89.38,
+      "f1_pct": 4.8
+    },
+    "conf_0.25": {
+      "tp": 800,
+      "fp": 2215,
+      "fn": 349,
+      "n_dt": 3015,
+      "precision_pct": 26.53,
+      "recall_pct": 69.63,
+      "f1_pct": 38.42
+    }
+  },
+  "supp_b_nref_unlabeled_b": {
+    "Nref_32": {
+      "unlabeled_B": {
+        "rank_B": 1,
+        "n_contrasts": 4,
+        "max_luma_gap": 0.00495,
+        "theta_min_5ax_deg": 34.46,
+        "theta_min_3ax_deg": 53.11,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": 0.6602,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0325,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.8065,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.2734,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": 0.4342,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.0473,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.6007,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.2264,
+            "stage1_pass": true
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.6777,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3088,
+            "stage1_pass": true
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.8206,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.3614,
+            "stage1_pass": false
+          }
+        }
+      }
+    },
+    "Nref_64": {
+      "unlabeled_B": {
+        "rank_B": 1,
+        "n_contrasts": 4,
+        "max_luma_gap": 0.01449,
+        "theta_min_5ax_deg": 25.63,
+        "theta_min_3ax_deg": 48.72,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": 0.1225,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0458,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.5789,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.4085,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": 0.0798,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.0333,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.3532,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.3005,
+            "stage1_pass": false
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.6244,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3257,
+            "stage1_pass": true
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.5957,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.4865,
+            "stage1_pass": false
+          }
+        }
+      },
+      "labeled_B": {
+        "rank_B": 1,
+        "n_contrasts": 8,
+        "max_luma_gap": 0.00923,
+        "theta_min_5ax_deg": 24.86,
+        "theta_min_3ax_deg": 46.8,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": 0.1879,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0529,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.5609,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.4252,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": 0.5336,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.015,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.4067,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.2942,
+            "stage1_pass": false
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.6451,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3444,
+            "stage1_pass": true
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.6894,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.4863,
+            "stage1_pass": false
+          }
+        }
+      }
+    },
+    "Nref_128": {
+      "unlabeled_B": {
+        "rank_B": 1,
+        "n_contrasts": 4,
+        "max_luma_gap": 0.01154,
+        "theta_min_5ax_deg": 28.33,
+        "theta_min_3ax_deg": 46.88,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": -0.3085,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0872,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.747,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.4545,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": 0.4742,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.0376,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.6355,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.3732,
+            "stage1_pass": true
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.2267,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3277,
+            "stage1_pass": false
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.8378,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.5469,
+            "stage1_pass": false
+          }
+        }
+      },
+      "labeled_B": {
+        "rank_B": 1,
+        "n_contrasts": 10,
+        "max_luma_gap": 0.01154,
+        "theta_min_5ax_deg": 31.62,
+        "theta_min_3ax_deg": 47.92,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": 0.0593,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0751,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.8126,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.4207,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": 0.679,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.0157,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.6628,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.3642,
+            "stage1_pass": true
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.3198,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3221,
+            "stage1_pass": false
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.8591,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.5225,
+            "stage1_pass": false
+          }
+        }
+      }
+    },
+    "Nref_192": {
+      "unlabeled_B": {
+        "rank_B": 1,
+        "n_contrasts": 4,
+        "max_luma_gap": 0.01237,
+        "theta_min_5ax_deg": 28.15,
+        "theta_min_3ax_deg": 46.8,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": -0.2357,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0684,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.7523,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.439,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": -0.1616,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.0618,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.6265,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.3643,
+            "stage1_pass": true
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.0611,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3083,
+            "stage1_pass": false
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.8283,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.5377,
+            "stage1_pass": false
+          }
+        }
+      },
+      "labeled_B": {
+        "rank_B": 2,
+        "n_contrasts": 11,
+        "max_luma_gap": 0.01054,
+        "theta_min_5ax_deg": 24.29,
+        "theta_min_3ax_deg": 44.8,
+        "targets": {
+          "venue_high": {
+            "min_lolo_cos": 0.433,
+            "lvr_m1_signed": 1.0001,
+            "u_exp_abs": 0.0443,
+            "stage1_pass": false
+          },
+          "venue_low": {
+            "min_lolo_cos": 0.7738,
+            "lvr_m1_signed": 1.2554,
+            "u_exp_abs": 0.4668,
+            "stage1_pass": false
+          },
+          "High_Fog": {
+            "min_lolo_cos": 0.6342,
+            "lvr_m1_signed": -1.1241,
+            "u_exp_abs": 0.0405,
+            "stage1_pass": false
+          },
+          "High_Rain": {
+            "min_lolo_cos": 0.7061,
+            "lvr_m1_signed": -0.0719,
+            "u_exp_abs": 0.3345,
+            "stage1_pass": true
+          },
+          "Low_Fog": {
+            "min_lolo_cos": 0.4469,
+            "lvr_m1_signed": -0.5999,
+            "u_exp_abs": 0.3738,
+            "stage1_pass": false
+          },
+          "Low_Rain": {
+            "min_lolo_cos": 0.8315,
+            "lvr_m1_signed": 0.1974,
+            "u_exp_abs": 0.5534,
+            "stage1_pass": false
+          }
+        }
+      }
+    }
+  },
+  "targets": {
+    "venue_high": {
+      "target_base_ap": 17.4154,
+      "source_base_ap": 33.1319,
+      "simple_gate_obs": {
+        "early_bn_fisher_drift": 9.1419,
+        "src_mean_conf_010": 0.2014,
+        "tgt_mean_conf_010": 0.1796,
+        "conf_drop": 0.0219
+      },
+      "tp_fp_decomposition": {
+        "keep": {
+          "total_gt": 390,
+          "conf_0.05": {
+            "tp": 145,
+            "fp": 9723,
+            "fn": 245,
+            "n_dt": 9868,
+            "precision_pct": 1.47,
+            "recall_pct": 37.18,
+            "f1_pct": 2.83
+          },
+          "conf_0.25": {
+            "tp": 101,
+            "fp": 197,
+            "fn": 289,
+            "n_dt": 298,
+            "precision_pct": 33.89,
+            "recall_pct": 25.9,
+            "f1_pct": 29.36
+          }
+        }
+      },
+      "grad_tta": {
+        "tent_n64": {
+          "method": "tent_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 16,
+          "n_skipped": 0,
+          "adapt_wall_s": 2.4378,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 0.8597,
+          "d_src_pp": -3.0489,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 18.2751,
+            "AP50_macro": 29.3475,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 40.9489,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 13.8764,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 71.4715,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 16.5711,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 18.2751,
+            "primary_ap": 18.2751
+          },
+          "source": {
+            "AP50_95_macro": 30.083,
+            "AP50_macro": 46.0014,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 51.522,
+              "cardboard box": 0.0454,
+              "chair": 38.1409,
+              "potted plant": 45.244,
+              "traffic cone": 63.587,
+              "trashcan": 12.5349,
+              "ball": 47.7361,
+              "broom": null,
+              "garden hose": 10.5607,
+              "bucket": 1.3763,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 67.9387,
+              "cardboard box": 0.0749,
+              "chair": 71.2215,
+              "potted plant": 73.9974,
+              "traffic cone": 88.7608,
+              "trashcan": 25.3602,
+              "ball": 67.1311,
+              "broom": null,
+              "garden hose": 17.9636,
+              "bucket": 1.5645,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 33.6714,
+            "primary_ap": 30.083
+          }
+        },
+        "sar_n64": {
+          "method": "sar_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 11,
+          "n_skipped": 6,
+          "adapt_wall_s": 5.5438,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 0.3665,
+          "d_src_pp": -3.1763,
+          "worst_cls_delta_pp": -0.3395,
+          "target": {
+            "AP50_95_macro": 17.7819,
+            "AP50_macro": 28.9194,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 40.6208,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 12.7249,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 71.4732,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 15.2849,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 17.7819,
+            "primary_ap": 17.7819
+          },
+          "source": {
+            "AP50_95_macro": 29.9556,
+            "AP50_macro": 45.9178,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 51.6832,
+              "cardboard box": 0.05,
+              "chair": 37.9119,
+              "potted plant": 45.1801,
+              "traffic cone": 63.6011,
+              "trashcan": 12.3033,
+              "ball": 47.2144,
+              "broom": null,
+              "garden hose": 10.3965,
+              "bucket": 1.2597,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 68.0757,
+              "cardboard box": 0.0825,
+              "chair": 70.8178,
+              "potted plant": 73.8732,
+              "traffic cone": 89.1322,
+              "trashcan": 25.4413,
+              "ball": 66.6469,
+              "broom": null,
+              "garden hose": 17.7541,
+              "bucket": 1.4362,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 33.5426,
+            "primary_ap": 29.9556
+          }
+        }
+      },
+      "depth_and_mixnorm": {
+        "mixnorm_allbn_a025": {
+          "layers": "all_53_bn",
+          "alpha": 0.25,
+          "d_tgt_pp": -4.5776,
+          "d_src_pp": -8.4725,
+          "worst_cls_delta_pp": -10.9693,
+          "target": {
+            "AP50_95_macro": 12.8378,
+            "AP50_macro": 22.3,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 36.4184,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.0951,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 64.6635,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.2364,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 12.8378,
+            "primary_ap": 12.8378
+          },
+          "source": {
+            "AP50_95_macro": 24.6594,
+            "AP50_macro": 40.5796,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 42.8429,
+              "cardboard box": 0.0663,
+              "chair": 36.5144,
+              "potted plant": 33.2945,
+              "traffic cone": 50.6825,
+              "trashcan": 7.1344,
+              "ball": 44.5095,
+              "broom": null,
+              "garden hose": 6.6049,
+              "bucket": 0.2854,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 56.1706,
+              "cardboard box": 0.1161,
+              "chair": 67.2021,
+              "potted plant": 62.5506,
+              "traffic cone": 80.9642,
+              "trashcan": 17.5485,
+              "ball": 66.7918,
+              "broom": null,
+              "garden hose": 13.479,
+              "bucket": 0.3933,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 27.7062,
+            "primary_ap": 24.6594
+          }
+        },
+        "adabn_allbn_a100": {
+          "layers": "all_53_bn",
+          "alpha": 1.0,
+          "d_tgt_pp": -17.4153,
+          "d_src_pp": -33.1304,
+          "worst_cls_delta_pp": -39.1819,
+          "target": {
+            "AP50_95_macro": 0.0001,
+            "AP50_macro": 0.0006,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0002,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0017,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 0.0001,
+            "primary_ap": 0.0001
+          },
+          "source": {
+            "AP50_95_macro": 0.0015,
+            "AP50_macro": 0.0083,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0,
+              "chair": 0.0016,
+              "potted plant": 0.0115,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0,
+              "chair": 0.0113,
+              "potted plant": 0.0635,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 0.0016,
+            "primary_ap": 0.0015
+          }
+        },
+        "mid2_bn_a025": {
+          "layers": [
+            "backbone.body.layer3.0.bn3",
+            "backbone.body.layer3.0.downsample.1"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.0986,
+          "d_src_pp": -0.266,
+          "worst_cls_delta_pp": -0.624,
+          "target": {
+            "AP50_95_macro": 17.514,
+            "AP50_macro": 29.2165,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 40.1017,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 12.4404,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 72.3715,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 15.2781,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 17.514,
+            "primary_ap": 17.514
+          },
+          "source": {
+            "AP50_95_macro": 32.8659,
+            "AP50_macro": 48.7408,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 57.8555,
+              "cardboard box": 0.844,
+              "chair": 41.4507,
+              "potted plant": 50.0343,
+              "traffic cone": 70.0484,
+              "trashcan": 9.2331,
+              "ball": 46.5112,
+              "broom": null,
+              "garden hose": 15.9317,
+              "bucket": 3.8841,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 74.9207,
+              "cardboard box": 1.1746,
+              "chair": 73.9021,
+              "potted plant": 78.8957,
+              "traffic cone": 90.3737,
+              "trashcan": 17.9374,
+              "ball": 70.9097,
+              "broom": null,
+              "garden hose": 26.3478,
+              "bucket": 4.2055,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.4886,
+            "primary_ap": 32.8659
+          }
+        },
+        "late2_bn_a025": {
+          "layers": [
+            "backbone.body.layer4.0.bn2",
+            "backbone.body.layer4.0.bn3"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.5185,
+          "d_src_pp": -0.1776,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 17.9339,
+            "AP50_macro": 29.9774,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 39.428,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 14.3738,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 72.296,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 17.6362,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 17.9339,
+            "primary_ap": 17.9339
+          },
+          "source": {
+            "AP50_95_macro": 32.9543,
+            "AP50_macro": 48.7486,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.0881,
+              "cardboard box": 0.9463,
+              "chair": 42.1257,
+              "potted plant": 50.2227,
+              "traffic cone": 69.3083,
+              "trashcan": 9.3386,
+              "ball": 44.5781,
+              "broom": null,
+              "garden hose": 15.7579,
+              "bucket": 6.2232,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.3363,
+              "cardboard box": 1.3377,
+              "chair": 74.2602,
+              "potted plant": 78.6987,
+              "traffic cone": 90.2147,
+              "trashcan": 17.6967,
+              "ball": 67.7415,
+              "broom": null,
+              "garden hose": 26.5041,
+              "bucket": 6.9477,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.2957,
+            "primary_ap": 32.9543
+          }
+        }
+      }
+    },
+    "venue_low": {
+      "target_base_ap": 18.667,
+      "source_base_ap": 33.1319,
+      "simple_gate_obs": {
+        "early_bn_fisher_drift": 13.9925,
+        "src_mean_conf_010": 0.2014,
+        "tgt_mean_conf_010": 0.1977,
+        "conf_drop": 0.0037
+      },
+      "tp_fp_decomposition": {
+        "keep": {
+          "total_gt": 275,
+          "conf_0.05": {
+            "tp": 137,
+            "fp": 11372,
+            "fn": 138,
+            "n_dt": 11509,
+            "precision_pct": 1.19,
+            "recall_pct": 49.82,
+            "f1_pct": 2.33
+          },
+          "conf_0.25": {
+            "tp": 98,
+            "fp": 315,
+            "fn": 177,
+            "n_dt": 413,
+            "precision_pct": 23.73,
+            "recall_pct": 35.64,
+            "f1_pct": 28.49
+          }
+        }
+      },
+      "grad_tta": {
+        "tent_n64": {
+          "method": "tent_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 16,
+          "n_skipped": 0,
+          "adapt_wall_s": 2.9042,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 3.6618,
+          "d_src_pp": -3.0903,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 22.3288,
+            "AP50_macro": 33.6749,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 43.5173,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 23.4693,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 69.0999,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 31.9246,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 22.3288,
+            "primary_ap": 22.3288
+          },
+          "source": {
+            "AP50_95_macro": 30.0416,
+            "AP50_macro": 44.4551,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 52.0012,
+              "cardboard box": 0.2074,
+              "chair": 35.7493,
+              "potted plant": 45.279,
+              "traffic cone": 68.8921,
+              "trashcan": 6.9717,
+              "ball": 48.7046,
+              "broom": null,
+              "garden hose": 11.6529,
+              "bucket": 0.9161,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 69.5341,
+              "cardboard box": 0.349,
+              "chair": 66.2183,
+              "potted plant": 74.9633,
+              "traffic cone": 90.3163,
+              "trashcan": 13.5762,
+              "ball": 66.7495,
+              "broom": null,
+              "garden hose": 17.318,
+              "bucket": 1.0709,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 33.6823,
+            "primary_ap": 30.0416
+          }
+        },
+        "sar_n64": {
+          "method": "sar_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 13,
+          "n_skipped": 3,
+          "adapt_wall_s": 4.8629,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 3.5284,
+          "d_src_pp": -3.0945,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 22.1954,
+            "AP50_macro": 33.6643,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 43.1282,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 23.4579,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 68.6692,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 32.3238,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 22.1954,
+            "primary_ap": 22.1954
+          },
+          "source": {
+            "AP50_95_macro": 30.0374,
+            "AP50_macro": 44.4512,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 51.8334,
+              "cardboard box": 0.2066,
+              "chair": 36.0089,
+              "potted plant": 45.232,
+              "traffic cone": 68.7902,
+              "trashcan": 7.2385,
+              "ball": 48.6208,
+              "broom": null,
+              "garden hose": 11.5203,
+              "bucket": 0.8857,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 69.2986,
+              "cardboard box": 0.3443,
+              "chair": 66.0942,
+              "potted plant": 74.932,
+              "traffic cone": 90.3197,
+              "trashcan": 13.8599,
+              "ball": 66.8113,
+              "broom": null,
+              "garden hose": 17.3603,
+              "bucket": 1.0409,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 33.6813,
+            "primary_ap": 30.0374
+          }
+        }
+      },
+      "depth_and_mixnorm": {
+        "mixnorm_allbn_a025": {
+          "layers": "all_53_bn",
+          "alpha": 0.25,
+          "d_tgt_pp": -12.9298,
+          "d_src_pp": -25.1945,
+          "worst_cls_delta_pp": -22.8574,
+          "target": {
+            "AP50_95_macro": 5.7372,
+            "AP50_macro": 8.4795,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 14.9974,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.2142,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 22.9294,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.509,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 5.7372,
+            "primary_ap": 5.7372
+          },
+          "source": {
+            "AP50_95_macro": 7.9374,
+            "AP50_macro": 15.0616,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 12.656,
+              "cardboard box": 0.0,
+              "chair": 12.3538,
+              "potted plant": 7.3777,
+              "traffic cone": 31.6137,
+              "trashcan": 0.0545,
+              "ball": 7.2425,
+              "broom": null,
+              "garden hose": 0.131,
+              "bucket": 0.0074,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 21.7092,
+              "cardboard box": 0.0,
+              "chair": 28.2919,
+              "potted plant": 13.9745,
+              "traffic cone": 61.6945,
+              "trashcan": 0.1122,
+              "ball": 9.5881,
+              "broom": null,
+              "garden hose": 0.1469,
+              "bucket": 0.037,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 8.9287,
+            "primary_ap": 7.9374
+          }
+        },
+        "adabn_allbn_a100": {
+          "layers": "all_53_bn",
+          "alpha": 1.0,
+          "d_tgt_pp": -18.667,
+          "d_src_pp": -33.1292,
+          "worst_cls_delta_pp": -37.8547,
+          "target": {
+            "AP50_95_macro": 0.0,
+            "AP50_macro": 0.0001,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0001,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0003,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 0.0,
+            "primary_ap": 0.0
+          },
+          "source": {
+            "AP50_95_macro": 0.0027,
+            "AP50_macro": 0.0159,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0,
+              "chair": 0.0185,
+              "potted plant": 0.004,
+              "traffic cone": 0.0,
+              "trashcan": 0.0015,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0,
+              "chair": 0.1009,
+              "potted plant": 0.0281,
+              "traffic cone": 0.0,
+              "trashcan": 0.0145,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 0.003,
+            "primary_ap": 0.0027
+          }
+        },
+        "mid2_bn_a025": {
+          "layers": [
+            "backbone.body.layer3.0.bn3",
+            "backbone.body.layer3.0.downsample.1"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.8823,
+          "d_src_pp": -0.1479,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 19.5493,
+            "AP50_macro": 29.2289,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 39.5146,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 19.1333,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 64.3322,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 23.3545,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 19.5493,
+            "primary_ap": 19.5493
+          },
+          "source": {
+            "AP50_95_macro": 32.984,
+            "AP50_macro": 48.4572,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.5431,
+              "cardboard box": 0.8759,
+              "chair": 41.9172,
+              "potted plant": 49.9357,
+              "traffic cone": 70.7156,
+              "trashcan": 9.6244,
+              "ball": 44.4587,
+              "broom": null,
+              "garden hose": 16.442,
+              "bucket": 4.3439,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.2852,
+              "cardboard box": 1.2247,
+              "chair": 73.0689,
+              "potted plant": 78.8766,
+              "traffic cone": 90.4878,
+              "trashcan": 18.6939,
+              "ball": 66.3361,
+              "broom": null,
+              "garden hose": 27.4191,
+              "bucket": 4.7225,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.5641,
+            "primary_ap": 32.984
+          }
+        },
+        "late2_bn_a025": {
+          "layers": [
+            "backbone.body.layer4.0.bn2",
+            "backbone.body.layer4.0.bn3"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.3654,
+          "d_src_pp": -0.3121,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 19.0324,
+            "AP50_macro": 28.5577,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 38.5249,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 18.5724,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 62.9241,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 22.7491,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 19.0324,
+            "primary_ap": 19.0324
+          },
+          "source": {
+            "AP50_95_macro": 32.8198,
+            "AP50_macro": 48.5255,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.0018,
+              "cardboard box": 0.9657,
+              "chair": 42.2042,
+              "potted plant": 50.2762,
+              "traffic cone": 69.3525,
+              "trashcan": 9.009,
+              "ball": 44.4111,
+              "broom": null,
+              "garden hose": 15.5727,
+              "bucket": 5.5846,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.3621,
+              "cardboard box": 1.3915,
+              "chair": 73.7295,
+              "potted plant": 79.0581,
+              "traffic cone": 90.2651,
+              "trashcan": 17.5713,
+              "ball": 66.7889,
+              "broom": null,
+              "garden hose": 26.3259,
+              "bucket": 6.2368,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.2242,
+            "primary_ap": 32.8198
+          }
+        }
+      }
+    },
+    "High_Fog": {
+      "target_base_ap": 7.7375,
+      "source_base_ap": 33.1319,
+      "simple_gate_obs": {
+        "early_bn_fisher_drift": 9.0855,
+        "src_mean_conf_010": 0.2014,
+        "tgt_mean_conf_010": 0.2071,
+        "conf_drop": -0.0057
+      },
+      "tp_fp_decomposition": null,
+      "grad_tta": {
+        "tent_n64": {
+          "method": "tent_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 16,
+          "n_skipped": 0,
+          "adapt_wall_s": 2.4117,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 2.339,
+          "d_src_pp": -3.4267,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 10.0765,
+            "AP50_macro": 14.1298,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 21.4881,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 8.7414,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 30.9813,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 11.408,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 10.0765,
+            "primary_ap": 10.0765
+          },
+          "source": {
+            "AP50_95_macro": 29.7052,
+            "AP50_macro": 45.3087,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.2739,
+              "cardboard box": 0.2841,
+              "chair": 32.0919,
+              "potted plant": 37.6707,
+              "traffic cone": 68.6278,
+              "trashcan": 12.5536,
+              "ball": 46.9486,
+              "broom": null,
+              "garden hose": 10.2614,
+              "bucket": 0.6346,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 72.2121,
+              "cardboard box": 0.3832,
+              "chair": 61.9596,
+              "potted plant": 66.7033,
+              "traffic cone": 89.9541,
+              "trashcan": 27.1366,
+              "ball": 71.9467,
+              "broom": null,
+              "garden hose": 16.7286,
+              "bucket": 0.754,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 33.339,
+            "primary_ap": 29.7052
+          }
+        },
+        "sar_n64": {
+          "method": "sar_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 15,
+          "n_skipped": 4,
+          "adapt_wall_s": 4.9239,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 2.1479,
+          "d_src_pp": -3.6212,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 9.8854,
+            "AP50_macro": 13.8659,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 21.6528,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 8.0034,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 31.009,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 10.5885,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 9.8854,
+            "primary_ap": 9.8854
+          },
+          "source": {
+            "AP50_95_macro": 29.5107,
+            "AP50_macro": 45.2937,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.6366,
+              "cardboard box": 0.2805,
+              "chair": 31.954,
+              "potted plant": 37.0492,
+              "traffic cone": 67.8423,
+              "trashcan": 12.6013,
+              "ball": 46.4879,
+              "broom": null,
+              "garden hose": 10.1457,
+              "bucket": 0.5985,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 72.2052,
+              "cardboard box": 0.3847,
+              "chair": 62.7347,
+              "potted plant": 65.7839,
+              "traffic cone": 89.8122,
+              "trashcan": 27.6883,
+              "ball": 71.7332,
+              "broom": null,
+              "garden hose": 16.6122,
+              "bucket": 0.689,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 33.1247,
+            "primary_ap": 29.5107
+          }
+        }
+      },
+      "depth_and_mixnorm": {
+        "mixnorm_allbn_a025": {
+          "layers": "all_53_bn",
+          "alpha": 0.25,
+          "d_tgt_pp": -5.8134,
+          "d_src_pp": -12.2217,
+          "worst_cls_delta_pp": -14.4343,
+          "target": {
+            "AP50_95_macro": 1.9241,
+            "AP50_macro": 3.1459,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 5.7424,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0298,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 9.3629,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0748,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 1.9241,
+            "primary_ap": 1.9241
+          },
+          "source": {
+            "AP50_95_macro": 20.9102,
+            "AP50_macro": 33.8985,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 54.3541,
+              "cardboard box": 0.0447,
+              "chair": 32.062,
+              "potted plant": 9.3787,
+              "traffic cone": 63.0324,
+              "trashcan": 4.6541,
+              "ball": 21.3552,
+              "broom": null,
+              "garden hose": 3.2946,
+              "bucket": 0.0157,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 67.9298,
+              "cardboard box": 0.077,
+              "chair": 60.4026,
+              "potted plant": 23.0499,
+              "traffic cone": 89.4689,
+              "trashcan": 12.8827,
+              "ball": 46.563,
+              "broom": null,
+              "garden hose": 4.6749,
+              "bucket": 0.0378,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 23.522,
+            "primary_ap": 20.9102
+          }
+        },
+        "adabn_allbn_a100": {
+          "layers": "all_53_bn",
+          "alpha": 1.0,
+          "d_tgt_pp": -7.7375,
+          "d_src_pp": -33.1312,
+          "worst_cls_delta_pp": -20.1767,
+          "target": {
+            "AP50_95_macro": 0.0,
+            "AP50_macro": 0.0,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 0.0,
+            "primary_ap": 0.0
+          },
+          "source": {
+            "AP50_95_macro": 0.0007,
+            "AP50_macro": 0.0019,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0,
+              "chair": 0.0,
+              "potted plant": 0.0,
+              "traffic cone": 0.0064,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0,
+              "chair": 0.0,
+              "potted plant": 0.0,
+              "traffic cone": 0.0174,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 0.0008,
+            "primary_ap": 0.0007
+          }
+        },
+        "mid2_bn_a025": {
+          "layers": [
+            "backbone.body.layer3.0.bn3",
+            "backbone.body.layer3.0.downsample.1"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.3495,
+          "d_src_pp": -0.3584,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 8.087,
+            "AP50_macro": 12.3453,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 20.5535,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 3.7076,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 31.7789,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 5.2569,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 8.087,
+            "primary_ap": 8.087
+          },
+          "source": {
+            "AP50_95_macro": 32.7735,
+            "AP50_macro": 49.0236,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 59.5195,
+              "cardboard box": 0.8727,
+              "chair": 41.8177,
+              "potted plant": 49.5715,
+              "traffic cone": 69.6964,
+              "trashcan": 8.6349,
+              "ball": 45.8034,
+              "broom": null,
+              "garden hose": 16.0274,
+              "bucket": 3.018,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 76.0886,
+              "cardboard box": 1.2071,
+              "chair": 74.131,
+              "potted plant": 78.9716,
+              "traffic cone": 90.2515,
+              "trashcan": 18.0429,
+              "ball": 72.0962,
+              "broom": null,
+              "garden hose": 27.0184,
+              "bucket": 3.4056,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.4929,
+            "primary_ap": 32.7735
+          }
+        },
+        "late2_bn_a025": {
+          "layers": [
+            "backbone.body.layer4.0.bn2",
+            "backbone.body.layer4.0.bn3"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.1398,
+          "d_src_pp": -0.0926,
+          "worst_cls_delta_pp": -0.3476,
+          "target": {
+            "AP50_95_macro": 7.8773,
+            "AP50_macro": 11.9216,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 19.8291,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 3.8029,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 30.2938,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 5.471,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 7.8773,
+            "primary_ap": 7.8773
+          },
+          "source": {
+            "AP50_95_macro": 33.0393,
+            "AP50_macro": 48.6948,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.2849,
+              "cardboard box": 1.0408,
+              "chair": 42.6398,
+              "potted plant": 50.3151,
+              "traffic cone": 69.2679,
+              "trashcan": 9.7724,
+              "ball": 44.5297,
+              "broom": null,
+              "garden hose": 15.9276,
+              "bucket": 5.5757,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.7218,
+              "cardboard box": 1.4568,
+              "chair": 73.6258,
+              "potted plant": 79.2496,
+              "traffic cone": 90.2602,
+              "trashcan": 17.7564,
+              "ball": 67.7501,
+              "broom": null,
+              "garden hose": 26.364,
+              "bucket": 6.0684,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.4723,
+            "primary_ap": 33.0393
+          }
+        }
+      }
+    },
+    "High_Rain": {
+      "target_base_ap": 2.9896,
+      "source_base_ap": 33.1319,
+      "simple_gate_obs": {
+        "early_bn_fisher_drift": 6.4947,
+        "src_mean_conf_010": 0.2014,
+        "tgt_mean_conf_010": 0.1711,
+        "conf_drop": 0.0303
+      },
+      "tp_fp_decomposition": null,
+      "grad_tta": {
+        "tent_n64": {
+          "method": "tent_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 16,
+          "n_skipped": 0,
+          "adapt_wall_s": 3.3556,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 4.3126,
+          "d_src_pp": -7.7522,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 7.3022,
+            "AP50_macro": 11.3631,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 19.8289,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.0775,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 31.5256,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.5637,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 7.3022,
+            "primary_ap": 7.3022
+          },
+          "source": {
+            "AP50_95_macro": 25.3797,
+            "AP50_macro": 37.2991,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 45.5022,
+              "cardboard box": 0.365,
+              "chair": 16.8582,
+              "potted plant": 40.4098,
+              "traffic cone": 65.913,
+              "trashcan": 5.168,
+              "ball": 44.9693,
+              "broom": null,
+              "garden hose": 7.0674,
+              "bucket": 2.1646,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 64.1904,
+              "cardboard box": 0.5482,
+              "chair": 28.8069,
+              "potted plant": 69.7468,
+              "traffic cone": 87.5748,
+              "trashcan": 11.1183,
+              "ball": 62.6077,
+              "broom": null,
+              "garden hose": 8.4283,
+              "bucket": 2.6709,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 28.2816,
+            "primary_ap": 25.3797
+          }
+        },
+        "sar_n64": {
+          "method": "sar_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 12,
+          "n_skipped": 6,
+          "adapt_wall_s": 5.5138,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 3.9822,
+          "d_src_pp": -7.8537,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 6.9718,
+            "AP50_macro": 10.8246,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 18.735,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.1804,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 30.0503,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 2.4236,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 6.9718,
+            "primary_ap": 6.9718
+          },
+          "source": {
+            "AP50_95_macro": 25.2782,
+            "AP50_macro": 37.2234,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 45.5565,
+              "cardboard box": 0.3527,
+              "chair": 16.7564,
+              "potted plant": 40.3307,
+              "traffic cone": 65.7288,
+              "trashcan": 5.269,
+              "ball": 44.3103,
+              "broom": null,
+              "garden hose": 7.1004,
+              "bucket": 2.0993,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 64.1741,
+              "cardboard box": 0.5277,
+              "chair": 28.4414,
+              "potted plant": 69.4113,
+              "traffic cone": 87.5478,
+              "trashcan": 11.2407,
+              "ball": 62.341,
+              "broom": null,
+              "garden hose": 8.6396,
+              "bucket": 2.6867,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 28.1756,
+            "primary_ap": 25.2782
+          }
+        }
+      },
+      "depth_and_mixnorm": {
+        "mixnorm_allbn_a025": {
+          "layers": "all_53_bn",
+          "alpha": 0.25,
+          "d_tgt_pp": 2.2835,
+          "d_src_pp": -13.1604,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 5.2731,
+            "AP50_macro": 8.1201,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 15.0406,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.7787,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 23.331,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 1.0292,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 5.2731,
+            "primary_ap": 5.2731
+          },
+          "source": {
+            "AP50_95_macro": 19.9715,
+            "AP50_macro": 36.4412,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 28.6533,
+              "cardboard box": 0.2993,
+              "chair": 25.8487,
+              "potted plant": 33.4365,
+              "traffic cone": 42.8589,
+              "trashcan": 8.8002,
+              "ball": 33.8729,
+              "broom": null,
+              "garden hose": 5.388,
+              "bucket": 0.586,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 44.6403,
+              "cardboard box": 0.5384,
+              "chair": 60.575,
+              "potted plant": 63.5016,
+              "traffic cone": 79.98,
+              "trashcan": 16.9565,
+              "ball": 51.6009,
+              "broom": null,
+              "garden hose": 9.3713,
+              "bucket": 0.8071,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 22.3947,
+            "primary_ap": 19.9715
+          }
+        },
+        "adabn_allbn_a100": {
+          "layers": "all_53_bn",
+          "alpha": 1.0,
+          "d_tgt_pp": -2.9896,
+          "d_src_pp": -33.1316,
+          "worst_cls_delta_pp": -8.4443,
+          "target": {
+            "AP50_95_macro": 0.0,
+            "AP50_macro": 0.0,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 0.0,
+            "primary_ap": 0.0
+          },
+          "source": {
+            "AP50_95_macro": 0.0003,
+            "AP50_macro": 0.0021,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0001,
+              "chair": 0.0,
+              "potted plant": 0.0028,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0002,
+              "chair": 0.0,
+              "potted plant": 0.0188,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 0.0004,
+            "primary_ap": 0.0003
+          }
+        },
+        "mid2_bn_a025": {
+          "layers": [
+            "backbone.body.layer3.0.bn3",
+            "backbone.body.layer3.0.downsample.1"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.8522,
+          "d_src_pp": -0.498,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 3.8418,
+            "AP50_macro": 6.2102,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 10.5101,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 1.0154,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 17.4409,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 1.1895,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 3.8418,
+            "primary_ap": 3.8418
+          },
+          "source": {
+            "AP50_95_macro": 32.6339,
+            "AP50_macro": 49.0071,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 56.4376,
+              "cardboard box": 1.1123,
+              "chair": 39.2667,
+              "potted plant": 50.4048,
+              "traffic cone": 69.418,
+              "trashcan": 9.2595,
+              "ball": 46.2441,
+              "broom": null,
+              "garden hose": 15.4344,
+              "bucket": 6.1274,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 74.6522,
+              "cardboard box": 1.5496,
+              "chair": 73.2406,
+              "potted plant": 79.7964,
+              "traffic cone": 90.2952,
+              "trashcan": 18.3098,
+              "ball": 70.2074,
+              "broom": null,
+              "garden hose": 26.1503,
+              "bucket": 6.8629,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 35.9472,
+            "primary_ap": 32.6339
+          }
+        },
+        "late2_bn_a025": {
+          "layers": [
+            "backbone.body.layer4.0.bn2",
+            "backbone.body.layer4.0.bn3"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.2609,
+          "d_src_pp": 0.1562,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 3.2505,
+            "AP50_macro": 5.3242,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 8.9751,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.7763,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 14.8755,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 1.0971,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 3.2505,
+            "primary_ap": 3.2505
+          },
+          "source": {
+            "AP50_95_macro": 33.2881,
+            "AP50_macro": 49.2049,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.4357,
+              "cardboard box": 1.1021,
+              "chair": 41.913,
+              "potted plant": 50.3283,
+              "traffic cone": 69.2255,
+              "trashcan": 9.5992,
+              "ball": 46.5815,
+              "broom": null,
+              "garden hose": 15.8333,
+              "bucket": 6.5739,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.4381,
+              "cardboard box": 1.5737,
+              "chair": 74.1531,
+              "potted plant": 78.9951,
+              "traffic cone": 90.1846,
+              "trashcan": 18.318,
+              "ball": 70.5235,
+              "broom": null,
+              "garden hose": 26.5356,
+              "bucket": 7.1226,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.6273,
+            "primary_ap": 33.2881
+          }
+        }
+      }
+    },
+    "Low_Fog": {
+      "target_base_ap": 8.812,
+      "source_base_ap": 33.1319,
+      "simple_gate_obs": {
+        "early_bn_fisher_drift": 9.1274,
+        "src_mean_conf_010": 0.2014,
+        "tgt_mean_conf_010": 0.1959,
+        "conf_drop": 0.0055
+      },
+      "tp_fp_decomposition": null,
+      "grad_tta": {
+        "tent_n64": {
+          "method": "tent_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 16,
+          "n_skipped": 0,
+          "adapt_wall_s": 3.5151,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 3.2486,
+          "d_src_pp": -4.221,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 12.0606,
+            "AP50_macro": 19.1353,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 22.7297,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 13.4522,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 37.9684,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 19.4374,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 12.0606,
+            "primary_ap": 12.0606
+          },
+          "source": {
+            "AP50_95_macro": 28.9109,
+            "AP50_macro": 43.7046,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 60.4162,
+              "cardboard box": 0.81,
+              "chair": 33.3418,
+              "potted plant": 36.3659,
+              "traffic cone": 71.5783,
+              "trashcan": 8.5161,
+              "ball": 36.5856,
+              "broom": null,
+              "garden hose": 11.22,
+              "bucket": 1.3644,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 76.54,
+              "cardboard box": 1.4411,
+              "chair": 63.856,
+              "potted plant": 65.1829,
+              "traffic cone": 90.6799,
+              "trashcan": 15.0411,
+              "ball": 60.0601,
+              "broom": null,
+              "garden hose": 18.8822,
+              "bucket": 1.6581,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 32.3542,
+            "primary_ap": 28.9109
+          }
+        },
+        "sar_n64": {
+          "method": "sar_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 12,
+          "n_skipped": 6,
+          "adapt_wall_s": 4.7816,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 3.2982,
+          "d_src_pp": -4.269,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 12.1102,
+            "AP50_macro": 18.8795,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 22.8742,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 13.4563,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 37.333,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 19.3055,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 12.1102,
+            "primary_ap": 12.1102
+          },
+          "source": {
+            "AP50_95_macro": 28.8629,
+            "AP50_macro": 43.6588,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 60.1449,
+              "cardboard box": 0.8155,
+              "chair": 33.4864,
+              "potted plant": 36.0259,
+              "traffic cone": 71.7313,
+              "trashcan": 8.5753,
+              "ball": 36.5514,
+              "broom": null,
+              "garden hose": 11.1843,
+              "bucket": 1.2511,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 76.7546,
+              "cardboard box": 1.4388,
+              "chair": 63.7277,
+              "potted plant": 64.7659,
+              "traffic cone": 90.722,
+              "trashcan": 15.2101,
+              "ball": 59.9881,
+              "broom": null,
+              "garden hose": 18.7686,
+              "bucket": 1.5531,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 32.3144,
+            "primary_ap": 28.8629
+          }
+        }
+      },
+      "depth_and_mixnorm": {
+        "mixnorm_allbn_a025": {
+          "layers": "all_53_bn",
+          "alpha": 0.25,
+          "d_tgt_pp": -6.0998,
+          "d_src_pp": -11.0363,
+          "worst_cls_delta_pp": -14.5106,
+          "target": {
+            "AP50_95_macro": 2.7122,
+            "AP50_macro": 5.1991,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 4.0615,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 4.0752,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 9.3237,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 6.2737,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 2.7122,
+            "primary_ap": 2.7122
+          },
+          "source": {
+            "AP50_95_macro": 22.0956,
+            "AP50_macro": 34.6952,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 54.3602,
+              "cardboard box": 0.0115,
+              "chair": 30.2814,
+              "potted plant": 19.3617,
+              "traffic cone": 66.2001,
+              "trashcan": 5.6219,
+              "ball": 18.851,
+              "broom": null,
+              "garden hose": 3.4949,
+              "bucket": 0.6777,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 66.6331,
+              "cardboard box": 0.0195,
+              "chair": 61.391,
+              "potted plant": 41.5014,
+              "traffic cone": 91.2714,
+              "trashcan": 13.9727,
+              "ball": 29.9638,
+              "broom": null,
+              "garden hose": 6.7228,
+              "bucket": 0.7811,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 24.7728,
+            "primary_ap": 22.0956
+          }
+        },
+        "adabn_allbn_a100": {
+          "layers": "all_53_bn",
+          "alpha": 1.0,
+          "d_tgt_pp": -8.812,
+          "d_src_pp": -33.1244,
+          "worst_cls_delta_pp": -18.5721,
+          "target": {
+            "AP50_95_macro": 0.0,
+            "AP50_macro": 0.0,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 0.0,
+            "primary_ap": 0.0
+          },
+          "source": {
+            "AP50_95_macro": 0.0075,
+            "AP50_macro": 0.0328,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 0.0015,
+              "cardboard box": 0.0003,
+              "chair": 0.0495,
+              "potted plant": 0.0029,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0131,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 0.003,
+              "cardboard box": 0.0013,
+              "chair": 0.24,
+              "potted plant": 0.0187,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0319,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 0.0084,
+            "primary_ap": 0.0075
+          }
+        },
+        "mid2_bn_a025": {
+          "layers": [
+            "backbone.body.layer3.0.bn3",
+            "backbone.body.layer3.0.downsample.1"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.7346,
+          "d_src_pp": -0.1231,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 9.5466,
+            "AP50_macro": 14.4795,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 20.255,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 8.3847,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 29.9896,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 13.4489,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 9.5466,
+            "primary_ap": 9.5466
+          },
+          "source": {
+            "AP50_95_macro": 33.0088,
+            "AP50_macro": 48.9572,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 59.6198,
+              "cardboard box": 0.9731,
+              "chair": 42.2648,
+              "potted plant": 49.4331,
+              "traffic cone": 70.3846,
+              "trashcan": 8.8447,
+              "ball": 46.0222,
+              "broom": null,
+              "garden hose": 16.2386,
+              "bucket": 3.298,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 76.1771,
+              "cardboard box": 1.3498,
+              "chair": 74.0494,
+              "potted plant": 78.7807,
+              "traffic cone": 90.4511,
+              "trashcan": 18.0113,
+              "ball": 71.1869,
+              "broom": null,
+              "garden hose": 26.8904,
+              "bucket": 3.718,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.7226,
+            "primary_ap": 33.0088
+          }
+        },
+        "late2_bn_a025": {
+          "layers": [
+            "backbone.body.layer4.0.bn2",
+            "backbone.body.layer4.0.bn3"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": -0.0148,
+          "d_src_pp": -0.0643,
+          "worst_cls_delta_pp": -0.3069,
+          "target": {
+            "AP50_95_macro": 8.7972,
+            "AP50_macro": 13.4741,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 18.8345,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 7.557,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 27.6638,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 12.7584,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 8.7972,
+            "primary_ap": 8.7972
+          },
+          "source": {
+            "AP50_95_macro": 33.0676,
+            "AP50_macro": 48.6688,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.2577,
+              "cardboard box": 1.0519,
+              "chair": 42.368,
+              "potted plant": 50.1065,
+              "traffic cone": 70.0387,
+              "trashcan": 9.3254,
+              "ball": 45.5593,
+              "broom": null,
+              "garden hose": 15.8395,
+              "bucket": 5.0617,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.5513,
+              "cardboard box": 1.539,
+              "chair": 73.7961,
+              "potted plant": 78.9907,
+              "traffic cone": 90.2014,
+              "trashcan": 17.2584,
+              "ball": 68.8986,
+              "broom": null,
+              "garden hose": 26.1612,
+              "bucket": 5.6227,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.5684,
+            "primary_ap": 33.0676
+          }
+        }
+      }
+    },
+    "Low_Rain": {
+      "target_base_ap": 9.4596,
+      "source_base_ap": 33.1319,
+      "simple_gate_obs": {
+        "early_bn_fisher_drift": 10.4272,
+        "src_mean_conf_010": 0.2014,
+        "tgt_mean_conf_010": 0.2015,
+        "conf_drop": -0.0001
+      },
+      "tp_fp_decomposition": null,
+      "grad_tta": {
+        "tent_n64": {
+          "method": "tent_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 16,
+          "n_skipped": 0,
+          "adapt_wall_s": 3.2333,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 5.5473,
+          "d_src_pp": -7.0465,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 15.0069,
+            "AP50_macro": 22.2106,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 28.9453,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 16.0755,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 46.7494,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 19.8825,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 15.0069,
+            "primary_ap": 15.0069
+          },
+          "source": {
+            "AP50_95_macro": 26.0854,
+            "AP50_macro": 40.6279,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 47.8825,
+              "cardboard box": 0.7172,
+              "chair": 22.8231,
+              "potted plant": 41.9987,
+              "traffic cone": 66.036,
+              "trashcan": 4.1001,
+              "ball": 42.1233,
+              "broom": null,
+              "garden hose": 7.3239,
+              "bucket": 1.7641,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 68.0701,
+              "cardboard box": 1.5042,
+              "chair": 55.4619,
+              "potted plant": 71.8,
+              "traffic cone": 88.075,
+              "trashcan": 8.0242,
+              "ball": 60.4914,
+              "broom": null,
+              "garden hose": 9.8771,
+              "bucket": 2.3474,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 29.1256,
+            "primary_ap": 26.0854
+          }
+        },
+        "sar_n64": {
+          "method": "sar_n64",
+          "n_images": 64,
+          "batch_size": 4,
+          "n_steps": 12,
+          "n_skipped": 6,
+          "adapt_wall_s": 6.3356,
+          "peak_vram_mb": 3356.9,
+          "d_tgt_pp": 5.3383,
+          "d_src_pp": -7.0899,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 14.7979,
+            "AP50_macro": 22.008,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 28.4654,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 15.9283,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 46.3074,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 19.7166,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 14.7979,
+            "primary_ap": 14.7979
+          },
+          "source": {
+            "AP50_95_macro": 26.042,
+            "AP50_macro": 40.4525,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 48.0356,
+              "cardboard box": 0.6878,
+              "chair": 22.5625,
+              "potted plant": 41.5939,
+              "traffic cone": 66.3501,
+              "trashcan": 4.1185,
+              "ball": 42.2351,
+              "broom": null,
+              "garden hose": 7.1638,
+              "bucket": 1.6308,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 68.1751,
+              "cardboard box": 1.4897,
+              "chair": 54.8484,
+              "potted plant": 71.3221,
+              "traffic cone": 88.0905,
+              "trashcan": 8.1593,
+              "ball": 60.1502,
+              "broom": null,
+              "garden hose": 9.6657,
+              "bucket": 2.1713,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 29.0934,
+            "primary_ap": 26.042
+          }
+        }
+      },
+      "depth_and_mixnorm": {
+        "mixnorm_allbn_a025": {
+          "layers": "all_53_bn",
+          "alpha": 0.25,
+          "d_tgt_pp": -0.4629,
+          "d_src_pp": -12.0256,
+          "worst_cls_delta_pp": -5.5556,
+          "target": {
+            "AP50_95_macro": 8.9967,
+            "AP50_macro": 13.3045,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 16.9604,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 10.0298,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 27.1017,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 12.8118,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 8.9967,
+            "primary_ap": 8.9967
+          },
+          "source": {
+            "AP50_95_macro": 21.1063,
+            "AP50_macro": 36.1406,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 34.9095,
+              "cardboard box": 0.0713,
+              "chair": 25.5943,
+              "potted plant": 28.6101,
+              "traffic cone": 48.704,
+              "trashcan": 9.6678,
+              "ball": 37.2641,
+              "broom": null,
+              "garden hose": 3.4591,
+              "bucket": 1.677,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 53.0588,
+              "cardboard box": 0.1284,
+              "chair": 58.9365,
+              "potted plant": 53.1024,
+              "traffic cone": 82.7553,
+              "trashcan": 18.0269,
+              "ball": 51.2163,
+              "broom": null,
+              "garden hose": 5.9861,
+              "bucket": 2.0552,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 23.535,
+            "primary_ap": 21.1063
+          }
+        },
+        "adabn_allbn_a100": {
+          "layers": "all_53_bn",
+          "alpha": 1.0,
+          "d_tgt_pp": -9.4596,
+          "d_src_pp": -33.13,
+          "worst_cls_delta_pp": -22.516,
+          "target": {
+            "AP50_95_macro": 0.0,
+            "AP50_macro": 0.0,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 0.0,
+            "primary_ap": 0.0
+          },
+          "source": {
+            "AP50_95_macro": 0.0019,
+            "AP50_macro": 0.0096,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0006,
+              "chair": 0.0,
+              "potted plant": 0.0166,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 0.0,
+              "cardboard box": 0.0023,
+              "chair": 0.0003,
+              "potted plant": 0.0838,
+              "traffic cone": 0.0,
+              "trashcan": 0.0,
+              "ball": 0.0,
+              "broom": null,
+              "garden hose": 0.0,
+              "bucket": 0.0,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 0.0022,
+            "primary_ap": 0.0019
+          }
+        },
+        "mid2_bn_a025": {
+          "layers": [
+            "backbone.body.layer3.0.bn3",
+            "backbone.body.layer3.0.downsample.1"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": 0.541,
+          "d_src_pp": -0.5141,
+          "worst_cls_delta_pp": 0.0,
+          "target": {
+            "AP50_95_macro": 10.0006,
+            "AP50_macro": 15.3567,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 23.8423,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 6.1595,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 38.3724,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 7.6978,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 10.0006,
+            "primary_ap": 10.0006
+          },
+          "source": {
+            "AP50_95_macro": 32.6178,
+            "AP50_macro": 48.7486,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 56.715,
+              "cardboard box": 1.1734,
+              "chair": 39.0663,
+              "potted plant": 50.3349,
+              "traffic cone": 70.295,
+              "trashcan": 9.3535,
+              "ball": 45.4955,
+              "broom": null,
+              "garden hose": 15.302,
+              "bucket": 5.8248,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 74.1501,
+              "cardboard box": 1.6797,
+              "chair": 73.0252,
+              "potted plant": 79.7401,
+              "traffic cone": 90.5848,
+              "trashcan": 18.3427,
+              "ball": 67.7793,
+              "broom": null,
+              "garden hose": 26.9603,
+              "bucket": 6.4757,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 35.967,
+            "primary_ap": 32.6178
+          }
+        },
+        "late2_bn_a025": {
+          "layers": [
+            "backbone.body.layer4.0.bn2",
+            "backbone.body.layer4.0.bn3"
+          ],
+          "alpha": 0.25,
+          "d_tgt_pp": -0.0627,
+          "d_src_pp": -0.1306,
+          "worst_cls_delta_pp": -0.1873,
+          "target": {
+            "AP50_95_macro": 9.3969,
+            "AP50_macro": 14.4603,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 22.3287,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 5.862,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": null,
+              "cardboard box": null,
+              "chair": null,
+              "potted plant": null,
+              "traffic cone": null,
+              "trashcan": null,
+              "ball": 36.0381,
+              "broom": null,
+              "garden hose": null,
+              "bucket": 7.3428,
+              "bycicle": null,
+              "gardening tool": 0.0
+            },
+            "AP50_95_sup": 9.3969,
+            "primary_ap": 9.3969
+          },
+          "source": {
+            "AP50_95_macro": 33.0013,
+            "AP50_macro": 48.6649,
+            "per_class_ap50_95_pct": {
+              "bag": null,
+              "bottle": 58.3402,
+              "cardboard box": 1.0491,
+              "chair": 41.8422,
+              "potted plant": 50.6042,
+              "traffic cone": 69.5229,
+              "trashcan": 8.796,
+              "ball": 46.1627,
+              "broom": null,
+              "garden hose": 15.9112,
+              "bucket": 4.7833,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "per_class_ap50_pct": {
+              "bag": null,
+              "bottle": 75.3777,
+              "cardboard box": 1.5153,
+              "chair": 73.3563,
+              "potted plant": 79.2213,
+              "traffic cone": 90.1956,
+              "trashcan": 17.0483,
+              "ball": 69.6617,
+              "broom": null,
+              "garden hose": 26.3668,
+              "bucket": 5.2408,
+              "bycicle": null,
+              "gardening tool": null
+            },
+            "AP50_95_sup": 36.5286,
+            "primary_ap": 33.0013
+          }
+        }
+      }
+    }
+  },
+  "elapsed_sec": 1622.7
+}

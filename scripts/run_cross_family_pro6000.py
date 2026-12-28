@@ -185,8 +185,15 @@ def _eval_one(job: dict[str, Any], coco_workers: int, run_pofa: bool, run_supp: 
     if not os.path.exists(ckpt):
         return {"tag": job["tag"], "rc": 1, "status": "missing_ckpt", "wall_s": 0.0}
     os.makedirs(out_dir, exist_ok=True)
-    eval_bs = min(job["eval_bs"], 32) if job["dataset"] in ("bdd100k", "tirod") else job["eval_bs"]
-    stat_bs = min(eval_bs, 32)
+    # Use full configured eval_bs (e.g. 64 on PRO 6000 96GB; only cap on <=24GB GPUs)
+    try:
+        import torch
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3) if torch.cuda.is_available() else 24.0
+    except Exception:
+        vram_gb = 24.0
+    cap_bs = 64 if vram_gb >= 48.0 else 32
+    eval_bs = min(job["eval_bs"], cap_bs) if job["dataset"] in ("bdd100k", "tirod") else job["eval_bs"]
+    stat_bs = min(eval_bs, 64 if vram_gb >= 48.0 else 32)
     recs = []
     if run_pofa:
         pofa_json = os.path.join(out_dir, "eval_pofa.json")
@@ -424,44 +431,75 @@ def main() -> None:
                         "eval_bs": cfg["eval_batch"], **cfg,
                     })
 
-    if not args.skip_train:
-        print(f"\n--- STAGE 1: TRAINING ({len(jobs)} jobs, max_parallel={args.max_parallel}, u8_cache={args.u8_cache_dir}) ---", flush=True)
+    if (not args.skip_train) and ((not args.skip_pofa) or (not args.skip_supplements)) and (not args.also_eval_yolo_supplements):
+        # Pipelined per-model execution: as soon as a model finishes training, it immediately proceeds
+        # to POFA + Supplements in the same worker slot (eliminates Stage-1/Stage-2 idle barrier while
+        # strictly capping active GPU processes at max_parallel to prevent VRAM OOM).
+        print(
+            f"\n--- PIPELINED TRAIN -> EVAL ({len(jobs)} models, max_parallel={args.max_parallel}, "
+            f"u8_cache={args.u8_cache_dir}) ---",
+            flush=True,
+        )
+
+        def _train_then_eval(j: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | None]:
+            tr = _train_one(j, args.workers, args.u8_cache_dir)
+            if tr["rc"] != 0:
+                return tr, None
+            ev = _eval_one(
+                j, args.coco_workers,
+                run_pofa=(not args.skip_pofa),
+                run_supp=(not args.skip_supplements),
+            )
+            return tr, ev
+
         with ThreadPoolExecutor(max_workers=max(1, args.max_parallel)) as ex:
-            futs = [ex.submit(_train_one, j, args.workers, args.u8_cache_dir) for j in jobs]
-            train_res = [f.result() for f in as_completed(futs)]
-        failed = [r for r in train_res if r["rc"] != 0]
-        if failed:
-            print(f"[WARN] {len(failed)} training jobs failed: {failed}", flush=True)
-
-    eval_jobs = list(jobs)
-    if args.also_eval_yolo_supplements:
-        for ds in datasets:
-            for s in seeds:
-                rel_ck = YOLO11N_REF_CKPTS.get(ds, {}).get(s)
-                if rel_ck:
-                    ck_abs = os.path.join(ROOT, rel_ck)
-                    if os.path.exists(ck_abs):
-                        eval_jobs.append({
-                            "tag": f"yolo11n_{ds}_s{s}", "family": "yolo11n", "dataset": ds, "seed": s,
-                            "out_dir": os.path.join(args.out_root, f"yolo11n_{ds}_s{s}"),
-                            "ckpt_path": ck_abs, "eval_bs": 64, "only_supp": True,
-                        })
-
-    if (not args.skip_pofa) or (not args.skip_supplements):
-        print(f"\n--- STAGE 2: EVALUATION ({len(eval_jobs)} models, eval_parallel={args.eval_parallel}) ---", flush=True)
-        with ThreadPoolExecutor(max_workers=max(1, args.eval_parallel)) as ex:
-            futs = [
-                ex.submit(
-                    _eval_one, j, args.coco_workers,
-                    run_pofa=(not args.skip_pofa) and (not j.get("only_supp", False)),
-                    run_supp=(not args.skip_supplements),
-                )
-                for j in eval_jobs
-            ]
-            eval_res = [f.result() for f in as_completed(futs)]
-        failed_e = [r for r in eval_res if r["rc"] != 0]
+            futs = [ex.submit(_train_then_eval, j) for j in jobs]
+            pair_res = [f.result() for f in as_completed(futs)]
+        failed_t = [tr for tr, _ in pair_res if tr["rc"] != 0]
+        failed_e = [ev for _, ev in pair_res if ev is not None and ev["rc"] != 0]
+        if failed_t:
+            print(f"[WARN] {len(failed_t)} training jobs failed: {failed_t}", flush=True)
         if failed_e:
             print(f"[WARN] {len(failed_e)} eval jobs failed: {failed_e}", flush=True)
+    else:
+        if not args.skip_train:
+            print(f"\n--- STAGE 1: TRAINING ({len(jobs)} jobs, max_parallel={args.max_parallel}, u8_cache={args.u8_cache_dir}) ---", flush=True)
+            with ThreadPoolExecutor(max_workers=max(1, args.max_parallel)) as ex:
+                futs = [ex.submit(_train_one, j, args.workers, args.u8_cache_dir) for j in jobs]
+                train_res = [f.result() for f in as_completed(futs)]
+            failed = [r for r in train_res if r["rc"] != 0]
+            if failed:
+                print(f"[WARN] {len(failed)} training jobs failed: {failed}", flush=True)
+
+        eval_jobs = list(jobs)
+        if args.also_eval_yolo_supplements:
+            for ds in datasets:
+                for s in seeds:
+                    rel_ck = YOLO11N_REF_CKPTS.get(ds, {}).get(s)
+                    if rel_ck:
+                        ck_abs = os.path.join(ROOT, rel_ck)
+                        if os.path.exists(ck_abs):
+                            eval_jobs.append({
+                                "tag": f"yolo11n_{ds}_s{s}", "family": "yolo11n", "dataset": ds, "seed": s,
+                                "out_dir": os.path.join(args.out_root, f"yolo11n_{ds}_s{s}"),
+                                "ckpt_path": ck_abs, "eval_bs": 64, "only_supp": True,
+                            })
+
+        if (not args.skip_pofa) or (not args.skip_supplements):
+            print(f"\n--- STAGE 2: EVALUATION ({len(eval_jobs)} models, eval_parallel={args.eval_parallel}) ---", flush=True)
+            with ThreadPoolExecutor(max_workers=max(1, args.eval_parallel)) as ex:
+                futs = [
+                    ex.submit(
+                        _eval_one, j, args.coco_workers,
+                        run_pofa=(not args.skip_pofa) and (not j.get("only_supp", False)),
+                        run_supp=(not args.skip_supplements),
+                    )
+                    for j in eval_jobs
+                ]
+                eval_res = [f.result() for f in as_completed(futs)]
+            failed_e = [r for r in eval_res if r["rc"] != 0]
+            if failed_e:
+                print(f"[WARN] {len(failed_e)} eval jobs failed: {failed_e}", flush=True)
 
     aggregate_summary(args.out_root)
     if args.archive_out:

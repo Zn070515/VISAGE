@@ -26,16 +26,22 @@ from train_pilot import build_model, build_eval_pack, predict_and_eval
 import bn_recalibration as BN
 
 
+class _EarlyStopForward(Exception):
+    """Internal control-flow signal to truncate forward pass once all target BN layers are observed."""
+
+
 @torch.no_grad()
 def exact_stats_multi_layer_single_pass(model, x_cal: torch.Tensor, device, layer_names: list[str], batch_size: int = 64):
     """Collect exact population mean & var at the INPUT of each BN layer in ONE forward pass.
 
-    Mathematically identical to running exact_stats_for_layer() independently for each single layer
-    on the same frozen source model (valid for independent single-layer interventions; NOT a
-    substitute for sequential multi-layer calibration).
+    Mathematically bit-identical to running exact_stats_for_layer() independently for each single
+    layer on the same frozen source model, and truncates the forward pass immediately once every
+    requested layer has been observed (skipping downstream FPN/RPN/Decoder/NMS overhead).
     """
     states = {ln: {"sum": None, "sumsq": None, "count": 0} for ln in layer_names}
     handles = []
+    n_target = len(layer_names)
+    seen_batch: set[str] = set()
 
     def _make_hook(ln):
         st = states[ln]
@@ -50,6 +56,9 @@ def exact_stats_multi_layer_single_pass(model, x_cal: torch.Tensor, device, laye
                 st["sum"] += s
                 st["sumsq"] += ss
             st["count"] += int(x.shape[0] * x.shape[2] * x.shape[3])
+            seen_batch.add(ln)
+            if len(seen_batch) == n_target:
+                raise _EarlyStopForward()
         return hook
 
     for ln in layer_names:
@@ -57,7 +66,11 @@ def exact_stats_multi_layer_single_pass(model, x_cal: torch.Tensor, device, laye
     model.eval()
     try:
         for i in range(0, x_cal.shape[0], batch_size):
-            model(x_cal[i:i + batch_size].to(device))
+            seen_batch.clear()
+            try:
+                model(x_cal[i:i + batch_size].to(device, non_blocking=True))
+            except _EarlyStopForward:
+                pass
     finally:
         for h in handles:
             h.remove()

@@ -88,15 +88,25 @@ def compute_tp_fp_from_compact_dets(
         gts_by_iid.setdefault(iid, []).append([x1, y1, x2, y2, 1.0, float(c2i[g["class_name"]])])
     gts_np = {iid: np.asarray(rows, dtype=np.float64) for iid, rows in gts_by_iid.items()}
 
-    dts_by_iid: dict[int, list[list[float]]] = {}
+    dts_np: dict[int, np.ndarray] = {}
     min_c = min(conf_thresholds)
     if dt_arr.shape[0] > 0:
         sub = dt_arr[dt_arr[:, 5] >= min_c]
-        for row in sub:
-            iid = int(round(row[0]))
-            x1, y1, w, h, sc, cid1 = float(row[1]), float(row[2]), float(row[3]), float(row[4]), float(row[5]), float(row[6])
-            dts_by_iid.setdefault(iid, []).append([x1, y1, x1 + w, y1 + h, sc, cid1 - 1.0])
-    dts_np = {iid: np.asarray(rows, dtype=np.float64) for iid, rows in dts_by_iid.items()}
+        if sub.shape[0] > 0:
+            iids = np.rint(sub[:, 0]).astype(np.int64)
+            order = np.argsort(iids, kind="mergesort")
+            iids_s = iids[order]
+            sub_s = sub[order].astype(np.float64, copy=False)
+            conv = np.empty((sub_s.shape[0], 6), dtype=np.float64)
+            conv[:, 0] = sub_s[:, 1]
+            conv[:, 1] = sub_s[:, 2]
+            conv[:, 2] = sub_s[:, 1] + sub_s[:, 3]
+            conv[:, 3] = sub_s[:, 2] + sub_s[:, 4]
+            conv[:, 4] = sub_s[:, 5]
+            conv[:, 5] = sub_s[:, 6] - 1.0
+            uniq, idx = np.unique(iids_s, return_index=True)
+            splits = np.split(conv, idx[1:])
+            dts_np = {int(u): sp for u, sp in zip(uniq, splits)}
 
     all_iids = set(gts_np.keys()) | set(dts_np.keys())
     total_gt = sum(arr.shape[0] for arr in gts_np.values())
@@ -140,13 +150,22 @@ def compute_raw_probe_from_compact_dets(
     """Compute pre-threshold raw coverage / conditional score median / joint coverage from conf>=0.001 dt_arr."""
     from visage.cross_family import _iou_one_to_many
     c2i = {c: i for i, c in enumerate(classes)}
-    dts_by_iid: dict[int, list[list[float]]] = {}
+    dts_np: dict[int, np.ndarray] = {}
     if dt_arr.shape[0] > 0:
-        for row in dt_arr:
-            iid = int(round(row[0]))
-            x1, y1, w, h, sc, cid1 = float(row[1]), float(row[2]), float(row[3]), float(row[4]), float(row[5]), float(row[6])
-            dts_by_iid.setdefault(iid, []).append([x1, y1, x1 + w, y1 + h, sc, cid1 - 1.0])
-    dts_np = {iid: np.asarray(rows, dtype=np.float32) for iid, rows in dts_by_iid.items()}
+        iids = np.rint(dt_arr[:, 0]).astype(np.int64)
+        order = np.argsort(iids, kind="mergesort")
+        iids_s = iids[order]
+        sub_s = dt_arr[order].astype(np.float32, copy=False)
+        conv = np.empty((sub_s.shape[0], 6), dtype=np.float32)
+        conv[:, 0] = sub_s[:, 1]
+        conv[:, 1] = sub_s[:, 2]
+        conv[:, 2] = sub_s[:, 1] + sub_s[:, 3]
+        conv[:, 3] = sub_s[:, 2] + sub_s[:, 4]
+        conv[:, 4] = sub_s[:, 5]
+        conv[:, 5] = sub_s[:, 6] - 1.0
+        uniq, idx = np.unique(iids_s, return_index=True)
+        splits = np.split(conv, idx[1:])
+        dts_np = {int(u): sp for u, sp in zip(uniq, splits)}
 
     n_gt = n_raw = n_joint = 0
     scores: list[float] = []
@@ -525,6 +544,8 @@ def run_checkpoint_eval(
 
     # 4. Run evaluation across all targets (spawn avoids COW fork bloat on Linux cgroups)
     target_results: dict[str, Any] = {}
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True
     with ProcessPoolExecutor(
         max_workers=min(max(1, coco_workers), 8),
         mp_context=multiprocessing.get_context("spawn"),
@@ -712,6 +733,9 @@ def run_checkpoint_eval(
             dua_meta = DUA.adapt_dua_one_shot(model, x_tcal_64, device, dua_batch_size=4)
             dt_dua_t = predict_dets_compact_adapter(model, family, tgt_eval_pack, t_id_map, R, nc, device)
             dt_dua_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
+            # Submit both DUA COCOeval jobs asynchronously before local TP/FP + raw probe so CPU overlaps!
+            fut_dua_t = coco_pool.submit(P._eval_compact_worker, (f"{tname}_dua_t", vkey, dt_dua_t))
+            fut_dua_s = coco_pool.submit(P._eval_compact_worker, (f"{tname}_dua_s", "src", dt_dua_s))
             tgt_tp_fp_dua = compute_tp_fp_from_compact_dets(dt_dua_t, tgt_eval_pack["gts"], t_id_map, classes) if do_probe_this else None
             if do_probe_this:
                 raw_probe_dua = (
@@ -721,8 +745,8 @@ def run_checkpoint_eval(
                 )
             else:
                 raw_probe_dua = None
-            _, mt_dua = coco_pool.submit(P._eval_compact_worker, (f"{tname}_dua_t", vkey, dt_dua_t)).result()
-            _, ms_dua = coco_pool.submit(P._eval_compact_worker, (f"{tname}_dua_s", "src", dt_dua_s)).result()
+            _, mt_dua = fut_dua_t.result()
+            _, ms_dua = fut_dua_s.result()
             DUA.restore_all_bn(model, all_bn_snap)
 
             dua_eval = {

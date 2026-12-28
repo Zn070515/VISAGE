@@ -224,13 +224,26 @@ def run_nref_and_unlabeled_b_ablation(
     device: torch.device,
     batch_size: int = 16,
 ) -> dict[str, Any]:
-    """Compare labeled B vs 100% label-free B_unlab across N_ref in {32, 64, 128, 192}."""
+    """Compare labeled B vs 100% label-free B_unlab across N_ref in {32, 64, 128, 192}.
+
+    Returns `(results, cached_stats)` where `cached_stats` contains `src_stats_full` and
+    `tgt_stats_by_name` so downstream Supp D avoids redundant GPU passes (100% bit-identical).
+    """
     P._restore_bn(model, ckpt_bn)
     m1 = act_layers[0]
     C_m1 = ckpt_bn[m1][0].shape[0]
     cfg = ECF.POFA_V1_CFG
     results: dict[str, Any] = {}
 
+    # Precompute frozen-model target stats ONCE across all targets (avoids 7x duplicate GPU forwards!)
+    tgt_stats_cache: dict[str, dict] = {}
+    tgt_state_cache: dict[str, dict[str, np.ndarray]] = {}
+    for tname, x_tcal in target_tcal_map.items():
+        ts = exact_stats_multi_layer_single_pass(model, x_tcal, device, obs_layers, batch_size=batch_size)
+        tgt_stats_cache[tname] = ts
+        tgt_state_cache[tname] = P._stats_to_state(ts, obs_layers)
+
+    src_stats_full = None
     for n_sub in (32, 64, 128, 192):
         k = min(n_sub, x_ref_full.shape[0])
         x_s = x_ref_full[:k]
@@ -240,6 +253,8 @@ def run_nref_and_unlabeled_b_ablation(
         gts_s = [g for g in gts_ref_full if g["image_id"] in row_ids]
 
         src_stats = exact_stats_multi_layer_single_pass(model, x_s, device, obs_layers, batch_size=batch_size)
+        if k == x_ref_full.shape[0]:
+            src_stats_full = src_stats
         src_state = P._stats_to_state(src_stats, obs_layers)
         W_fisher = P._fisher_weights(src_stats, obs_layers, "fisher")
         W_joint = P._stack_layers(W_fisher, obs_layers)
@@ -267,9 +282,8 @@ def run_nref_and_unlabeled_b_ablation(
             ang5 = P._principal_angles_deg(QA5, QB)
             ang3 = P._principal_angles_deg(QA3, QB)
             per_tgt = {}
-            for tname, x_tcal in target_tcal_map.items():
-                t_stats = exact_stats_multi_layer_single_pass(model, x_tcal, device, obs_layers, batch_size=batch_size)
-                t_state = P._stats_to_state(t_stats, obs_layers)
+            for tname in target_tcal_map:
+                t_state = tgt_state_cache[tname]
                 d_pool = {ln: t_state[ln] - src_state[ln] for ln in obs_layers}
                 d_ckpt = {ln: t_state[ln] - ckpt_bn[ln][2] for ln in obs_layers}
                 d_jw = W_joint * P._stack_layers(d_pool, obs_layers)
@@ -301,8 +315,10 @@ def run_nref_and_unlabeled_b_ablation(
                 "targets": per_tgt,
             }
         results[f"Nref_{k}"] = sub_out
+    if src_stats_full is None:
+        src_stats_full = exact_stats_multi_layer_single_pass(model, x_ref_full, device, obs_layers, batch_size=batch_size)
     P._restore_bn(model, ckpt_bn)
-    return results
+    return results, {"src_stats_full": src_stats_full, "tgt_state_cache": tgt_state_cache}
 
 
 # =============================================================================
@@ -438,10 +454,14 @@ def adapt_bn_subset_alpha(
     alpha: float,
     device: torch.device,
     batch_size: int = 16,
+    precomputed_stats: dict[str, Any] | None = None,
 ) -> None:
     """Schneider et al. (NeurIPS 2020) MixNorm / BN-alpha or layer-depth subset adaptation in log-var space."""
     ckpt_st = P._ckpt_bn_state(model, layer_names)
-    tgt_stats = exact_stats_multi_layer_single_pass(model, x_tcal_64, device, layer_names, batch_size=min(batch_size, 16))
+    if precomputed_stats is not None:
+        tgt_stats = {ln: precomputed_stats[ln] for ln in layer_names}
+    else:
+        tgt_stats = exact_stats_multi_layer_single_pass(model, x_tcal_64, device, layer_names, batch_size=min(batch_size, 32))
     tgt_st = P._stats_to_state(tgt_stats, layer_names)
     deltas = {ln: float(alpha) * (tgt_st[ln] - ckpt_st[ln][2]) for ln in layer_names}
     P._apply_state_delta(model, ckpt_st, deltas)
@@ -688,13 +708,16 @@ def run_supplements_for_ckpt(
 
     # --- Supp B: Label-Free B_unlab & N_ref sensitivity ablation ---
     print("  [Supp B] Running N_ref & label-free B_unlab ablation...", flush=True)
-    supp_b = run_nref_and_unlabeled_b_ablation(
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True
+    supp_b, supp_b_cache = run_nref_and_unlabeled_b_ablation(
         model, obs_layers, act_layers, ckpt_bn, x_ref, m_ref, src_ref_rows, gts_ref,
         classes, target_tcal32_map, device, batch_size=batch_size,
     )
 
     # --- Supp A (TP/FP), Supp C (Tent-N64, SAR-N64), Supp D (Simple Drift/Conf Gate Stats) ---
-    src_stats_ref = exact_stats_multi_layer_single_pass(model, x_ref, device, obs_layers, batch_size=batch_size)
+    src_stats_ref = supp_b_cache["src_stats_full"]
+    tgt_state_cache = supp_b_cache["tgt_state_cache"]
     W_fisher = P._fisher_weights(src_stats_ref, obs_layers, "fisher")
 
     supp_targets: dict[str, Any] = {}
@@ -731,9 +754,8 @@ def run_supplements_for_ckpt(
             _, tgt_base_ap = coco_pool.submit(P._eval_compact_worker, ("tgt_base", vkey, dt_tbase)).result()
             base_pc = tgt_base_ap["per_class_ap50_95_pct"]
 
-            # Supp D: Simple heuristic gate observables (early BN Fisher drift norm & conf drop)
-            t_stats = exact_stats_multi_layer_single_pass(model, x_tcal_32, device, obs_layers, batch_size=batch_size)
-            t_state = P._stats_to_state(t_stats, obs_layers)
+            # Supp D: Simple heuristic gate observables (reuses frozen-model target stats from Supp B)
+            t_state = tgt_state_cache[tname]
             d_ckpt = {ln: t_state[ln] - ckpt_bn[ln][2] for ln in obs_layers}
             early_fisher_drift = math.sqrt(sum(float(np.sum((W_fisher[ln] * d_ckpt[ln]) ** 2)) for ln in act_layers))
             tgt_dets_s = infer_dets_list_adapter(model, family, x_tcal_32, R=R, nc=nc, device=device, conf=0.10, batch_size=batch_size)
@@ -789,12 +811,20 @@ def run_supplements_for_ckpt(
                 ("mid2_bn_a025", all_bn_names[mid_i:mid_i + 2], 0.25),
                 ("late2_bn_a025", all_bn_names[late_i:late_i + 2], 0.25),
             ]
+            # Collect exact frozen-model all-BN stats ONCE per target on x_tcal_64 (reused across all 4 depth/mixnorm specs!)
+            _restore_bn_full(model, full_bn_snap)
+            all_bn_stats_64 = exact_stats_multi_layer_single_pass(
+                model, x_tcal_64, device, all_bn_names, batch_size=min(batch_size, 32)
+            ) if all_bn_names else {}
             depth_futs: dict[str, tuple[list[str], float, Any, Any]] = {}
             for dname, lnames, alpha_val in depth_specs:
                 if not lnames:
                     continue
                 _restore_bn_full(model, full_bn_snap)
-                adapt_bn_subset_alpha(model, lnames, x_tcal_64, alpha=alpha_val, device=device, batch_size=batch_size)
+                adapt_bn_subset_alpha(
+                    model, lnames, x_tcal_64, alpha=alpha_val, device=device,
+                    batch_size=batch_size, precomputed_stats=all_bn_stats_64,
+                )
                 dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
                 dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
                 _restore_bn_full(model, full_bn_snap)

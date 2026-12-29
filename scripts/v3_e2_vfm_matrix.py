@@ -394,18 +394,21 @@ def run_extract_cache(
     for tsp in bundle["targets"]:
         dn = tsp["name"]
         t1 = time.time()
+        # MMGroundingDino pure-PyTorch multi-scale deformable attention scales linearly with B (~7 GiB/img at 800x1333);
+        # batch_size=2 keeps peak VRAM <= 16 GiB safely while sustaining high PRO 6000 utilization!
         vfm_calib_by_dom[dn] = _extract_vfmdet_for_rows(
-            tsp["cal_rows"], ds_root, dataset_name, R, vfm_det, vfm_proc, device, batch_size=8,
+            tsp["cal_rows"], ds_root, dataset_name, R, vfm_det, vfm_proc, device, batch_size=2,
         )
         mean_k = float(np.mean([a.shape[0] for a in vfm_calib_by_dom[dn]]))
         print(f"  [VFM-Det calib {dn}] N={len(tsp['cal_rows'])} mean_boxes={mean_k:.1f} in {time.time()-t1:.1f}s", flush=True)
         if extract_eval_vfm:
             t2 = time.time()
-            # Cap standalone eval reference to full eval_rows (usually 400-1000 imgs -> ~40s on PRO 6000!)
             vfm_eval_by_dom[dn] = _extract_vfmdet_for_rows(
-                tsp["eval_rows"], ds_root, dataset_name, R, vfm_det, vfm_proc, device, batch_size=12,
+                tsp["eval_rows"], ds_root, dataset_name, R, vfm_det, vfm_proc, device, batch_size=2,
             )
             print(f"  [VFM-Det eval {dn}] N={len(tsp['eval_rows'])} in {time.time()-t2:.1f}s", flush=True)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     del vfm_det, vfm_proc
     gc.collect()

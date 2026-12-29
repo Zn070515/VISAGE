@@ -185,7 +185,7 @@ def run_resolution_audit(
             imgs, gts = ground_truth_for(t_rows, cond, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
             gt_by_i = DIAG._build_gt_by_img(imgs, gts, classes)
 
-            dts_640 = V2._infer_all(model, family, nc, R, x_640, device, batch_size=16 if is_yolo else 8)
+            dts_640 = V2._infer_all(model, family, nc, R, x_640, device, 16 if is_yolo else 8)
             dts_i960_fix = {}
             sx = 960.0 / float(R)
             for s in range(0, len(t_rows), ms_bs):
@@ -589,7 +589,7 @@ def run_step_control_audit(
 
             t_tent0 = time.perf_counter()
             ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
-            tent_dts = V2._infer_all(model, family, nc, R, x_tcal, device, batch_size=32 if is_yolo else 16)
+            tent_dts = V2._infer_all(model, family, nc, R, x_tcal, device, 32 if is_yolo else 16)
             tent_gen_s = round(time.perf_counter() - t_tent0, 2)
             V2._restore_full_weights(model, full_w_snap)
 
@@ -623,8 +623,8 @@ def run_step_control_audit(
                 lora_rank=4, epochs=4, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
             )
             t_r2f0 = time.perf_counter()
-            r1_dts = V2._infer_all(model, family, nc, R, x_tcal, device, batch_size=32 if is_yolo else 16)
-            r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, V2._hflip_content_tensor(x_tcal, cbox), device, batch_size=32 if is_yolo else 16), cbox)
+            r1_dts = V2._infer_all(model, family, nc, R, x_tcal, device, 32 if is_yolo else 16)
+            r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, V2._hflip_content_tensor(x_tcal, cbox), device, 32 if is_yolo else 16), cbox)
             cons_r2 = V25.build_sf_decorrelated_consensus(
                 model, family, nc, R, cbox, full_w_snap, x_tcal, device, eval_bs=32,
                 extra_states={"r1_student": r1_dts, "r1_hflip": r1_hf}, cached_base_dts=cons["s_dts"],

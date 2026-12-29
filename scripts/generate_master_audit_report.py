@@ -99,7 +99,11 @@ def main() -> None:
 
     # 3. C-TTA / SPAN raw JSON aggregation (BOTH 28-instance and 27-instance excl. weak 40.22% local YOLO11m s44)
     span_files = sorted(glob.glob(os.path.join(SPAN_DIR, "*.json")))
-    span_methods = ["bn_a025", "dua_n64", "tent_n64", "span_local", "span_calib", "span_hybrid", "ctta_keep", "ctta_a025", "ctta_span"]
+    span_methods = [
+        "bn_a025", "dua_n64", "tent_n64",
+        "span_local", "span_calib", "span_calib_a075", "span_hybrid",
+        "ctta_keep_init", "ctta_a025_init", "ctta_plus_span",
+    ]
     ctta_all = {m: {"dt": [], "ds": [], "neg": 0, "viol": 0} for m in span_methods}
     ctta_no_weak = {m: {"dt": [], "ds": [], "neg": 0, "viol": 0} for m in span_methods}
     n_span_28 = 0
@@ -107,9 +111,10 @@ def main() -> None:
         d = json.load(open(fp, encoding="utf-8"))
         if "targets" not in d:
             continue
+        is_weak_file = ("yolo11m_antmoving_s44_local" in os.path.basename(fp))
         for tn, tv in d["targets"].items():
-            base_ap = tv.get("target_base", {}).get("primary_ap", 99.0)
-            is_weak = ("yolo11m_antmoving_s44" in os.path.basename(fp) and base_ap < 50.0)
+            base_ap = tv.get("methods", {}).get("keep", {}).get("target", {}).get("primary_ap", tv.get("target_base", {}).get("primary_ap", 99.0))
+            is_weak = is_weak_file or ("yolo11m_antmoving_s44" in os.path.basename(fp) and base_ap < 50.0)
             n_span_28 += 1
             meths = tv.get("methods", {})
             for m in span_methods:

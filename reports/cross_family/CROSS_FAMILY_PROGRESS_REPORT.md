@@ -1,6 +1,6 @@
 # VISAGE Cross-Family & Next-Gen C-TTA Audit Report (Auto-Generated from Raw JSONs)
 
-> **Auto-generated**: `2026-12-29 11:39 CST` via `scripts/generate_master_audit_report.py` (100% raw-JSON derived; zero hand-edited tables).  
+> **Auto-generated**: `2026-12-29 11:51 CST` via `scripts/generate_master_audit_report.py` (100% raw-JSON derived; zero hand-edited tables).  
 > **Scope**: `37` POFA checkpoints (`147` model-target instances), `45` supplement JSONs, and `28` SPAN/C-TTA instances.  
 > **Violation Criterion (`Viol`)**: `d_src_pp < -1.5` or `worst_cls_delta_pp < -1.5`; **Negative (`Neg`)**: `d_tgt_pp < -0.05`.
 
@@ -43,12 +43,16 @@
 
 | Method | 28-Inst d_tgt / d_src (Neg / Viol) | 27-Inst (Excl. Weak Local) d_tgt / d_src (Neg / Viol) |
 |---|---:|---:|
-| `bn_a025` | `+1.682 / -0.271` (`4/28` · `0`) | `+1.682 / -0.271` (`4/28` · `0`) |
-| `dua_n64` | `+2.396 / -1.961` (`10/28` · `16`) | `+2.396 / -1.961` (`10/28` · `16`) |
-| `tent_n64` | `+2.097 / -0.358` (`5/28` · `1`) | `+2.097 / -0.358` (`5/28` · `1`) |
-| `span_local` | `+0.679 / -0.065` (`8/28` · `0`) | `+0.679 / -0.065` (`8/28` · `0`) |
-| `span_calib` | `+0.729 / -0.053` (`5/28` · `0`) | `+0.729 / -0.053` (`5/28` · `0`) |
-| `span_hybrid` | `+0.783 / -0.022` (`6/28` · `0`) | `+0.783 / -0.022` (`6/28` · `0`) |
+| `bn_a025` | `+1.682 / -0.271` (`4/28` · `0`) | `+1.275 / -0.260` (`4/27` · `0`) |
+| `dua_n64` | `+2.396 / -1.961` (`10/28` · `16`) | `+1.835 / -1.534` (`10/27` · `15`) |
+| `tent_n64` | `+2.097 / -0.358` (`5/28` · `1`) | `+1.759 / -0.286` (`5/27` · `0`) |
+| `span_local` | `+0.679 / -0.065` (`8/28` · `0`) | `+0.580 / -0.018` (`8/27` · `0`) |
+| `span_calib` | `+0.729 / -0.053` (`5/28` · `0`) | `+0.683 / -0.047` (`5/27` · `0`) |
+| `span_calib_a075` | `+0.757 / -0.119` (`8/28` · `0`) | `+0.705 / -0.097` (`8/27` · `0`) |
+| `span_hybrid` | `+0.783 / -0.022` (`6/28` · `0`) | `+0.697 / -0.017` (`6/27` · `0`) |
+| `ctta_keep_init` | `+1.958 / -0.023` (`2/28` · `0`) | `+1.334 / -0.002` (`2/27` · `0`) |
+| `ctta_a025_init` | `+2.574 / -0.212` (`2/28` · `0`) | `+1.989 / -0.184` (`2/27` · `0`) |
+| `ctta_plus_span` | `+2.458 / -0.087` (`2/28` · `0`) | `+1.885 / -0.054` (`2/27` · `0`) |
 
 ---
 

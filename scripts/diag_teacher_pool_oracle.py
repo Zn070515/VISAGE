@@ -125,50 +125,50 @@ def _infer_multiscale_zoom(
     return out
 
 
-def _build_gt_by_img(imgs: list[dict], gts: list[dict]) -> dict[int, np.ndarray]:
+def _build_gt_by_img(imgs: list[dict], gts: list[dict], classes: list[str]) -> dict[int, np.ndarray]:
     """Return dict[1-based idx -> ndarray (M, 5): [x1,y1,x2,y2,cls0]]."""
     id_to_idx = {im["image_id"]: i + 1 for i, im in enumerate(imgs)}
+    c2i = {c: i for i, c in enumerate(classes)}
     by_i: dict[int, list[list[float]]] = {i + 1: [] for i in range(len(imgs))}
     for g in gts:
         idx = id_to_idx.get(g["image_id"])
         if idx is None:
             continue
-        x, y, w, h = g["bbox"]
-        cls0 = int(g["category_id"]) - 1
-        by_i[idx].append([x, y, x + w, y + h, float(cls0)])
+        x1, y1, x2, y2 = g["bbox_xyxy"]
+        cls0 = c2i[g["class_name"]]
+        by_i[idx].append([float(x1), float(y1), float(x2), float(y2), float(cls0)])
     return {
         k: (np.asarray(v, dtype=np.float64) if v else np.zeros((0, 5), dtype=np.float64))
         for k, v in by_i.items()
     }
 
 
-def _dts_dict_to_compact(dts: dict[int, np.ndarray], max_det: int = 150) -> list[tuple[int, np.ndarray]]:
-    out = []
+def _dts_dict_to_compact_arr(dts: dict[int, np.ndarray], max_det: int = 300) -> np.ndarray:
+    """Convert dict[1-based idx -> (D, 6)] to float32 (N_det, 7): [img_id_1idx, x1, y1, w, h, score, cat_id_1idx]."""
+    chunks = []
     for iid in sorted(dts.keys()):
         arr = dts[iid]
+        if arr.shape[0] == 0:
+            continue
         if arr.shape[0] > max_det:
-            order = np.argsort(-arr[:, 4])[:max_det]
-            arr = arr[order]
-        out.append((iid, arr.astype(np.float32)))
-    return out
+            arr = arr[np.argsort(-arr[:, 4])[:max_det]]
+        n = arr.shape[0]
+        c = np.empty((n, 7), dtype=np.float32)
+        c[:, 0] = float(iid)
+        c[:, 1] = arr[:, 0]
+        c[:, 2] = arr[:, 1]
+        c[:, 3] = np.maximum(0.0, arr[:, 2] - arr[:, 0])
+        c[:, 4] = np.maximum(0.0, arr[:, 3] - arr[:, 1])
+        c[:, 5] = arr[:, 4]
+        c[:, 6] = arr[:, 5] + 1.0
+        chunks.append(c)
+    return np.concatenate(chunks, axis=0) if chunks else np.zeros((0, 7), dtype=np.float32)
 
 
-def _eval_coco_ap(dts: dict[int, np.ndarray], imgs: list[dict], gts: list[dict], classes: list[str], ds_name: str) -> float:
-    from visage import eval_coco as EC
-    rows = []
-    idx_to_img_id = {i + 1: im["image_id"] for i, im in enumerate(imgs)}
-    for iid, arr in dts.items():
-        orig_id = idx_to_img_id[iid]
-        for b in arr:
-            x1, y1, x2, y2, sc, cl = b[:6]
-            rows.append({
-                "image_id": orig_id,
-                "category_id": int(cl) + 1,
-                "bbox": [float(x1), float(y1), float(max(0.0, x2 - x1)), float(max(0.0, y2 - y1))],
-                "score": float(sc),
-            })
-    res = EC.evaluate_coco_detections(imgs, gts, rows, classes)
-    return float(res["ap50_95_pct"])
+def _eval_coco_ap(dts: dict[int, np.ndarray], vkey: str = "dev") -> float:
+    dt_arr = _dts_dict_to_compact_arr(dts)
+    _, out = P._eval_compact_worker((vkey, vkey, dt_arr))
+    return float(out["primary_ap"])
 
 
 def _size_bucket(box: np.ndarray, R: int) -> str:
@@ -466,7 +466,8 @@ def run_teacher_diagnostic(
         x_dev = dev_ds.arr.to(torch.float32) / 255.0
         del dev_ds
         imgs, gts = ground_truth_for(dev_rows, condition, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
-        gt_by_img = _build_gt_by_img(imgs, gts)
+        gt_by_img = _build_gt_by_img(imgs, gts, classes)
+        P._init_coco_worker({"dev": (imgs, gts)}, classes, dataset_name)
         N = int(x_dev.shape[0])
         iids = list(range(1, N + 1))
         x_cal64 = x_dev[:min(64, N)].clone()
@@ -521,7 +522,7 @@ def run_teacher_diagnostic(
         # 1. Individual teacher AP + error breakdown
         indiv = {}
         for st in all_states:
-            ap = _eval_coco_ap(s_dts[st], imgs, gts, classes, dataset_name)
+            ap = _eval_coco_ap(s_dts[st], "dev")
             ana = _analyze_candidate_pool(s_dts[st], gt_by_img, R, conf_thr=0.20)
             indiv[st] = {"ap50_95": round(ap, 2), **ana}
 
@@ -540,7 +541,7 @@ def run_teacher_diagnostic(
         }
         fused_res = {}
         for fn, fdts in fusions.items():
-            ap = _eval_coco_ap(fdts, imgs, gts, classes, dataset_name)
+            ap = _eval_coco_ap(fdts, "dev")
             ana = _analyze_candidate_pool(fdts, gt_by_img, R, conf_thr=0.15)
             fused_res[fn] = {"ap50_95": round(ap, 2), **ana}
 

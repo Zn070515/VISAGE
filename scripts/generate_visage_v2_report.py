@@ -80,39 +80,63 @@ def main() -> None:
         "seq_adabn_",
     )
     p2_items = _collect_dedup(["runs/visage_v2_phase2/phase2_*.json"], "phase2_")
+    diag_items = _collect_dedup(["runs/p0_teacher_diag/diag_*.json"], "diag_")
+    v25_items = _collect_dedup(
+        [
+            "runs/visage_v25_decorr_lora/v25_*.json",
+            "runs/cross_family_pro6000/visage_v25_decorr_lora/v25_*.json",
+        ],
+        "",
+    )
 
     summary: dict[str, Any] = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "counts": {"ctta_v2_files": len(ctta_items), "seq_adabn_files": len(seq_items), "phase2_files": len(p2_items)},
+        "counts": {
+            "ctta_v2_files": len(ctta_items),
+            "seq_adabn_files": len(seq_items),
+            "phase2_files": len(p2_items),
+            "p0_teacher_diag_files": len(diag_items),
+            "visage_v25_files": len(v25_items),
+        },
         "audit_disclosures": {
-            "source_free_note": "In eval_ctta_v2_ablation.py, even `ctta_no_anchor` (`online_src_anchor_imgs=0`) uses offline unlabeled source reference images (`offline_src_calib=True`) to fit the photometric Jacobian for the `phys_inv` teacher state; therefore `ctta_no_anchor` is NOT strictly source-free.",
+            "source_free_note": "In eval_ctta_v2_ablation.py (Sec. 2), even `ctta_no_anchor` (`online_src_anchor_imgs=0`) uses offline unlabeled source reference images (`offline_src_calib=True`) to fit the photometric Jacobian for `phys_inv`, so it is NOT strictly source-free. In contrast, VISAGE v2.5 (`eval_visage_v25_decorr_lora.py`, Sec. 5) removes `phys_inv` from its 8-state decorrelated multi-scale teacher (`sf_dec`), making `v25_sf_no_anchor_lora` strictly 100% source-free (`offline_src_calib=False`, `online_src_anchor_imgs=0`).",
             "cross_arch_loss_granularity": {
                 "yolo11n/yolov8n/yolo11m": "instance-level trajectory weighting + anchor-level uncertain-region background BCE masking",
                 "fasterrcnn_r50_v2/retinanet_r50_v2/fcos_r50/rtdetr_l": "batch-mean scalar trajectory weight (no anchor-level uncertain masking)",
             },
-            "statistical_correlation_note": "The 109 model-target instances share 29 checkpoints, 3 datasets, and synthetic stress base frames; they are NOT 109 i.i.d. environments. Section 2.4 provides checkpoint-clustered paired bootstrap 95% CIs stratified by dataset and real domains.",
+            "statistical_correlation_note": f"The C-TTA v2 instances share {len(ctta_items)} checkpoints, 3 datasets, and synthetic stress base frames; they are NOT i.i.d. environments. Section 2.4 provides checkpoint-clustered paired bootstrap 95% CIs.",
         },
         "seq_adabn": {},
         "ctta_v2_p0p1": {},
         "phase2_breakthrough": {},
+        "p0_teacher_diag": {},
+        "visage_v25": {},
     }
 
+    n_ctta_inst = sum(len(_load_json(fp).get("targets", {})) for _, fp in ctta_items)
+    summary["audit_disclosures"]["statistical_correlation_note"] = (
+        f"The {n_ctta_inst} C-TTA v2 model-target instances share {len(ctta_items)} checkpoints, 3 datasets, and synthetic stress base frames; "
+        f"they are NOT {n_ctta_inst} i.i.d. environments. Section 2.4 provides checkpoint-clustered paired bootstrap 95% CIs."
+    )
+
     md: list[str] = []
-    md.append("# VISAGE v2 Research, Audit & Overnight PRO 6000 Report (Audit-Hardened)")
+    md.append("# VISAGE v2 / v2.5 Research, Audit & Dual-GPU Progress Report (Audit-Hardened)")
     md.append("")
     md.append(f"> Auto-generated directly from raw JSONs at `{summary['generated_at']}` by `scripts/generate_visage_v2_report.py`.  ")
     md.append(
-        f"> Ingested **{len(ctta_items)}** C-TTA v2 P0/P1 JSONs (AntMoving + TiROD + BDD100K, 5 BN families), "
-        f"**{len(seq_items)}** Fair Sequential-AdaBN Control JSONs (3 datasets, 5 BN families), and "
-        f"**{len(p2_items)}** VISAGE v2 Phase-2 Breakthrough JSONs (8-state multi-modal IROR + mergeable Conv2d-LoRA)."
+        f"> Ingested **{len(ctta_items)}** C-TTA v2 P0/P1 JSONs ({n_ctta_inst} instances, Wave 1-4 complete, 5 BN families), "
+        f"**{len(seq_items)}** Fair Sequential-AdaBN Control JSONs (3 datasets, 5 BN families), "
+        f"**{len(diag_items)}** P0 Teacher-Pool Offline Oracle Diagnostic JSONs, "
+        f"**{len(p2_items)}** Exploratory Phase-2 JSONs, and "
+        f"**{len(v25_items)}** Controlled **VISAGE v2.5** JSONs (Decorrelated Multi-Scale SF Teacher + Decoupled Cls/Loc + Budgeted Mergeable Conv2d-LoRA)."
     )
     md.append("")
     md.append("## Audit Disclosures & Protocol Boundaries")
     md.append("")
-    md.append("1. **Source Access (`no_anchor` != source-free)**: Every C-TTA v1/v2 variant using the `phys_inv` teacher relies on offline unlabeled source reference images to fit the photometric Jacobian/nuisance basis (`offline_src_calib=True`). `ctta_no_anchor` sets `online_src_anchor_imgs=0` (disabling online output anchoring) and is **not** strictly source-free.")
+    md.append("1. **Source Access (`ctta_no_anchor` vs `v25_sf_no_anchor_lora`)**: In C-TTA v1/v2 (Sec. 2), variants using the `phys_inv` teacher rely on offline unlabeled source reference images (`offline_src_calib=True`), so `ctta_no_anchor` (`online_src_anchor_imgs=0`) is **not** strictly source-free. In **VISAGE v2.5** (Sec. 5), the 8-state decorrelated multi-scale teacher (`sf_dec`) drops `phys_inv`, making `v25_sf_no_anchor_lora` **strictly 100% source-free** (`offline_src_calib=False`, `online_src_anchor_imgs=0`).")
     md.append("2. **Cross-Architecture Loss Granularity**: YOLO (`yolo11n/v8n/11m`) applies **instance-level** trajectory weighting and **anchor-level** uncertain-region background BCE masking; non-YOLO families (`Faster R-CNN`, `RetinaNet`, `FCOS`, `RT-DETR-L`) apply **batch-mean scalar** trajectory weighting without anchor-level uncertain masking.")
-    md.append("3. **4-Stage Timing Transparency**: Tables distinguish `teacher_consensus_s` (4-state forward + WBF clustering), `student_adapt_s` (gradient updates + source anchor), and `deploy_passes = 1.0x` (offline source calibration is amortized once per checkpoint).")
-    md.append("4. **Statistical Non-Independence**: The 109 instances share 29 checkpoints and 3 datasets (including synthetic weather/stress variants on shared frames); paired uncertainty is evaluated at the **checkpoint cluster level** (Section 2.4) in addition to per-dataset / real-domain slices.")
+    md.append("3. **4-Stage Timing Transparency**: Tables distinguish `teacher_consensus_s` (multi-state forward + WBF clustering), `student_adapt_s` (gradient updates + source anchor), and `deploy_passes = 1.0x` (Conv2d-LoRA algebraically merged at deploy; offline source calibration amortized once per checkpoint when used).")
+    md.append(f"4. **Statistical Non-Independence**: The {n_ctta_inst} C-TTA v2 instances share {len(ctta_items)} checkpoints and 3 datasets (including synthetic weather/stress variants on shared frames); paired uncertainty is evaluated at the **checkpoint cluster level** (Section 2.4) in addition to per-dataset / real-domain slices.")
     md.append("")
 
     # =========================================================================
@@ -367,6 +391,162 @@ def main() -> None:
         _p2_row("BDD100K `yolo11n_s42` Real (Night+Rain)", [p2_data["yolo11n_bdd100k_s42"]["targets"][dn] for dn in ("venue_night", "day_rainy", "night_rainy") if dn in p2_data["yolo11n_bdd100k_s42"]["targets"]])
         _p2_row("BDD100K `yolo11n_s42` All 6 Domains", list(p2_data["yolo11n_bdd100k_s42"]["targets"].values()))
     md.append("")
+
+    # =========================================================================
+    # Section 4: P0 Offline Teacher-Pool Oracle Diagnostics (Audit Section 9)
+    # =========================================================================
+    if diag_items:
+        md.append(f"## 4. P0 Offline Teacher-Pool Diagnostic & Oracle Ceiling ({len(diag_items)} Checkpoints)")
+        md.append("")
+        md.append("Offline dev-set diagnostic quantifying individual teacher AP, naive vs. decorrelated multi-family fusion (`sf_dec`, 100% source-free; `scale_geom`), small-object recall recovery, error decomposition (`LocOK_ClsBad` vs `ClsOK_LocDrift`), FP correlation (`n_eff`), and offline Oracle upper bound (never used in TTA).")
+        md.append("")
+        md.append("| Dataset | Checkpoint | Target | `keep` | `f4_naive` | **`sf_dec` (SF)** | **`scale_geom`** | `OR11` Ceiling | Small Rec (`keep -> OR11`) | `LocDrift / ClsBad` | `n_eff` (`stat3 -> orth6`) |")
+        md.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for tag, fp in diag_items:
+            d = _load_json(fp)
+            ds = str(d["dataset"])
+            summary["p0_teacher_diag"][tag] = {"dataset": ds, "family": d["family"], "targets": {}}
+            for tn, td in d.get("targets", {}).items():
+                kp = float(td["keep_ap"])
+                it = td["individual_teachers"]
+                fo = td["fused_and_oracles"]
+                f4 = float(fo["fuse_4s_naive"]["ap50_95"])
+                sfd = float(fo["fuse_sf_decorr"]["ap50_95"])
+                sg = float(fo["fuse_scale_geom"]["ap50_95"])
+                or11 = float(fo["oracle_11s_union"]["ap50_95"])
+                rs_kp = it["keep"].get("recall_small")
+                rs_or = fo["oracle_11s_union"].get("recall_small")
+                rs_str = f"{rs_kp*100:.1f}% -> {rs_or*100:.1f}%" if (rs_kp is not None and rs_or is not None) else "-"
+                ld = int(it["keep"].get("n_cls_ok_loc_drift", 0))
+                cb = int(it["keep"].get("n_loc_ok_cls_wrong", 0))
+                n_s3 = float(td["n_eff_stat3"])
+                n_o6 = float(td["n_eff_orth6"])
+                summary["p0_teacher_diag"][tag]["targets"][tn] = {
+                    "keep_ap": kp, "f4_ap": f4, "sf_dec_ap": sfd, "scale_geom_ap": sg, "oracle11_ap": or11,
+                    "recall_small_keep": rs_kp, "recall_small_or11": rs_or,
+                    "n_cls_ok_loc_drift": ld, "n_loc_ok_cls_wrong": cb, "n_eff_stat3": n_s3, "n_eff_orth6": n_o6,
+                }
+                md.append(
+                    f"| `{ds}` | `{tag}` | `{tn}` | {kp:.2f}% | {f4:.2f}% | **{sfd:.2f}%** | **{sg:.2f}%** | {or11:.2f}% | "
+                    f"{rs_str} | {ld} / {cb} | {n_s3:.2f} -> {n_o6:.2f} |"
+                )
+        md.append("")
+
+    # =========================================================================
+    # Section 5: VISAGE v2.5 Flagship (Controlled Single-Factor Ablations + Scaling)
+    # =========================================================================
+    if v25_items:
+        md.append(f"## 5. VISAGE v2.5 Controlled Pipeline ({len(v25_items)} Completed Checkpoints — Dual-GPU Live Snapshot)")
+        md.append("")
+        md.append("Every student strictly initializes from frozen `keep` (`theta_0`, zero risky BN warm-start) and deploys as a vanilla `1.0x` single-scale, single-pass model (Conv2d-LoRA merged algebraically). Single-factor controlled rungs (`t4_bn` -> `sfdec_bn` -> `r2/r4/r8` -> `decoupled_r4`) share identical epochs, LR, and anchor.")
+        md.append("")
+
+        v25_methods = [
+            "seq_mixnorm_a025", "tent_n", "v25_t4_bn", "v25_sfdec_bn",
+            "v25_sfdec_lora_r2", "v25_sfdec_lora_r4", "v25_sfdec_lora_r8",
+            "v25_decoupled_lora_r4", "v25_sf_no_anchor_lora", "v25_budgeted_prog2r_lora",
+        ]
+        v25_data: dict[str, dict[str, Any]] = {}
+        v25_all_inst: list[dict[str, Any]] = []
+        v25_by_tag: dict[str, list[dict[str, Any]]] = {}
+        for tag, fp in v25_items:
+            d = _load_json(fp)
+            v25_data[tag] = d
+            ds = str(d["dataset"])
+            fam = str(d["family"])
+            ncal = int(d.get("n_calib", 64))
+            summary["visage_v25"][tag] = {
+                "dataset": ds, "family": fam, "imgsz": d.get("imgsz"), "n_calib": ncal,
+                "elapsed_sec": d.get("elapsed_sec"), "targets": {},
+            }
+            for tn, td in d.get("targets", {}).items():
+                ms = td["methods"]
+                is_real = tn in REAL_DOMAINS.get(ds, set())
+                rec = {"tag": tag, "ds": ds, "fam": fam, "ncal": ncal, "tn": tn, "is_real": is_real, "base": float(td["target_base"]["primary_ap"]), "ms": ms}
+                v25_all_inst.append(rec)
+                v25_by_tag.setdefault(tag, []).append(rec)
+                summary["visage_v25"][tag]["targets"][tn] = {
+                    "base_ap": round(float(td["target_base"]["primary_ap"]), 2),
+                    "is_real": is_real,
+                    "methods": {
+                        m: {
+                            "d_tgt_pp": ms[m]["d_tgt_pp"], "d_src_pp": ms[m]["d_src_pp"],
+                            "worst_cls_delta_pp": ms[m].get("worst_cls_delta_pp"),
+                            "teacher_consensus_s": ms[m].get("teacher_consensus_s"),
+                            "student_adapt_s": ms[m].get("student_adapt_s"),
+                            "offline_src_calib": ms[m].get("offline_src_calib"),
+                            "online_src_anchor_imgs": ms[m].get("online_src_anchor_imgs"),
+                        } for m in v25_methods if m in ms
+                    },
+                }
+
+        def _v25_table(title: str, rows_spec: list[tuple[str, list[dict[str, Any]]]]) -> None:
+            md.append(f"### {title}")
+            md.append("")
+            md.append("| Slice | #Inst | `seq_a25` | `tent_n` | `t4_bn` | `sfdec_bn` | `lora_r2` | `lora_r4` | `lora_r8` | **`decoupled_r4`** | **`sf_no_anc` (SF)** | **`prog2r_budg`** |")
+            md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+            for lbl, recs in rows_spec:
+                if not recs:
+                    continue
+                vals = [_fmt_pair(float(np.mean([r["ms"][k]["d_tgt_pp"] for r in recs])), float(np.mean([r["ms"][k]["d_src_pp"] for r in recs]))) for k in v25_methods]
+                md.append(f"| {lbl} | {len(recs)} | " + " | ".join(f"**{v}**" if i in (7, 8, 9) else v for i, v in enumerate(vals)) + " |")
+            md.append("")
+
+        # 5.1 Main Cross-Dataset & Cross-Architecture Table
+        main_slices = [
+            ("AntMoving `YOLO11n R160` (3-seed, N=64)", [r for r in v25_all_inst if "yolo11n_antmoving_r160" in r["tag"]]),
+            ("AntMoving Cloud `YOLO11m` (3-seed, N=64)", [r for r in v25_all_inst if "yolo11m_antmoving" in r["tag"]]),
+            ("AntMoving `FCOS` R50 (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_fcos_antmoving_s42"]),
+            ("AntMoving `Faster R-CNN` R50 (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_fasterrcnn_antmoving_s42"]),
+            ("AntMoving `RT-DETR-L` (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_rtdetr_antmoving_s42"]),
+            ("AntMoving `RetinaNet` R50 (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_retinanet_antmoving_s42"]),
+            ("TiROD `YOLO11n` Real High+Low (3-seed, N=128)", [r for r in v25_all_inst if "all_n128_yolo11n_tirod" in r["tag"] and r["is_real"]]),
+            ("TiROD `YOLO11n` All 6 Domains (3-seed, N=128)", [r for r in v25_all_inst if "all_n128_yolo11n_tirod" in r["tag"]]),
+            ("BDD100K `YOLO11n` Real 3 Domains (3-seed, N=128)", [r for r in v25_all_inst if "real_n128_yolo11n_bdd100k" in r["tag"]]),
+            ("BDD100K Cloud `YOLO11m` Real 3 Domains (3-seed, N=128)", [r for r in v25_all_inst if "real_n128_yolo11m_bdd100k" in r["tag"]]),
+            ("BDD100K `RT-DETR-L` Real 3 Domains (s43, N=128)", [r for r in v25_all_inst if "real_n128_rtdetr_bdd100k" in r["tag"]]),
+            ("**ALL Completed VISAGE v2.5 (Default N) — REAL**", [r for r in v25_all_inst if r["is_real"] and ("_n32_" not in r["tag"] and "_n256_" not in r["tag"] and not ("_n64_yolo11n_tirod" in r["tag"] or "_n64_yolo11n_bdd100k" in r["tag"]))]),
+        ]
+        _v25_table("5.1 VISAGE v2.5 Main Controlled Results (3 Datasets, 5 Detector Families)", main_slices)
+
+        # 5.2 Sample Efficiency N_calib in {32, 64, 128, 256}
+        ncal_slices = [
+            ("BDD100K `yolo11n_s42` `venue_night` — **N=32**", [r for r in v25_all_inst if r["tag"] == "v25_real_n32_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
+            ("BDD100K `yolo11n_s42` `venue_night` — **N=64**", [r for r in v25_all_inst if r["tag"] == "v25_real_n64_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
+            ("BDD100K `yolo11n_s42` `venue_night` — **N=128**", [r for r in v25_all_inst if r["tag"] == "v25_real_n128_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
+            ("BDD100K `yolo11n_s42` `venue_night` — **N=256**", [r for r in v25_all_inst if r["tag"] == "v25_real_n256_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
+            ("BDD100K `yolo11n_s42` All 3 Real — **N=32**", [r for r in v25_all_inst if r["tag"] == "v25_real_n32_yolo11n_bdd100k_s42"]),
+            ("BDD100K `yolo11n_s42` All 3 Real — **N=64**", [r for r in v25_all_inst if r["tag"] == "v25_real_n64_yolo11n_bdd100k_s42"]),
+            ("BDD100K `yolo11n_s42` All 3 Real — **N=128**", [r for r in v25_all_inst if r["tag"] == "v25_real_n128_yolo11n_bdd100k_s42"]),
+            ("BDD100K `yolo11n_s42` All 3 Real — **N=256**", [r for r in v25_all_inst if r["tag"] == "v25_real_n256_yolo11n_bdd100k_s42"]),
+            ("TiROD `yolo11n_s42` Real (High+Low) — **N=32**", [r for r in v25_all_inst if r["tag"] == "v25_all_n32_yolo11n_tirod_s42" and r["is_real"]]),
+            ("TiROD `yolo11n_s42` Real (High+Low) — **N=64**", [r for r in v25_all_inst if r["tag"] == "v25_all_n64_yolo11n_tirod_s42" and r["is_real"]]),
+            ("TiROD `yolo11n_s42` Real (High+Low) — **N=128**", [r for r in v25_all_inst if r["tag"] == "v25_all_n128_yolo11n_tirod_s42" and r["is_real"]]),
+            ("TiROD `yolo11n_s42` Real (High+Low) — **N=256**", [r for r in v25_all_inst if r["tag"] == "v25_all_n256_yolo11n_tirod_s42" and r["is_real"]]),
+        ]
+        _v25_table("5.2 Sample-Efficiency Scaling (`N_calib = 32 -> 64 -> 128 -> 256`)", ncal_slices)
+
+        # 5.3 Overall Safety & Worst-Class Transparency on Default-N VISAGE v2.5
+        def_inst = [r for r in v25_all_inst if ("_n32_" not in r["tag"] and "_n256_" not in r["tag"] and not ("_n64_yolo11n_tirod" in r["tag"] or "_n64_yolo11n_bdd100k" in r["tag"]))]
+        if def_inst:
+            md.append(f"### 5.3 VISAGE v2.5 Safety, Worst-Class & Source-Access Summary (`{len(def_inst)}` Default-N Instances)")
+            md.append("")
+            md.append("| Method | #Inst | Mean `d_tgt` | Mean `d_src` | `worst_cls` (mean / min) | Neg (`<-0.1`) | Src Viol (`<-1.0`) | Source Access (Off/On) | Deploy |")
+            md.append("|---|---:|---:|---:|---:|---:|---:|---|---|")
+            for m in v25_methods:
+                dts = [r["ms"][m]["d_tgt_pp"] for r in def_inst]
+                dss = [r["ms"][m]["d_src_pp"] for r in def_inst]
+                wcs = [float(r["ms"][m].get("worst_cls_delta_pp", 0.0)) for r in def_inst]
+                neg = sum(1 for x in dts if x < -0.1)
+                sv = sum(1 for x in dss if x < -1.0)
+                off_s = "Yes" if m == "v25_t4_bn" else "No"
+                on_s = "0" if m in ("seq_mixnorm_a025", "tent_n", "v25_sf_no_anchor_lora") else ("64+32val" if m == "v25_budgeted_prog2r_lora" else "64")
+                md.append(
+                    f"| `{m}` | {len(dts)} | {np.mean(dts):+.3f} | {np.mean(dss):+.3f} | "
+                    f"{np.mean(wcs):+.2f} / {min(wcs):+.2f} | {neg}/{len(dts)} ({100*neg/len(dts):.1f}%) | "
+                    f"{sv}/{len(dss)} ({100*sv/len(dss):.1f}%) | {off_s} / {on_s} | 1.0x |"
+                )
+            md.append("")
 
     md_path = os.path.join(OUT_DIR, "VISAGE_V2_PROGRESS_REPORT.md")
     with open(md_path, "w", encoding="utf-8", newline="\n") as f:

@@ -27,6 +27,7 @@ import copy
 import gc
 import json
 import math
+import multiprocessing
 import os
 import sys
 import time
@@ -37,6 +38,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.utils.data import DataLoader
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
@@ -63,8 +65,11 @@ from visage.v26_primitives import (
     probe_backbone_input_shape,
 )
 from train_pilot import ground_truth_for
+import bn_recalibration as BN
 from bdd100k_eval_suite import CachedTensorViewDataset
 import prbn_gate0 as P
+import exp4_output_feedback as E4
+import exp5_blind_validation as E5
 import eval_cross_family_pofa as ECF
 import eval_supplements as ES
 import eval_span_ctta as SC
@@ -81,27 +86,11 @@ def _eval_dts_ap_and_small_rec(
     classes: list[str],
     gt_by_i: dict[int, np.ndarray],
     R: int,
+    dataset_name: str = "bdd100k",
 ) -> dict[str, Any]:
     dt_arr = DIAG._dts_dict_to_compact_arr(dts)
-    cats = [{"id": i + 1, "name": c} for i, c in enumerate(classes)]
-    gt_imgs = [{"id": i + 1, "width": R, "height": R} for i in range(len(imgs))]
-    id_map = {im["image_id"]: i + 1 for i, im in enumerate(imgs)}
-    c2i = {c: i + 1 for i, c in enumerate(classes)}
-    gt_anns = []
-    aid = 1
-    for g in gts:
-        iid = id_map.get(g["image_id"])
-        if iid is None:
-            continue
-        x1, y1, x2, y2 = g["bbox_xyxy"]
-        w, h = max(0.0, x2 - x1), max(0.0, y2 - y1)
-        gt_anns.append({
-            "id": aid, "image_id": iid, "category_id": c2i[g["class_name"]],
-            "bbox": [x1, y1, w, h], "area": w * h, "iscrowd": 0,
-        })
-        aid += 1
-    P._init_coco_worker({"images": gt_imgs, "annotations": gt_anns, "categories": cats})
-    res = P._eval_compact_worker(dt_arr)
+    P._init_coco_worker({"v": (imgs, gts)}, classes, dataset_name)
+    _, res = P._eval_compact_worker(("diag", "v", dt_arr))
     # Small-object recall (area < 32^2 in R=640)
     n_sm = n_sm_hit = 0
     for iid, g_arr in gt_by_i.items():
@@ -137,6 +126,13 @@ def _eval_dts_ap_and_small_rec(
     }
 
 
+def _load_real_target_rows(ds_cfg: dict[str, Any], tspec: dict[str, Any], n_max: int, seed: int) -> list[dict]:
+    cfilt = tspec.get("col_filter")
+    rows = E5._load_manifest_rows_filtered(ds_cfg["manifest_csv"], ds_cfg["split_csv"], tspec["eval_split"], cfilt)
+    rows = sorted(rows, key=lambda r: r["image_id"])
+    return P._sample_deterministic(rows, min(n_max, len(rows)), seed)
+
+
 def run_resolution_audit(
     ckpts: list[str],
     dataset_name: str = "bdd100k",
@@ -158,7 +154,7 @@ def run_resolution_audit(
         model, meta = load_trained_cross_family(ck, device=device, classes_hint=classes)
         family = meta["family"]
         R = int(meta["imgsz"])
-        cond = meta["args"].get("condition", "C0_clean")
+        cond = meta["args"].get("condition", "rgb_full")
         print(f"\n=== [P0-1 RES AUDIT] {tag} ({family}, R={R}) ===", flush=True)
 
         # 1) Hook-based backbone input resolution audit across 640 / 800 / 960 / 1280
@@ -181,18 +177,15 @@ def run_resolution_audit(
         ms_bs = 8 if is_yolo else 4
         for tspec in suite["target_specs"]:
             tname = tspec["name"]
-            if tspec.get("bright_scale") is not None:
-                continue  # Real domains only for speed
-            t_rows_all = D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=tspec["eval_split"])
-            t_rows = t_rows_all[:min(n_eval_imgs, len(t_rows_all))]
-            ds_t = D.VisageDataset(t_rows, ds_root, cond, train=False, R=R, classes=classes, annotation_loader=ann_loader)
-            x_640 = torch.stack([ds_t[i]["img"] for i in range(len(ds_t))], 0)
-            imgs, gts = ground_truth_for(ds_t, classes=classes)
+            if (tspec.get("synthetic_scale") is not None) or (tspec.get("stress_mode") is not None):
+                continue
+            t_rows = sorted(_load_real_target_rows(ds_cfg, tspec, n_eval_imgs, protocol_seed), key=lambda r: r["image_id"])
+            ds_t = CachedTensorViewDataset(t_rows, ds_root, cond, R, brightness_scale=1.0, workers=8)
+            x_640 = ds_t.arr.to(torch.float32) / 255.0
+            imgs, gts = ground_truth_for(t_rows, cond, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
             gt_by_i = DIAG._build_gt_by_img(imgs, gts, classes)
 
-            # A) base 640
             dts_640 = V2._infer_all(model, family, nc, R, x_640, device, batch_size=16 if is_yolo else 8)
-            # B) interp 960 WITHOUT dynamic TV scale (old v2.5 behavior!)
             dts_i960_fix = {}
             sx = 960.0 / float(R)
             for s in range(0, len(t_rows), ms_bs):
@@ -203,7 +196,6 @@ def run_resolution_audit(
                     if a.shape[0] > 0:
                         a[:, :4] /= sx
                     dts_i960_fix[s + bi + 1] = a
-            # C) interp 960 WITH dynamic TV scale
             dts_i960_dyn = {}
             with dynamic_tv_scale(model, family, 960):
                 for s in range(0, len(t_rows), ms_bs):
@@ -214,20 +206,17 @@ def run_resolution_audit(
                         if a.shape[0] > 0:
                             a[:, :4] /= sx
                         dts_i960_dyn[s + bi + 1] = a
-            # D) NATIVE 960 (re-letterboxed directly from raw 1280x720!) + dynamic TV scale
-            dts_n960 = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 960, device, use_dynamic_scale=True, eval_bs=ms_bs)
-            # E) NATIVE 1280 + dynamic TV scale
-            dts_n1280 = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 1280, device, use_dynamic_scale=True, eval_bs=max(2, ms_bs // 2))
-            # F) NATIVE 2x2 overlapping tiles at 640
-            dts_tile = infer_native_tile_2x2(model, family, nc, R, ds_t.rows, ds_root, cond, device, eval_bs=16 if is_yolo else 8)
+            dts_n960 = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 960, device, use_dynamic_scale=True, eval_bs=ms_bs)
+            dts_n1280 = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 1280, device, use_dynamic_scale=True, eval_bs=max(2, ms_bs // 2))
+            dts_tile = infer_native_tile_2x2(model, family, nc, R, t_rows, ds_root, cond, device, eval_bs=16 if is_yolo else 8)
 
             modes = {
-                "base_640": _eval_dts_ap_and_small_rec(dts_640, imgs, gts, classes, gt_by_i, R),
-                "interp_960_fixed_tv": _eval_dts_ap_and_small_rec(dts_i960_fix, imgs, gts, classes, gt_by_i, R),
-                "interp_960_dynamic_tv": _eval_dts_ap_and_small_rec(dts_i960_dyn, imgs, gts, classes, gt_by_i, R),
-                "native_960_dynamic_tv": _eval_dts_ap_and_small_rec(dts_n960, imgs, gts, classes, gt_by_i, R),
-                "native_1280_dynamic_tv": _eval_dts_ap_and_small_rec(dts_n1280, imgs, gts, classes, gt_by_i, R),
-                "tile_2x2_native_640": _eval_dts_ap_and_small_rec(dts_tile, imgs, gts, classes, gt_by_i, R),
+                "base_640": _eval_dts_ap_and_small_rec(dts_640, imgs, gts, classes, gt_by_i, R, dataset_name),
+                "interp_960_fixed_tv": _eval_dts_ap_and_small_rec(dts_i960_fix, imgs, gts, classes, gt_by_i, R, dataset_name),
+                "interp_960_dynamic_tv": _eval_dts_ap_and_small_rec(dts_i960_dyn, imgs, gts, classes, gt_by_i, R, dataset_name),
+                "native_960_dynamic_tv": _eval_dts_ap_and_small_rec(dts_n960, imgs, gts, classes, gt_by_i, R, dataset_name),
+                "native_1280_dynamic_tv": _eval_dts_ap_and_small_rec(dts_n1280, imgs, gts, classes, gt_by_i, R, dataset_name),
+                "tile_2x2_native_640": _eval_dts_ap_and_small_rec(dts_tile, imgs, gts, classes, gt_by_i, R, dataset_name),
             }
             tgt_out[tname] = modes
             print(
@@ -240,7 +229,7 @@ def run_resolution_audit(
                 f"smRec: {modes['base_640']['recall_small_pct']:.1f}%->{modes['native_960_dynamic_tv']['recall_small_pct']:.1f}%/{modes['tile_2x2_native_640']['recall_small_pct']:.1f}%",
                 flush=True,
             )
-            del x_640
+            del ds_t, x_640
             gc.collect()
             if device.type == "cuda":
                 torch.cuda.empty_cache()
@@ -482,24 +471,33 @@ def run_step_control_audit(
     nc = len(classes)
     ds_root = ds_cfg["dataset_root"]
     ann_loader = ds_cfg["annotation_loader"]
+    group_map = E4._load_group_map(ds_cfg["split_csv"])
     suite = ECF.DATASET_SUITES[dataset_name]
 
     model, meta = load_trained_cross_family(ckpt_path, device=device, classes_hint=classes)
     family = meta["family"]
     R = int(meta["imgsz"])
-    cond = meta["args"].get("condition", "C0_clean")
+    cond = meta["args"].get("condition", "rgb_full")
     is_yolo = family in ("yolo11n", "yolov8n", "yolo11m")
     use_bf16 = (not is_yolo) and (device.type == "cuda")
 
-    src_ref_rows = D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=suite["source_ref_split"])
-    src_eval_rows = D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=suite["source_eval_split"])
-    ds_src_ref = D.VisageDataset(src_ref_rows, ds_root, cond, train=False, R=R, classes=classes, annotation_loader=ann_loader)
-    ds_src_eval = D.VisageDataset(src_eval_rows, ds_root, cond, train=False, R=R, classes=classes, annotation_loader=ann_loader)
-    x_src_anchor = V25._sample_tensors(ds_src_ref, 64, seed=protocol_seed + 31)
-    x_src_val = V25._sample_tensors_disjoint(ds_src_ref, 32, exclude_n=64, seed=protocol_seed + 31)
-    src_pack = ECF._build_eval_pack(ds_src_eval, classes, R)
+    all_src_ref = sorted(
+        D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=suite["source_ref_split"]),
+        key=lambda r: r["image_id"],
+    )
+    perm_s = np.random.default_rng(protocol_seed).permutation(len(all_src_ref))
+    n_ref = min(192, max(96, len(all_src_ref) - 64))
+    src_ref_rows = sorted([all_src_ref[i] for i in perm_s[:n_ref]], key=lambda r: r["image_id"])
+    W0, H0 = int(float(src_ref_rows[0]["width"])), int(float(src_ref_rows[0]["height"]))
+    g0 = S.letterbox_geometry(W0, H0, R)
+    cbox = (g0["oy"], g0["oy"] + g0["nh"], g0["ox"], g0["ox"] + g0["nw"])
 
-    # Precompute frozen source anchor & val refs once
+    ds_ref = CachedTensorViewDataset(src_ref_rows, ds_root, cond, R, brightness_scale=1.0, workers=8)
+    x_ref = ds_ref.arr.to(torch.float32) / 255.0
+    x_src_anchor = x_ref[:64].clone()
+    x_src_val = x_ref[64:min(96, x_ref.shape[0])].clone()
+    del ds_ref, x_ref
+
     src_ref_batches, src_val_refs = [], []
     model.eval()
     with torch.no_grad():
@@ -512,137 +510,172 @@ def run_step_control_audit(
             with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
                 src_val_refs.append([t.detach().float().cpu() for t in C2._extract_source_anchor_tensor(model, family, xb_v, nc)])
 
+    src_eval_rows = sorted(
+        D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=suite["source_eval_split"]),
+        key=lambda r: r["image_id"],
+    )
+    src_eval_imgs, src_eval_gts = ground_truth_for(src_eval_rows, cond, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
+    src_eval_ds = CachedTensorViewDataset(src_eval_rows, ds_root, cond, R, brightness_scale=1.0, workers=8)
+    src_eval_pack = {
+        "loader": DataLoader(src_eval_ds, batch_size=32, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
+        "imgs": src_eval_imgs, "gts": src_eval_gts, "ds": src_eval_ds,
+    }
+    src_id_map = {im["image_id"]: i + 1 for i, im in enumerate(src_eval_imgs)}
     full_w_snap = V2._snapshot_full_weights(model)
-    cbox = S.content_box(int(float(src_ref_rows[0]["width"])), int(float(src_ref_rows[0]["height"])), R)
 
-    with ProcessPoolExecutor(max_workers=coco_workers, initializer=P._init_coco_worker, initargs=(src_pack["gt_dict"],)) as src_pool:
-        src_base = V2._eval_pack_fast(model, family, src_pack, R, nc, device, src_pool, eval_bs=32)
+    prepared = []
+    views_meta: dict[str, tuple[list[dict], list[dict]]] = {"src": (src_eval_imgs, src_eval_gts)}
+    for tspec in suite["target_specs"]:
+        tname = tspec["name"]
+        if (tspec.get("synthetic_scale") is not None) or (tspec.get("stress_mode") is not None):
+            continue
+        cfilt = tspec.get("col_filter")
+        if tspec.get("calib_split") is not None:
+            cal_all = E5._load_manifest_rows_filtered(ds_cfg["manifest_csv"], ds_cfg["split_csv"], tspec["calib_split"], cfilt)
+            cal_pool = P._sample_deterministic(cal_all, min(max(256, n_calib), len(cal_all)), protocol_seed)
+            tgt_rows = E5._load_manifest_rows_filtered(ds_cfg["manifest_csv"], ds_cfg["split_csv"], tspec["eval_split"], cfilt)
+        else:
+            full_t = E5._load_manifest_rows_filtered(ds_cfg["manifest_csv"], ds_cfg["split_csv"], tspec["eval_split"], cfilt)
+            cal_pool, tgt_rows, _, _ = BN.split_groups(full_t, ds_cfg["split_csv"], seed=protocol_seed, calib_frac=0.5)
+            cal_pool = P._sample_deterministic(cal_pool, min(max(256, n_calib), len(cal_pool)), protocol_seed)
+            tgt_rows = sorted(tgt_rows, key=lambda r: r["image_id"])
+        ds_cal = CachedTensorViewDataset(cal_pool, ds_root, cond, R, brightness_scale=1.0, workers=8)
+        idx_sel = sorted(np.random.default_rng(protocol_seed + 13).choice(len(cal_pool), size=min(n_calib, len(cal_pool)), replace=False).tolist())
+        x_tcal_u8 = ds_cal.arr[idx_sel].clone()
+        del ds_cal
+        t_imgs, t_gts = ground_truth_for(tgt_rows, cond, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
+        vkey = f"tgt_{tname}"
+        views_meta[vkey] = (t_imgs, t_gts)
+        t_id_map = {im["image_id"]: i + 1 for i, im in enumerate(t_imgs)}
+        prepared.append((tname, x_tcal_u8, tgt_rows, t_imgs, t_gts, vkey, t_id_map))
 
-        def _eval_pair(tp, tpool, tb):
-            tm = V2._eval_pack_fast(model, family, tp, R, nc, device, tpool, eval_bs=32)
-            sm = V2._eval_pack_fast(model, family, src_pack, R, nc, device, src_pool, eval_bs=32)
-            wc = min(sm["per_class_ap"][c] - src_base["per_class_ap"][c] for c in classes if c in sm["per_class_ap"] and c in src_base["per_class_ap"])
-            return {
-                "d_tgt_pp": round(tm["primary_ap"] - tb["primary_ap"], 3),
-                "d_src_pp": round(sm["primary_ap"] - src_base["primary_ap"], 3),
-                "worst_cls_delta_pp": round(float(wc), 3),
+    results_t: dict[str, Any] = {}
+    print(f"\n=== [P0-2 STEP CONTROL] {os.path.basename(os.path.dirname(ckpt_path))} ({family} on {dataset_name}, N={n_calib}) ===", flush=True)
+    with ProcessPoolExecutor(
+        max_workers=min(max(1, coco_workers), 8),
+        mp_context=multiprocessing.get_context("spawn"),
+        initializer=P._init_coco_worker,
+        initargs=(views_meta, classes, dataset_name),
+    ) as coco_pool:
+        V2._restore_full_weights(model, full_w_snap)
+        dt_sb = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
+        _, src_base = coco_pool.submit(P._eval_compact_worker, ("src_base", "src", dt_sb)).result()
+
+        for tname, x_tcal_u8, tgt_rows, t_imgs, t_gts, vkey, t_id_map in prepared:
+            x_tcal = x_tcal_u8.to(torch.float32) / 255.0
+            t_eval_ds = CachedTensorViewDataset(tgt_rows, ds_root, cond, R, brightness_scale=1.0, workers=8)
+            tgt_pack = {
+                "loader": DataLoader(t_eval_ds, batch_size=32, shuffle=False, num_workers=0, collate_fn=D.collate_eval, pin_memory=True),
+                "imgs": t_imgs, "gts": t_gts, "ds": t_eval_ds,
             }
 
-        results_t: dict[str, Any] = {}
-        print(f"\n=== [P0-2 STEP CONTROL] {os.path.basename(os.path.dirname(ckpt_path))} ({family} on {dataset_name}, N={n_calib}) ===", flush=True)
-        for t_idx, tspec in enumerate(suite["target_specs"]):
-            tname = tspec["name"]
-            if real_only and tspec.get("bright_scale") is not None:
-                continue
-            t_rows = D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=tspec["eval_split"])
-            ds_t = D.VisageDataset(t_rows, ds_root, cond, train=False, R=R, classes=classes, annotation_loader=ann_loader)
-            x_t_all_u8 = torch.stack([(ds_t[i]["img"].clamp(0.0, 1.0) * 255.0).round().to(torch.uint8) for i in range(len(ds_t))], 0)
-            eval_ds = CachedTensorViewDataset(ds_t, x_t_all_u8)
-            tgt_pack = ECF._build_eval_pack(eval_ds, classes, R)
-            rng_c = np.random.default_rng(protocol_seed + 1009 * (t_idx + 1))
-            cal_idx = np.sort(rng_c.choice(len(ds_t), size=min(n_calib, len(ds_t)), replace=False))
-            x_tcal = x_t_all_u8[cal_idx].float().div_(255.0)
-            del x_t_all_u8
-
-            with ProcessPoolExecutor(max_workers=coco_workers, initializer=P._init_coco_worker, initargs=(tgt_pack["gt_dict"],)) as tgt_pool:
-                V2._restore_full_weights(model, full_w_snap)
-                tgt_base = V2._eval_pack_fast(model, family, tgt_pack, R, nc, device, tgt_pool, eval_bs=32)
-
-                # Timed 6-stage teacher build
-                t_tent0 = time.perf_counter()
-                ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
-                tent_dts = V2._infer_all(model, family, nc, R, x_tcal, device, batch_size=32 if is_yolo else 16)
-                tent_gen_s = round(time.perf_counter() - t_tent0, 2)
-                V2._restore_full_weights(model, full_w_snap)
-
-                t_cons0 = time.perf_counter()
-                cons = V25.build_sf_decorrelated_consensus(
-                    model, family, nc, R, cbox, full_w_snap, x_tcal, device,
-                    eval_bs=32, precomputed_tent_dts=tent_dts,
-                )
-                teacher_and_fuse_s = round(time.perf_counter() - t_cons0, 2)
-                pseudo_sf = cons["pseudo_per_img"]
-
-                methods: dict[str, Any] = {}
-
-                # 1) lora_r4_4ep (baseline)
-                V2._restore_full_weights(model, full_w_snap)
-                st1 = adapt_strict_budget_lora(
-                    model, family, nc, R, x_tcal, pseudo_sf, x_src_anchor, None, device,
-                    lora_rank=4, epochs=4, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
-                )
-                methods["lora_r4_4ep"] = {**_eval_pair(tgt_pack, tgt_pool, tgt_base), **st1, "tent_gen_s": tent_gen_s, "teacher_fuse_s": teacher_and_fuse_s}
-
-                # 2) lora_r4_9ep (EQUAL TOTAL EPOCHS TO PROGRESSIVE!)
-                V2._restore_full_weights(model, full_w_snap)
-                st2 = adapt_strict_budget_lora(
-                    model, family, nc, R, x_tcal, pseudo_sf, x_src_anchor, None, device,
-                    lora_rank=4, epochs=9, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
-                )
-                methods["lora_r4_9ep"] = {**_eval_pair(tgt_pack, tgt_pool, tgt_base), **st2, "tent_gen_s": tent_gen_s, "teacher_fuse_s": teacher_and_fuse_s}
-
-                # 3) prog2r_no_budget (4+5ep with round-2 teacher refresh, NO budget gate)
-                V2._restore_full_weights(model, full_w_snap)
-                st3_r1 = adapt_strict_budget_lora(
-                    model, family, nc, R, x_tcal, pseudo_sf, x_src_anchor, None, device,
-                    lora_rank=4, epochs=4, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
-                )
-                t_r2f0 = time.perf_counter()
-                r1_dts = V2._infer_all(model, family, nc, R, x_tcal, device, batch_size=32 if is_yolo else 16)
-                r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, V2._hflip_content_tensor(x_tcal, cbox), device, batch_size=32 if is_yolo else 16), cbox)
-                cons_r2 = V25.build_sf_decorrelated_consensus(
-                    model, family, nc, R, cbox, full_w_snap, x_tcal, device, eval_bs=32,
-                    extra_states={"r1_student": r1_dts, "r1_hflip": r1_hf}, cached_base_dts=cons["s_dts"],
-                )
-                r2_fuse_s = round(time.perf_counter() - t_r2f0, 2)
-                V2._restore_full_weights(model, full_w_snap)
-                st3_r2 = adapt_strict_budget_lora(
-                    model, family, nc, R, x_tcal, cons_r2["pseudo_per_img"], x_src_anchor, None, device,
-                    lora_rank=4, epochs=5, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
-                )
-                methods["prog2r_no_budget_4p5"] = {
-                    **_eval_pair(tgt_pack, tgt_pool, tgt_base), **st3_r2,
-                    "tent_gen_s": tent_gen_s, "r1_adapt_s": st3_r1["student_adapt_s"], "r2_fuse_s": r2_fuse_s,
-                    "total_calib_s": round(tent_gen_s + teacher_and_fuse_s + st3_r1["student_adapt_s"] + r2_fuse_s + st3_r2["student_adapt_s"], 2),
+            def _eval_pair(tag_m: str) -> dict[str, Any]:
+                dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
+                dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
+                f_t = coco_pool.submit(P._eval_compact_worker, (f"{tag_m}_t", vkey, dt_t))
+                f_s = coco_pool.submit(P._eval_compact_worker, (f"{tag_m}_s", "src", dt_s))
+                _, tm = f_t.result()
+                _, sm = f_s.result()
+                wc = min(sm["per_class_ap"][c] - src_base["per_class_ap"][c] for c in classes if c in sm["per_class_ap"] and c in src_base["per_class_ap"])
+                return {
+                    "d_tgt_pp": round(tm["primary_ap"] - tgt_base["primary_ap"], 3),
+                    "d_src_pp": round(sm["primary_ap"] - src_base["primary_ap"], 3),
+                    "worst_cls_delta_pp": round(float(wc), 3),
                 }
 
-                # 4) prog2r_strict_budget (EXACT rollback + optimizer state restore, 0 violations)
-                V2._restore_full_weights(model, full_w_snap)
-                st4_r2 = adapt_strict_budget_lora(
-                    model, family, nc, R, x_tcal, cons_r2["pseudo_per_img"], x_src_anchor, x_src_val, device,
-                    lora_rank=4, epochs=5, lambda_anchor=3.0, budget_eps=0.18,
-                    cached_src_ref_batches=src_ref_batches, cached_src_val_refs=src_val_refs,
-                )
-                methods["prog2r_strict_budget_4p5"] = {
-                    **_eval_pair(tgt_pack, tgt_pool, tgt_base), **st4_r2,
-                    "tent_gen_s": tent_gen_s, "r1_adapt_s": st3_r1["student_adapt_s"], "r2_fuse_s": r2_fuse_s,
-                    "total_calib_s": round(tent_gen_s + teacher_and_fuse_s + st3_r1["student_adapt_s"] + r2_fuse_s + st4_r2["student_adapt_s"] + st4_r2["budget_check_s"], 2),
-                }
+            V2._restore_full_weights(model, full_w_snap)
+            dt_tb = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
+            _, tgt_base = coco_pool.submit(P._eval_compact_worker, ("tgt_base", vkey, dt_tb)).result()
 
-                # 5) STRICTLY ISOLATED SOURCE-FREE (zero source tensors passed anywhere!)
-                V2._restore_full_weights(model, full_w_snap)
-                st5 = adapt_strict_budget_lora(
-                    model, family, nc, R, x_tcal, pseudo_sf, None, None, device,
-                    lora_rank=4, epochs=4, lambda_anchor=0.0, budget_eps=None,
-                    cached_src_ref_batches=None, cached_src_val_refs=None,
-                )
-                methods["isolated_sf_lora_r4"] = {
-                    **_eval_pair(tgt_pack, tgt_pool, tgt_base), **st5,
-                    "strictly_source_free": True, "tent_gen_s": tent_gen_s, "teacher_fuse_s": teacher_and_fuse_s,
-                }
+            t_tent0 = time.perf_counter()
+            ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
+            tent_dts = V2._infer_all(model, family, nc, R, x_tcal, device, batch_size=32 if is_yolo else 16)
+            tent_gen_s = round(time.perf_counter() - t_tent0, 2)
+            V2._restore_full_weights(model, full_w_snap)
 
-                print(
-                    f"  [{tname:<14}] base={tgt_base['primary_ap']:5.2f}% | "
-                    f"r4_4ep={methods['lora_r4_4ep']['d_tgt_pp']:+5.2f}/{methods['lora_r4_4ep']['d_src_pp']:+5.2f} | "
-                    f"r4_9ep={methods['lora_r4_9ep']['d_tgt_pp']:+5.2f}/{methods['lora_r4_9ep']['d_src_pp']:+5.2f} | "
-                    f"p2_nobudg={methods['prog2r_no_budget_4p5']['d_tgt_pp']:+5.2f}/{methods['prog2r_no_budget_4p5']['d_src_pp']:+5.2f} | "
-                    f"p2_strict={methods['prog2r_strict_budget_4p5']['d_tgt_pp']:+5.2f}/{methods['prog2r_strict_budget_4p5']['d_src_pp']:+5.2f} "
-                    f"(ret={st4_r2['n_budget_retries']},rev={st4_r2['n_budget_reverts']},viol={st4_r2['post_rollback_violations']}) | "
-                    f"isoSF={methods['isolated_sf_lora_r4']['d_tgt_pp']:+5.2f}/{methods['isolated_sf_lora_r4']['d_src_pp']:+5.2f}",
-                    flush=True,
-                )
-                results_t[tname] = {"base_ap": round(tgt_base["primary_ap"], 3), "methods": methods}
-            del x_tcal
+            t_cons0 = time.perf_counter()
+            cons = V25.build_sf_decorrelated_consensus(
+                model, family, nc, R, cbox, full_w_snap, x_tcal, device,
+                eval_bs=32, precomputed_tent_dts=tent_dts,
+            )
+            teacher_and_fuse_s = round(time.perf_counter() - t_cons0, 2)
+            pseudo_sf = cons["pseudo_per_img"]
+
+            methods: dict[str, Any] = {}
+
+            V2._restore_full_weights(model, full_w_snap)
+            st1 = adapt_strict_budget_lora(
+                model, family, nc, R, x_tcal, pseudo_sf, x_src_anchor, None, device,
+                lora_rank=4, epochs=4, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
+            )
+            methods["lora_r4_4ep"] = {**_eval_pair("r4_4"), **st1, "tent_gen_s": tent_gen_s, "teacher_fuse_s": teacher_and_fuse_s}
+
+            V2._restore_full_weights(model, full_w_snap)
+            st2 = adapt_strict_budget_lora(
+                model, family, nc, R, x_tcal, pseudo_sf, x_src_anchor, None, device,
+                lora_rank=4, epochs=9, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
+            )
+            methods["lora_r4_9ep"] = {**_eval_pair("r4_9"), **st2, "tent_gen_s": tent_gen_s, "teacher_fuse_s": teacher_and_fuse_s}
+
+            V2._restore_full_weights(model, full_w_snap)
+            st3_r1 = adapt_strict_budget_lora(
+                model, family, nc, R, x_tcal, pseudo_sf, x_src_anchor, None, device,
+                lora_rank=4, epochs=4, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
+            )
+            t_r2f0 = time.perf_counter()
+            r1_dts = V2._infer_all(model, family, nc, R, x_tcal, device, batch_size=32 if is_yolo else 16)
+            r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, V2._hflip_content_tensor(x_tcal, cbox), device, batch_size=32 if is_yolo else 16), cbox)
+            cons_r2 = V25.build_sf_decorrelated_consensus(
+                model, family, nc, R, cbox, full_w_snap, x_tcal, device, eval_bs=32,
+                extra_states={"r1_student": r1_dts, "r1_hflip": r1_hf}, cached_base_dts=cons["s_dts"],
+            )
+            r2_fuse_s = round(time.perf_counter() - t_r2f0, 2)
+            V2._restore_full_weights(model, full_w_snap)
+            st3_r2 = adapt_strict_budget_lora(
+                model, family, nc, R, x_tcal, cons_r2["pseudo_per_img"], x_src_anchor, None, device,
+                lora_rank=4, epochs=5, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
+            )
+            methods["prog2r_no_budget_4p5"] = {
+                **_eval_pair("p2_nb"), **st3_r2,
+                "tent_gen_s": tent_gen_s, "r1_adapt_s": st3_r1["student_adapt_s"], "r2_fuse_s": r2_fuse_s,
+                "total_calib_s": round(tent_gen_s + teacher_and_fuse_s + st3_r1["student_adapt_s"] + r2_fuse_s + st3_r2["student_adapt_s"], 2),
+            }
+
+            V2._restore_full_weights(model, full_w_snap)
+            st4_r2 = adapt_strict_budget_lora(
+                model, family, nc, R, x_tcal, cons_r2["pseudo_per_img"], x_src_anchor, x_src_val, device,
+                lora_rank=4, epochs=5, lambda_anchor=3.0, budget_eps=0.18,
+                cached_src_ref_batches=src_ref_batches, cached_src_val_refs=src_val_refs,
+            )
+            methods["prog2r_strict_budget_4p5"] = {
+                **_eval_pair("p2_sb"), **st4_r2,
+                "tent_gen_s": tent_gen_s, "r1_adapt_s": st3_r1["student_adapt_s"], "r2_fuse_s": r2_fuse_s,
+                "total_calib_s": round(tent_gen_s + teacher_and_fuse_s + st3_r1["student_adapt_s"] + r2_fuse_s + st4_r2["student_adapt_s"] + st4_r2["budget_check_s"], 2),
+            }
+
+            V2._restore_full_weights(model, full_w_snap)
+            st5 = adapt_strict_budget_lora(
+                model, family, nc, R, x_tcal, pseudo_sf, None, None, device,
+                lora_rank=4, epochs=4, lambda_anchor=0.0, budget_eps=None,
+                cached_src_ref_batches=None, cached_src_val_refs=None,
+            )
+            methods["isolated_sf_lora_r4"] = {
+                **_eval_pair("iso_sf"), **st5,
+                "strictly_source_free": True, "tent_gen_s": tent_gen_s, "teacher_fuse_s": teacher_and_fuse_s,
+            }
+
+            print(
+                f"  [{tname:<14}] base={tgt_base['primary_ap']:5.2f}% | "
+                f"r4_4ep={methods['lora_r4_4ep']['d_tgt_pp']:+5.2f}/{methods['lora_r4_4ep']['d_src_pp']:+5.2f} | "
+                f"r4_9ep={methods['lora_r4_9ep']['d_tgt_pp']:+5.2f}/{methods['lora_r4_9ep']['d_src_pp']:+5.2f} | "
+                f"p2_nobudg={methods['prog2r_no_budget_4p5']['d_tgt_pp']:+5.2f}/{methods['prog2r_no_budget_4p5']['d_src_pp']:+5.2f} | "
+                f"p2_strict={methods['prog2r_strict_budget_4p5']['d_tgt_pp']:+5.2f}/{methods['prog2r_strict_budget_4p5']['d_src_pp']:+5.2f} "
+                f"(ret={st4_r2['n_budget_retries']},rev={st4_r2['n_budget_reverts']},viol={st4_r2['post_rollback_violations']}) | "
+                f"isoSF={methods['isolated_sf_lora_r4']['d_tgt_pp']:+5.2f}/{methods['isolated_sf_lora_r4']['d_src_pp']:+5.2f}",
+                flush=True,
+            )
+            results_t[tname] = {"base_ap": round(tgt_base["primary_ap"], 3), "methods": methods}
+            del t_eval_ds, x_tcal
             gc.collect()
             if device.type == "cuda":
                 torch.cuda.empty_cache()

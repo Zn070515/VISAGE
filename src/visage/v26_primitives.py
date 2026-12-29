@@ -187,8 +187,8 @@ def infer_native_multiscale(
                 tt = torch.from_numpy(np.ascontiguousarray(t / np.float32(255.0)))
                 if bright_scale is not None and abs(bright_scale - 1.0) > 1e-4:
                     g = S.letterbox_geometry(W, H, R_hi)
-                    y0, y1 = int(g["pad_top"]), int(g["pad_top"] + g["new_h"])
-                    x0, x1 = int(g["pad_left"]), int(g["pad_left"] + g["new_w"])
+                    y0, y1 = int(g["oy"]), int(g["oy"] + g["nh"])
+                    x0, x1 = int(g["ox"]), int(g["ox"] + g["nw"])
                     tt[:, y0:y1, x0:x1] = (tt[:, y0:y1, x0:x1] * float(bright_scale)).clamp(0.0, 1.0)
                 tensors.append(tt)
             xb_hi = torch.stack(tensors, dim=0)
@@ -273,8 +273,8 @@ def infer_native_tile_2x2(
                 tt = torch.from_numpy(np.ascontiguousarray(t / np.float32(255.0)))
                 if bright_scale is not None and abs(bright_scale - 1.0) > 1e-4:
                     g = S.letterbox_geometry(cw, ch, R_base)
-                    gy0, gy1 = int(g["pad_top"]), int(g["pad_top"] + g["new_h"])
-                    gx0, gx1 = int(g["pad_left"]), int(g["pad_left"] + g["new_w"])
+                    gy0, gy1 = int(g["oy"]), int(g["oy"] + g["nh"])
+                    gx0, gx1 = int(g["ox"]), int(g["ox"] + g["nw"])
                     tt[:, gy0:gy1, gx0:gx1] = (tt[:, gy0:gy1, gx0:gx1] * float(bright_scale)).clamp(0.0, 1.0)
                 tile_tensors.append(tt)
                 tile_meta.append((bi, x0, y0, cw, ch, W, H))

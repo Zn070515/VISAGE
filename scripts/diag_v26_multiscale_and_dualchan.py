@@ -247,7 +247,7 @@ def run_v26_diagnostic(
     model, meta = load_trained_cross_family(ckpt_path, device=device, classes_hint=classes)
     family = meta["family"]
     R = int(meta["imgsz"])
-    cond = meta["args"].get("condition", "C0_clean")
+    cond = meta["args"].get("condition", "rgb_full")
     is_yolo = family in ("yolo11n", "yolov8n", "yolo11m")
     full_w_snap = V2._snapshot_full_weights(model)
 
@@ -256,14 +256,14 @@ def run_v26_diagnostic(
 
     for tspec in suite["target_specs"]:
         tname = tspec["name"]
-        if real_only and tspec.get("bright_scale") is not None:
+        if real_only and ((tspec.get("synthetic_scale") is not None) or (tspec.get("stress_mode") is not None)):
             continue
-        t_rows_all = D.load_split_manifest(ds_cfg["manifest_csv"], ds_cfg["split_csv"], split_value=tspec["eval_split"])
-        t_rows = t_rows_all[:min(n_eval_imgs, len(t_rows_all))]
-        ds_t = D.VisageDataset(t_rows, ds_root, cond, train=False, R=R, classes=classes, annotation_loader=ann_loader)
-        x_base = torch.stack([ds_t[i]["img"] for i in range(len(ds_t))], 0)
-        cbox = S.content_box(int(float(t_rows[0]["width"])), int(float(t_rows[0]["height"])), R)
-        imgs, gts = ground_truth_for(ds_t, classes=classes)
+        t_rows = sorted(P0A._load_real_target_rows(ds_cfg, tspec, n_eval_imgs, 20261218), key=lambda r: r["image_id"])
+        ds_t = P0A.CachedTensorViewDataset(t_rows, ds_root, cond, R, brightness_scale=1.0, workers=8)
+        x_base = ds_t.arr.to(torch.float32) / 255.0
+        g0 = S.letterbox_geometry(int(float(t_rows[0]["width"])), int(float(t_rows[0]["height"])), R)
+        cbox = (g0["oy"], g0["oy"] + g0["nh"], g0["ox"], g0["ox"] + g0["nw"])
+        imgs, gts = ground_truth_for(t_rows, cond, ds_root, R=R, classes=classes, annotation_loader=ann_loader)
         gt_by_i = DIAG._build_gt_by_img(imgs, gts, classes)
         iids = list(range(1, len(t_rows) + 1))
 
@@ -297,16 +297,15 @@ def run_v26_diagnostic(
 
         # --- Build New L3/L4 bank (TRUE native 960/1280 + 2x2 Tile + dynamic TV transform) ---
         if R >= 480:
-            dts_nat960 = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 960, device, use_dynamic_scale=True, hflip=False, eval_bs=ms_bs)
-            dts_nat960_hf = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 960, device, use_dynamic_scale=True, hflip=True, eval_bs=ms_bs)
-            dts_nat1280 = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 1280, device, use_dynamic_scale=True, hflip=False, eval_bs=max(2, ms_bs // 2))
-            dts_tile = infer_native_tile_2x2(model, family, nc, R, ds_t.rows, ds_root, cond, device, eval_bs=bs_i)
+            dts_nat960 = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 960, device, use_dynamic_scale=True, hflip=False, eval_bs=ms_bs)
+            dts_nat960_hf = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 960, device, use_dynamic_scale=True, hflip=True, eval_bs=ms_bs)
+            dts_nat1280 = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 1280, device, use_dynamic_scale=True, hflip=False, eval_bs=max(2, ms_bs // 2))
+            dts_tile = infer_native_tile_2x2(model, family, nc, R, t_rows, ds_root, cond, device, eval_bs=bs_i)
         else:
-            # AntMoving R320: native 480 + 640 + 2x2 tile
-            dts_nat960 = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 480, device, use_dynamic_scale=True, hflip=False, eval_bs=bs_i)
-            dts_nat960_hf = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 480, device, use_dynamic_scale=True, hflip=True, eval_bs=bs_i)
-            dts_nat1280 = infer_native_multiscale(model, family, nc, R, ds_t.rows, ds_root, cond, 640, device, use_dynamic_scale=True, hflip=False, eval_bs=ms_bs)
-            dts_tile = infer_native_tile_2x2(model, family, nc, R, ds_t.rows, ds_root, cond, device, eval_bs=bs_i)
+            dts_nat960 = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 480, device, use_dynamic_scale=True, hflip=False, eval_bs=bs_i)
+            dts_nat960_hf = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 480, device, use_dynamic_scale=True, hflip=True, eval_bs=bs_i)
+            dts_nat1280 = infer_native_multiscale(model, family, nc, R, t_rows, ds_root, cond, 640, device, use_dynamic_scale=True, hflip=False, eval_bs=ms_bs)
+            dts_tile = infer_native_tile_2x2(model, family, nc, R, t_rows, ds_root, cond, device, eval_bs=bs_i)
 
         new_bank = {
             "keep": dts_keep, "geom_hflip": dts_hflip,
@@ -316,13 +315,11 @@ def run_v26_diagnostic(
             "seq_a050": dts_seq50, "grad_tent": dts_tent,
         }
 
-        # 1) 4-Layer Ladder
         old_fam_w = {k: (0.5 if k in ("phys_sharp", "phys_gamma", "scale_125", "scale_150") else 1.0) for k in old_bank}
         l1_dts = _wbf_same_class_weighted(old_bank, iids, old_fam_w)
         l2_or = _gt_oracle_union(old_bank, iids, gt_by_i)
         l4_or = _gt_oracle_union(new_bank, iids, gt_by_i)
 
-        # 2) Controlled Same-Bank Fusion Ablation on exact L3 `new_bank`
         w_naive = {k: 1.0 for k in new_bank}
         fam_cnt: dict[str, int] = {}
         for k in new_bank:
@@ -339,9 +336,7 @@ def run_v26_diagnostic(
         dts_glse = _wbf_same_class_weighted(new_bank, iids, w_glse_loc)
         dts_sg = _wbf_same_class_weighted(new_bank, iids, w_sg_only)
 
-        # 3) Dual-Channel Class-Agnostic Clustering Diagnostic (Direction A)
         dc = dual_channel_class_agnostic_cluster(new_bank, iids, w_glse_loc, w_glse_cls, L3_FAMILIES)
-        # Same-class HH baseline at identical score threshold for fair rescue comparison
         sc_hh_per_img = [
             dts_glse[iid][dts_glse[iid][:, 4] >= 0.24] if dts_glse[iid].shape[0] > 0 else np.zeros((0, 6))
             for iid in iids
@@ -353,16 +348,16 @@ def run_v26_diagnostic(
         }
 
         ev = {
-            "keep": P0A._eval_dts_ap_and_small_rec(dts_keep, imgs, gts, classes, gt_by_i, R),
-            "L1_old_sfdec": P0A._eval_dts_ap_and_small_rec(l1_dts, imgs, gts, classes, gt_by_i, R),
-            "L2_old_oracle": P0A._eval_dts_ap_and_small_rec(l2_or, imgs, gts, classes, gt_by_i, R),
-            "L3_samebank_naive": P0A._eval_dts_ap_and_small_rec(dts_naive, imgs, gts, classes, gt_by_i, R),
-            "L3_samebank_fameq": P0A._eval_dts_ap_and_small_rec(dts_fameq, imgs, gts, classes, gt_by_i, R),
-            "L3_samebank_gated": P0A._eval_dts_ap_and_small_rec(dts_gated, imgs, gts, classes, gt_by_i, R),
-            "L3_samebank_glse": P0A._eval_dts_ap_and_small_rec(dts_glse, imgs, gts, classes, gt_by_i, R),
-            "L3_samebank_scale_geom": P0A._eval_dts_ap_and_small_rec(dts_sg, imgs, gts, classes, gt_by_i, R),
-            "L3_dualchan_fused": P0A._eval_dts_ap_and_small_rec(dc["fused_all_dict"], imgs, gts, classes, gt_by_i, R),
-            "L4_new_oracle": P0A._eval_dts_ap_and_small_rec(l4_or, imgs, gts, classes, gt_by_i, R),
+            "keep": P0A._eval_dts_ap_and_small_rec(dts_keep, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L1_old_sfdec": P0A._eval_dts_ap_and_small_rec(l1_dts, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L2_old_oracle": P0A._eval_dts_ap_and_small_rec(l2_or, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L3_samebank_naive": P0A._eval_dts_ap_and_small_rec(dts_naive, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L3_samebank_fameq": P0A._eval_dts_ap_and_small_rec(dts_fameq, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L3_samebank_gated": P0A._eval_dts_ap_and_small_rec(dts_gated, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L3_samebank_glse": P0A._eval_dts_ap_and_small_rec(dts_glse, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L3_samebank_scale_geom": P0A._eval_dts_ap_and_small_rec(dts_sg, imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L3_dualchan_fused": P0A._eval_dts_ap_and_small_rec(dc["fused_all_dict"], imgs, gts, classes, gt_by_i, R, dataset_name),
+            "L4_new_oracle": P0A._eval_dts_ap_and_small_rec(l4_or, imgs, gts, classes, gt_by_i, R, dataset_name),
         }
         tgt_out[tname] = {
             "evals": ev,

@@ -119,6 +119,8 @@ def build_sf_decorrelated_consensus(
     eval_bs: int = 32,
     extra_states: dict[str, dict[int, np.ndarray]] | None = None,
     cached_base_dts: dict[str, dict[int, np.ndarray]] | None = None,
+    precomputed_keep_dts: dict[int, np.ndarray] | None = None,
+    precomputed_tent_dts: dict[int, np.ndarray] | None = None,
 ) -> dict[str, Any]:
     """Run 8 strictly source-free orthogonal interventions (incl. 1.25x/1.50x multi-scale)
     and return consensus boxes (K, 8): [x1, y1, x2, y2, dec_score, cls0, r_cls, r_loc].
@@ -126,20 +128,22 @@ def build_sf_decorrelated_consensus(
     t0 = time.perf_counter()
     N = int(x_tcal.shape[0])
     iids = list(range(1, N + 1))
-    bs_i = min(eval_bs, 16)
+    is_yolo = family in ("yolo11n", "yolov8n", "yolo11m")
+    bs_i = min(eval_bs, 32 if is_yolo else 16)
+    ms_bs = 8 if is_yolo else 4  # Caps 960x960 multiscale VRAM <= 4.5 GiB on non-YOLO
 
     if cached_base_dts is not None:
         s_dts = {k: v for k, v in cached_base_dts.items()}
     else:
         s_dts = {}
         V2._restore_full_weights(model, full_w_snap)
-        s_dts["keep"] = V2._infer_all(model, family, nc, R, x_tcal, device, bs_i)
+        s_dts["keep"] = precomputed_keep_dts if precomputed_keep_dts is not None else V2._infer_all(model, family, nc, R, x_tcal, device, bs_i)
         s_dts["geom_hflip"] = V2._unflip_dets_dict(
             V2._infer_all(model, family, nc, R, V2._hflip_content_tensor(x_tcal, cbox), device, bs_i), cbox
         )
-        s_dts["scale_125"] = DIAG._infer_multiscale_zoom(model, family, nc, R, cbox, x_tcal, device, scale=1.25, eval_bs=max(4, bs_i // 2))
+        s_dts["scale_125"] = DIAG._infer_multiscale_zoom(model, family, nc, R, cbox, x_tcal, device, scale=1.25, eval_bs=ms_bs)
         if R >= 480:
-            s_dts["scale_150"] = DIAG._infer_multiscale_zoom(model, family, nc, R, cbox, x_tcal, device, scale=1.50, eval_bs=max(4, bs_i // 2))
+            s_dts["scale_150"] = DIAG._infer_multiscale_zoom(model, family, nc, R, cbox, x_tcal, device, scale=1.50, eval_bs=ms_bs)
         s_dts["phys_sharp"] = V2._infer_all(model, family, nc, R, V2._apply_unsharp_contrast(x_tcal, cbox, amount=0.65), device, bs_i)
         s_dts["phys_gamma"] = V2._infer_all(model, family, nc, R, DIAG._apply_dark_lift_gamma(x_tcal, cbox, gamma=0.65), device, bs_i)
 
@@ -147,9 +151,12 @@ def build_sf_decorrelated_consensus(
         ES.adapt_bn_sequential_online(model, full_bn_snap, x_tcal, alpha=0.50, device=device, batch_size=min(eval_bs, 32))
         s_dts["seq_a050"] = V2._infer_all(model, family, nc, R, x_tcal, device, bs_i)
 
-        V2._restore_full_weights(model, full_w_snap)
-        ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
-        s_dts["grad_tent"] = V2._infer_all(model, family, nc, R, x_tcal, device, bs_i)
+        if precomputed_tent_dts is not None:
+            s_dts["grad_tent"] = precomputed_tent_dts
+        else:
+            V2._restore_full_weights(model, full_w_snap)
+            ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
+            s_dts["grad_tent"] = V2._infer_all(model, family, nc, R, x_tcal, device, bs_i)
         V2._restore_full_weights(model, full_w_snap)
 
     if extra_states:
@@ -397,6 +404,8 @@ def adapt_visage_v25(
     lambda_anchor: float = 3.0,
     decoupled_clsloc: bool = False,
     budget_eps: float | None = None,       # Innovation D: explicit source functional drift budget
+    cached_src_ref_batches: list[list[torch.Tensor]] | None = None,
+    cached_src_val_refs: list[list[torch.Tensor]] | None = None,
 ) -> dict[str, Any]:
     """Always starts from clean frozen keep (theta_0), adapts under controlled scope, merges LoRA -> 1.0x deploy."""
     n_boxes = sum(int(a.shape[0]) for a in pseudo_per_img)
@@ -421,28 +430,38 @@ def adapt_visage_v25(
     eff_lr_body = lr_body if is_yolo else min(lr_body, 2.5e-4)
     # Normalize source-anchor scale across architectures (TorchVision FPN MSE is ~10x larger than YOLO logit MSE)
     eff_lam_anchor = (lambda_anchor * 0.12) if is_tv else lambda_anchor
+    # Calibrate functional drift budget eps to architecture's anchor loss scale
+    eff_budget_eps = None
+    if budget_eps is not None:
+        eff_budget_eps = float(budget_eps) * (1.0 if is_yolo else (3.0 if is_tv else 6.0))
     use_bf16 = (not is_yolo) and (device.type == "cuda")
 
-    # Precompute frozen source anchor targets (on x_src_anchor) & disjoint source val refs (on x_src_val)
+    # Reuse checkpoint-level precomputed frozen source references (eliminates 7x-42x redundant forwards!)
     src_ref_batches: list[list[torch.Tensor]] = []
     if lambda_anchor > 0.0 and x_src_anchor is not None:
-        model.eval()
-        with torch.no_grad():
-            for i in range(0, x_src_anchor.shape[0], batch_size):
-                xb_s = x_src_anchor[i:i + batch_size].to(device, non_blocking=True)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
-                    refs = C2._extract_source_anchor_tensor(model, family, xb_s, nc)
-                src_ref_batches.append([t.detach().float().cpu() for t in refs])
+        if cached_src_ref_batches is not None:
+            src_ref_batches = cached_src_ref_batches
+        else:
+            model.eval()
+            with torch.no_grad():
+                for i in range(0, x_src_anchor.shape[0], batch_size):
+                    xb_s = x_src_anchor[i:i + batch_size].to(device, non_blocking=True)
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
+                        refs = C2._extract_source_anchor_tensor(model, family, xb_s, nc)
+                    src_ref_batches.append([t.detach().float().cpu() for t in refs])
 
     src_val_refs: list[list[torch.Tensor]] = []
-    if budget_eps is not None and x_src_val is not None:
-        model.eval()
-        with torch.no_grad():
-            for i in range(0, x_src_val.shape[0], 8):
-                xb_v = x_src_val[i:i + 8].to(device, non_blocking=True)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
-                    refs = C2._extract_source_anchor_tensor(model, family, xb_v, nc)
-                src_val_refs.append([t.detach().float().cpu() for t in refs])
+    if eff_budget_eps is not None and x_src_val is not None:
+        if cached_src_val_refs is not None:
+            src_val_refs = cached_src_val_refs
+        else:
+            model.eval()
+            with torch.no_grad():
+                for i in range(0, x_src_val.shape[0], 8):
+                    xb_v = x_src_val[i:i + 8].to(device, non_blocking=True)
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
+                        refs = C2._extract_source_anchor_tensor(model, family, xb_v, nc)
+                    src_val_refs.append([t.detach().float().cpu() for t in refs])
 
     param_groups, patched_lora = V2._select_param_groups(model, family, scope, eff_lr_bn, eff_lr_body, lora_rank=lora_rank)
     n_train_params = sum(p.numel() for g in param_groups for p in g["params"])
@@ -506,6 +525,7 @@ def adapt_visage_v25(
                     if isinstance(m, nn.BatchNorm2d):
                         m.eval()
 
+                # Split backward: target graph freed BEFORE source anchor forward (exact same grad, ~45% less VRAM!)
                 with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
                     if is_yolo:
                         l_det = _yolo_decoupled_clsloc_loss(model, xb, b_in, rc_l, rl_l, decoupled=decoupled_clsloc)
@@ -533,38 +553,51 @@ def adapt_visage_v25(
                     else:
                         raise ValueError(family)
 
-                    if cur_lam > 0.0 and src_ref_batches:
-                        sb_idx = n_steps % len(src_ref_batches)
-                        xb_s = x_src_anchor[sb_idx * batch_size:(sb_idx + 1) * batch_size].to(device, non_blocking=True)
+                det_ok = bool(torch.isfinite(l_det).item())
+                if not det_ok:
+                    continue
+                det_val = float(l_det.detach().item())
+                l_det.backward()
+                del l_det
+
+                anc_val = 0.0
+                anc_ok = True
+                if cur_lam > 0.0 and src_ref_batches:
+                    sb_idx = n_steps % len(src_ref_batches)
+                    xb_s = x_src_anchor[sb_idx * batch_size:(sb_idx + 1) * batch_size].to(device, non_blocking=True)
+                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
                         cur_s = C2._extract_source_anchor_tensor(model, family, xb_s, nc)
                         ref_s = [t.to(device, non_blocking=True) for t in src_ref_batches[sb_idx]]
                         l_anc = C2._source_anchor_loss(cur_s, ref_s, family, nc, R)
-                    else:
-                        l_anc = torch.zeros((), device=device)
+                    anc_ok = bool(torch.isfinite(l_anc).item())
+                    if anc_ok:
+                        anc_val = float(l_anc.detach().item())
+                        (cur_lam * l_anc).backward()
+                    del l_anc, cur_s, ref_s
 
-                    loss = l_det + cur_lam * l_anc
-
-                if torch.isfinite(loss):
-                    loss.backward()
+                if anc_ok:
                     all_p = [p for g in param_groups for p in g["params"]]
                     torch.nn.utils.clip_grad_norm_(all_p, 3.0)
                     opt.step()
                     sched.step()
-                    loss_det_sum += float(l_det.detach().item())
-                    loss_anc_sum += float(l_anc.detach().item())
+                    loss_det_sum += det_val
+                    loss_anc_sum += anc_val
                     n_steps += 1
+                else:
+                    opt.zero_grad(set_to_none=True)
 
             # Innovation D: Check functional drift on independent held-out source val subset
-            if budget_eps is not None and src_val_refs and ep_snap is not None:
+            if eff_budget_eps is not None and src_val_refs and ep_snap is not None:
                 drift = _measure_source_func_drift(model, family, nc, R, x_src_val, src_val_refs, device, batch_size=8)
                 final_src_drift = drift
-                if drift > budget_eps:
-                    # Half-step interpolation back toward pre-epoch snapshot + escalate anchor weight
+                if drift > eff_budget_eps:
+                    # Half-step interpolation back toward pre-epoch snapshot + persistent LR halve + anchor boost
                     n_backtracks += 1
                     all_p = [p for g in param_groups for p in g["params"]]
                     with torch.no_grad():
                         for p, p0 in zip(all_p, ep_snap):
                             p.data.lerp_(p0, 0.5)
+                    sched.base_lrs = [lr * 0.5 for lr in sched.base_lrs]
                     for g in opt.param_groups:
                         g["lr"] *= 0.5
                     cur_lam *= 1.5
@@ -618,6 +651,8 @@ def run_visage_v25(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type == "cuda":
         torch.backends.cudnn.benchmark = True
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
 
     ds_cfg = X.resolve_dataset(dataset_name, ROOT)
     classes = list(ds_cfg["classes"])
@@ -661,6 +696,24 @@ def run_visage_v25(
     # Disjoint anchor (64) and independent source-budget val subset (32) — both disjoint from ID test!
     x_src_anchor = x_ref[:64].clone()
     x_src_val = x_ref[64:min(96, x_ref.shape[0])].clone()
+
+    # Precompute frozen source anchor & val refs ONCE per checkpoint (eliminates 7x-42x redundant forwards!)
+    is_yolo_fam = family in ("yolo11n", "yolov8n", "yolo11m")
+    use_bf16_fam = (not is_yolo_fam) and (device.type == "cuda")
+    model.eval()
+    cached_src_ref_batches: list[list[torch.Tensor]] = []
+    cached_src_val_refs: list[list[torch.Tensor]] = []
+    with torch.no_grad():
+        for i in range(0, x_src_anchor.shape[0], 4):
+            xb_s = x_src_anchor[i:i + 4].to(device, non_blocking=True)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16_fam):
+                refs = C2._extract_source_anchor_tensor(model, family, xb_s, nc)
+            cached_src_ref_batches.append([t.detach().float().cpu() for t in refs])
+        for i in range(0, x_src_val.shape[0], 8):
+            xb_v = x_src_val[i:i + 8].to(device, non_blocking=True)
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16_fam):
+                refs = C2._extract_source_anchor_tensor(model, family, xb_v, nc)
+            cached_src_val_refs.append([t.detach().float().cpu() for t in refs])
 
     # Offline geometry ONLY needed for legacy `v25_t4_bn` comparison (sf_dec needs 0 offline prep!)
     src_stats = exact_stats_multi_layer_single_pass(model, x_ref, device, obs_layers, batch_size=min(eval_batch_size, 32))
@@ -725,15 +778,17 @@ def run_visage_v25(
             t_id_map = {im["image_id"]: i + 1 for i, im in enumerate(t_imgs)}
 
         n_pool = x_tpool.shape[0]
-        if n_calib <= 64:
+        if n_calib == 64:
             main_idx = sorted(np.random.default_rng(protocol_seed + 13).choice(n_pool, size=min(32, n_pool), replace=False).tolist())
             fb_idx, _, _ = E4.select_disjoint_feedback_indices(tpool_rows, main_idx, group_map, 32, np.random.default_rng(protocol_seed + 713))
             idx_sel = sorted(main_idx + fb_idx)
         else:
             idx_sel = sorted(np.random.default_rng(protocol_seed + 13).choice(n_pool, size=min(n_calib, n_pool), replace=False).tolist())
-        x_tcal = x_tpool[idx_sel].clone()
-        del x_tpool
-        prepared.append((tspec, x_tcal, tgt_rows, t_imgs, t_gts, vkey, t_id_map))
+        # Store as uint8 (4x less CPU RAM, crucial for N=256 multi-target jobs!)
+        x_sel = x_tpool[idx_sel]
+        x_tcal_u8 = (x_sel.clamp(0.0, 1.0) * 255.0).round().to(torch.uint8).contiguous() if x_sel.dtype != torch.uint8 else x_sel.clone()
+        del x_tpool, x_sel
+        prepared.append((tspec, x_tcal_u8, tgt_rows, t_imgs, t_gts, vkey, t_id_map))
     del ds_ho
     gc.collect()
 
@@ -748,7 +803,8 @@ def run_visage_v25(
         dt_src_base = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
         _, src_base_ap = coco_pool.submit(P._eval_compact_worker, ("src_base", "src", dt_src_base)).result()
 
-        for tspec, x_tcal, tgt_rows, t_imgs, t_gts, vkey, t_id_map in prepared:
+        for tspec, x_tcal_u8, tgt_rows, t_imgs, t_gts, vkey, t_id_map in prepared:
+            x_tcal = x_tcal_u8.to(torch.float32) / 255.0
             tname = tspec["name"]
             if tspec.get("synthetic_scale") is not None:
                 tgt_ds = ScaledContentViewDataset(src_eval_ds, float(tspec["synthetic_scale"]), *cbox)
@@ -766,7 +822,36 @@ def run_visage_v25(
             _, tgt_base_ap = coco_pool.submit(P._eval_compact_worker, ("tgt_base", vkey, dt_tbase)).result()
             base_pc = tgt_base_ap["per_class_ap50_95_pct"]
 
+            futs: dict[str, tuple[dict[str, Any], Any, Any]] = {}
+
+            def _submit(mname: str, m_meta: dict[str, Any]):
+                dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
+                dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
+                futs[mname] = (
+                    m_meta,
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_t", vkey, dt_t)),
+                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_s", "src", dt_s)),
+                )
+
+            # 1. Tent baseline (source-free) — ALSO cache its x_tcal detections for sf_dec (zero duplicate Tent!)
+            V2._restore_full_weights(model, full_w_snap)
+            tm = ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
+            bs_i_t = min(eval_batch_size, 32 if is_yolo_fam else 16)
+            tent_tcal_dts = V2._infer_all(model, family, nc, R, x_tcal, device, bs_i_t)
+            tm.update({"offline_src_calib": False, "online_src_anchor_imgs": 0, "teacher_consensus_s": 0.0, "deploy_passes": 1.0})
+            _submit("tent_n", tm)
+
+            # 2. Fair Sequential MixNorm a=0.25 (ChatGPT Section 5 gradient-free strong baseline)
+            V2._restore_full_weights(model, full_w_snap)
+            ts0 = time.perf_counter()
+            ES.adapt_bn_sequential_online(model, full_bn_snap, x_tcal, alpha=0.25, device=device, batch_size=min(eval_batch_size, 32))
+            _submit("seq_mixnorm_a025", {
+                "offline_src_calib": False, "online_src_anchor_imgs": 0,
+                "teacher_consensus_s": 0.0, "student_adapt_s": round(time.perf_counter() - ts0, 2), "deploy_passes": 1.0,
+            })
+
             # Legacy 4-state consensus (for direct controlled comparison under identical epochs/LR/anchor)
+            V2._restore_full_weights(model, full_w_snap)
             x_cal64 = x_tcal[:min(64, x_tcal.shape[0])]
             t_stats = exact_stats_multi_layer_single_pass(model, x_cal64, device, obs_layers, batch_size=min(eval_batch_size, 32))
             t_state = P._stats_to_state(t_stats, obs_layers)
@@ -779,43 +864,17 @@ def run_visage_v25(
                 model, family, nc, R, cbox, full_bn_snap, ckpt_bn, act_layers, d_ckpt, inv_gains,
                 x_tcal, device, eval_bs=min(eval_batch_size, 32),
             )
-            # Pad legacy 7-col consensus to 8-col (uniform r_cls=1, r_loc=1)
             pl4_boxes = [
                 (np.concatenate([a[:, :6], np.ones((a.shape[0], 2), dtype=np.float32)], axis=1) if a.shape[0] else np.zeros((0, 8), dtype=np.float32))
                 for a in pl4["consensus"]
             ]
 
-            # NEW VISAGE v2.5: 8-state Source-Free Decorrelated Multi-Scale Consensus with (r_cls, r_loc)
+            # NEW VISAGE v2.5: 8-state Source-Free Decorrelated Multi-Scale Consensus (reusing tent_tcal_dts!)
             pl_sf = build_sf_decorrelated_consensus(
-                model, family, nc, R, cbox, full_w_snap, x_tcal, device, eval_bs=min(eval_batch_size, 32),
+                model, family, nc, R, cbox, full_w_snap, x_tcal, device,
+                eval_bs=min(eval_batch_size, 32), precomputed_tent_dts=tent_tcal_dts,
             )
             t_sf_wall = pl_sf["meta"]["teacher_consensus_s"]
-
-            futs: dict[str, tuple[dict[str, Any], Any, Any]] = {}
-
-            def _submit(mname: str, m_meta: dict[str, Any]):
-                dt_t = predict_dets_compact_adapter(model, family, tgt_pack, t_id_map, R, nc, device)
-                dt_s = predict_dets_compact_adapter(model, family, src_eval_pack, src_id_map, R, nc, device)
-                futs[mname] = (
-                    m_meta,
-                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_t", vkey, dt_t)),
-                    coco_pool.submit(P._eval_compact_worker, (f"{tname}_{mname}_s", "src", dt_s)),
-                )
-
-            # 1. Tent baseline (source-free)
-            V2._restore_full_weights(model, full_w_snap)
-            tm = ES.adapt_tent_or_sar_one_shot(model, family, nc, x_tcal, device, method="tent", batch_size=4)
-            tm.update({"offline_src_calib": False, "online_src_anchor_imgs": 0, "teacher_consensus_s": 0.0, "deploy_passes": 1.0})
-            _submit("tent_n", tm)
-
-            # 2. Fair Sequential MixNorm a=0.25 (ChatGPT Section 5 gradient-free strong baseline)
-            V2._restore_full_weights(model, full_w_snap)
-            ts0 = time.perf_counter()
-            ES.adapt_bn_sequential_online(model, full_bn_snap, x_tcal, alpha=0.25, device=device, batch_size=min(eval_batch_size, 32))
-            _submit("seq_mixnorm_a025", {
-                "offline_src_calib": False, "online_src_anchor_imgs": 0,
-                "teacher_consensus_s": 0.0, "student_adapt_s": round(time.perf_counter() - ts0, 2), "deploy_passes": 1.0,
-            })
 
             # 3-7. STRICT SINGLE-FACTOR CONTROLLED ABLATIONS (exact same epochs=4, lr, anchor=2.0, init=keep!)
             ctrl_specs = [
@@ -835,13 +894,15 @@ def run_visage_v25(
                     (x_src_anchor if lam_a > 0 else None), (x_src_val if beps is not None else None),
                     device, scope=sc_name, lora_rank=rk, lr_bn=2.5e-3, lr_body=5e-4,
                     epochs=4, batch_size=4, lambda_anchor=lam_a, decoupled_clsloc=dec_flag, budget_eps=beps,
+                    cached_src_ref_batches=(cached_src_ref_batches if lam_a > 0 else None),
+                    cached_src_val_refs=(cached_src_val_refs if beps is not None else None),
                 )
                 am.update({"offline_src_calib": off_s, "teacher_consensus_s": twall})
                 _submit(cname, am)
                 if cname == "v25_decoupled_lora_r4":
-                    r1_dts = V2._infer_all(model, family, nc, R, x_tcal, device, min(eval_batch_size, 16))
+                    r1_dts = V2._infer_all(model, family, nc, R, x_tcal, device, bs_i_t)
                     x_hf = V2._hflip_content_tensor(x_tcal, cbox)
-                    r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, x_hf, device, min(eval_batch_size, 16)), cbox)
+                    r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, x_hf, device, bs_i_t), cbox)
                     del x_hf
 
             # 8. Flagship VISAGE v2.5: 2-Round Progressive + Decoupled Cls/Loc + Source-Function-Budgeted LoRA (r=4)
@@ -855,6 +916,8 @@ def run_visage_v25(
                 model, family, nc, R, x_tcal, pl_r2["consensus"], x_src_anchor, x_src_val, device,
                 scope="lora_merged", lora_rank=4, lr_bn=2.5e-3, lr_body=5e-4,
                 epochs=5, batch_size=4, lambda_anchor=2.0, decoupled_clsloc=True, budget_eps=0.10,
+                cached_src_ref_batches=cached_src_ref_batches,
+                cached_src_val_refs=cached_src_val_refs,
             )
             am_flag.update({
                 "offline_src_calib": False,
@@ -887,7 +950,7 @@ def run_visage_v25(
                 "methods": methods_res,
             }
             print(f"  [{tname:18s}] base={tgt_base_ap['primary_ap']:5.2f}% (4s={pl4['meta']['n_consensus_boxes']} sf8={pl_sf['meta']['n_consensus_boxes']}) | " + " | ".join(parts), flush=True)
-            del tgt_pack, tgt_ds
+            del tgt_pack, tgt_ds, x_tcal, tent_tcal_dts
             gc.collect()
 
     return {

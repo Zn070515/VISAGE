@@ -65,6 +65,7 @@ def get_free_vram_gib() -> float:
 def _env() -> dict[str, str]:
     e = os.environ.copy()
     e["HF_ENDPOINT"] = "https://hf-mirror.com"
+    e["HF_HUB_DISABLE_XET"] = "1"
     e["HF_HOME"] = "/root/autodl-tmp/hf_cache"
     e["TIMM_CACHE_DIR"] = "/root/autodl-tmp/hf_cache"
     e["OMP_NUM_THREADS"] = "1"

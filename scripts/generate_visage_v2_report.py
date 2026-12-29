@@ -480,59 +480,73 @@ def main() -> None:
                     },
                 }
 
+        def _is_def_n(ds: str, ncal: int) -> bool:
+            return (ds == "antmoving" and ncal == 64) or (ds in ("tirod", "bdd100k") and ncal == 128)
+
         def _v25_table(title: str, rows_spec: list[tuple[str, list[dict[str, Any]]]]) -> None:
             md.append(f"### {title}")
             md.append("")
-            md.append("| Slice | #Inst | `seq_a25` | `tent_n` | `t4_bn` | `sfdec_bn` | `lora_r2` | `lora_r4` | `lora_r8` | **`decoupled_r4`** | **`sf_no_anc` (SF)** | **`prog2r_budg`** |")
+            md.append("| Slice | Ckpt/Inst | `seq_a25` | `tent_n` | `t4_bn` | `sfdec_bn` | `lora_r2` | `lora_r4` | `lora_r8` | **`decoupled_r4`** | **`sf_no_anc` (SF)** | **`prog2r_budg`** |")
             md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
             for lbl, recs in rows_spec:
                 if not recs:
                     continue
+                n_ck = len(set(r["tag"] for r in recs))
                 vals = [_fmt_pair(float(np.mean([r["ms"][k]["d_tgt_pp"] for r in recs])), float(np.mean([r["ms"][k]["d_src_pp"] for r in recs]))) for k in v25_methods]
-                md.append(f"| {lbl} | {len(recs)} | " + " | ".join(f"**{v}**" if i in (7, 8, 9) else v for i, v in enumerate(vals)) + " |")
+                md.append(f"| {lbl} | {n_ck}/{len(recs)} | " + " | ".join(f"**{v}**" if i in (7, 8, 9) else v for i, v in enumerate(vals)) + " |")
             md.append("")
 
-        # 5.1 Main Cross-Dataset & Cross-Architecture Table
-        main_slices = [
-            ("AntMoving `YOLO11n R160` (3-seed, N=64)", [r for r in v25_all_inst if "yolo11n_antmoving_r160" in r["tag"]]),
-            ("AntMoving Cloud `YOLO11m` (3-seed, N=64)", [r for r in v25_all_inst if "yolo11m_antmoving" in r["tag"]]),
-            ("AntMoving `FCOS` R50 (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_fcos_antmoving_s42"]),
-            ("AntMoving `Faster R-CNN` R50 (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_fasterrcnn_antmoving_s42"]),
-            ("AntMoving `RT-DETR-L` (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_rtdetr_antmoving_s42"]),
-            ("AntMoving `RetinaNet` R50 (s42, N=64)", [r for r in v25_all_inst if r["tag"] == "v25_n64_retinanet_antmoving_s42"]),
-            ("TiROD `YOLO11n` Real High+Low (3-seed, N=128)", [r for r in v25_all_inst if "all_n128_yolo11n_tirod" in r["tag"] and r["is_real"]]),
-            ("TiROD `YOLO11n` All 6 Domains (3-seed, N=128)", [r for r in v25_all_inst if "all_n128_yolo11n_tirod" in r["tag"]]),
-            ("BDD100K `YOLO11n` Real 3 Domains (3-seed, N=128)", [r for r in v25_all_inst if "real_n128_yolo11n_bdd100k" in r["tag"]]),
-            ("BDD100K Cloud `YOLO11m` Real 3 Domains (3-seed, N=128)", [r for r in v25_all_inst if "real_n128_yolo11m_bdd100k" in r["tag"]]),
-            ("BDD100K `RT-DETR-L` Real 3 Domains (s43, N=128)", [r for r in v25_all_inst if "real_n128_rtdetr_bdd100k" in r["tag"]]),
-            ("**ALL Completed VISAGE v2.5 (Default N) — REAL**", [r for r in v25_all_inst if r["is_real"] and ("_n32_" not in r["tag"] and "_n256_" not in r["tag"] and not ("_n64_yolo11n_tirod" in r["tag"] or "_n64_yolo11n_bdd100k" in r["tag"]))]),
-        ]
-        _v25_table("5.1 VISAGE v2.5 Main Controlled Results (3 Datasets, 5 Detector Families)", main_slices)
+        def_inst = [r for r in v25_all_inst if _is_def_n(r["ds"], r["ncal"])]
 
-        # 5.2 Sample Efficiency N_calib in {32, 64, 128, 256}
-        ncal_slices = [
-            ("BDD100K `yolo11n_s42` `venue_night` — **N=32**", [r for r in v25_all_inst if r["tag"] == "v25_real_n32_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
-            ("BDD100K `yolo11n_s42` `venue_night` — **N=64**", [r for r in v25_all_inst if r["tag"] == "v25_real_n64_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
-            ("BDD100K `yolo11n_s42` `venue_night` — **N=128**", [r for r in v25_all_inst if r["tag"] == "v25_real_n128_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
-            ("BDD100K `yolo11n_s42` `venue_night` — **N=256**", [r for r in v25_all_inst if r["tag"] == "v25_real_n256_yolo11n_bdd100k_s42" and r["tn"] == "venue_night"]),
-            ("BDD100K `yolo11n_s42` All 3 Real — **N=32**", [r for r in v25_all_inst if r["tag"] == "v25_real_n32_yolo11n_bdd100k_s42"]),
-            ("BDD100K `yolo11n_s42` All 3 Real — **N=64**", [r for r in v25_all_inst if r["tag"] == "v25_real_n64_yolo11n_bdd100k_s42"]),
-            ("BDD100K `yolo11n_s42` All 3 Real — **N=128**", [r for r in v25_all_inst if r["tag"] == "v25_real_n128_yolo11n_bdd100k_s42"]),
-            ("BDD100K `yolo11n_s42` All 3 Real — **N=256**", [r for r in v25_all_inst if r["tag"] == "v25_real_n256_yolo11n_bdd100k_s42"]),
-            ("TiROD `yolo11n_s42` Real (High+Low) — **N=32**", [r for r in v25_all_inst if r["tag"] == "v25_all_n32_yolo11n_tirod_s42" and r["is_real"]]),
-            ("TiROD `yolo11n_s42` Real (High+Low) — **N=64**", [r for r in v25_all_inst if r["tag"] == "v25_all_n64_yolo11n_tirod_s42" and r["is_real"]]),
-            ("TiROD `yolo11n_s42` Real (High+Low) — **N=128**", [r for r in v25_all_inst if r["tag"] == "v25_all_n128_yolo11n_tirod_s42" and r["is_real"]]),
-            ("TiROD `yolo11n_s42` Real (High+Low) — **N=256**", [r for r in v25_all_inst if r["tag"] == "v25_all_n256_yolo11n_tirod_s42" and r["is_real"]]),
-        ]
-        _v25_table("5.2 Sample-Efficiency Scaling (`N_calib = 32 -> 64 -> 128 -> 256`)", ncal_slices)
+        # 5.1 Dynamic Cross-Dataset & Cross-Architecture Table (all default-N groups + aggregates)
+        fam_groups: dict[tuple[str, str, int], list[dict[str, Any]]] = {}
+        for r in def_inst:
+            imgsz_v = int(v25_data[r["tag"]].get("imgsz", 0))
+            fam_groups.setdefault((r["ds"], r["fam"], imgsz_v), []).append(r)
+
+        main_slices: list[tuple[str, list[dict[str, Any]]]] = []
+        for (ds_k, fam_k, r_k), recs in sorted(fam_groups.items()):
+            main_slices.append((f"`{ds_k}` / `{fam_k}` (R{r_k})", recs))
+            if ds_k == "tirod":
+                real_recs = [r for r in recs if r["is_real"]]
+                if real_recs:
+                    main_slices.append((f"&nbsp;&nbsp;↳ `{ds_k}` / `{fam_k}` REAL only", real_recs))
+        main_slices.extend([
+            ("**AntMoving ALL (5 families)**", [r for r in def_inst if r["ds"] == "antmoving"]),
+            ("**TiROD REAL High+Low (5 families)**", [r for r in def_inst if r["ds"] == "tirod" and r["is_real"]]),
+            ("**TiROD ALL 6 Domains (5 families)**", [r for r in def_inst if r["ds"] == "tirod"]),
+            ("**BDD100K YOLO (11n + 11m, Real 3)**", [r for r in def_inst if r["ds"] == "bdd100k" and "yolo" in r["fam"]]),
+            ("**BDD100K Non-YOLO (4 families, Real 3)**", [r for r in def_inst if r["ds"] == "bdd100k" and "yolo" not in r["fam"]]),
+            ("**BDD100K ALL (5 families, Real 3)**", [r for r in def_inst if r["ds"] == "bdd100k"]),
+            ("**OVERALL Default-N — REAL Domains**", [r for r in def_inst if r["is_real"]]),
+            ("**OVERALL Default-N — ALL Domains**", def_inst),
+        ])
+        _v25_table("5.1 VISAGE v2.5 Main Controlled Results (3 Datasets, 5 Detector Families, Default N)", main_slices)
+
+        # 5.2 Sample Efficiency N_calib in {32, 64, 128, 256} (YOLO11n + Cloud YOLO11m)
+        ncal_slices: list[tuple[str, list[dict[str, Any]]]] = []
+        for model_lbl, tag_mid in [("`yolo11n_s42`", "yolo11n"), ("Cloud `yolo11m_s42`", "yolo11m")]:
+            for nc_v in (32, 64, 128, 256):
+                tname = f"v25_real_n{nc_v}_{tag_mid}_bdd100k_s42"
+                ncal_slices.append((f"BDD100K {model_lbl} `venue_night` — **N={nc_v}**", [r for r in v25_all_inst if r["tag"] == tname and r["tn"] == "venue_night"]))
+            for nc_v in (32, 64, 128, 256):
+                tname = f"v25_real_n{nc_v}_{tag_mid}_bdd100k_s42"
+                ncal_slices.append((f"BDD100K {model_lbl} All 3 Real — **N={nc_v}**", [r for r in v25_all_inst if r["tag"] == tname]))
+            for nc_v in (32, 64, 128, 256):
+                tname = f"v25_all_n{nc_v}_{tag_mid}_tirod_s42"
+                ncal_slices.append((f"TiROD {model_lbl} Real (High+Low) — **N={nc_v}**", [r for r in v25_all_inst if r["tag"] == tname and r["is_real"]]))
+            for nc_v in (32, 64, 128, 256):
+                tname = f"v25_all_n{nc_v}_{tag_mid}_tirod_s42"
+                ncal_slices.append((f"TiROD {model_lbl} All 6 Domains — **N={nc_v}**", [r for r in v25_all_inst if r["tag"] == tname]))
+        _v25_table("5.2 Sample-Efficiency Scaling (`N_calib = 32 -> 64 -> 128 -> 256`, Local `YOLO11n` + Cloud `YOLO11m`)", ncal_slices)
 
         # 5.3 Overall Safety & Worst-Class Transparency on Default-N VISAGE v2.5
-        def_inst = [r for r in v25_all_inst if ("_n32_" not in r["tag"] and "_n256_" not in r["tag"] and not ("_n64_yolo11n_tirod" in r["tag"] or "_n64_yolo11n_bdd100k" in r["tag"]))]
         if def_inst:
-            md.append(f"### 5.3 VISAGE v2.5 Safety, Worst-Class & Source-Access Summary (`{len(def_inst)}` Default-N Instances)")
+            n_def_ck = len(set(r["tag"] for r in def_inst))
+            md.append(f"### 5.3 VISAGE v2.5 Safety, Worst-Class & Source-Access Summary (`{n_def_ck}` Checkpoints / `{len(def_inst)}` Default-N Instances)")
             md.append("")
-            md.append("| Method | #Inst | Mean `d_tgt` | Mean `d_src` | `worst_cls` (mean / min) | Neg (`<-0.1`) | Src Viol (`<-1.0`) | Source Access (Off/On) | Deploy |")
-            md.append("|---|---:|---:|---:|---:|---:|---:|---|---|")
+            md.append("| Method | #Inst | Mean `d_tgt` | Mean `d_src` | `worst_cls` (mean / min) | Neg (`<-0.1`) | Src Viol (`<-1.0`) | Worst `d_tgt` | Source Access (Off/On) | Deploy |")
+            md.append("|---|---:|---:|---:|---:|---:|---:|---:|---|---|")
             for m in v25_methods:
                 dts = [r["ms"][m]["d_tgt_pp"] for r in def_inst]
                 dss = [r["ms"][m]["d_src_pp"] for r in def_inst]
@@ -544,8 +558,52 @@ def main() -> None:
                 md.append(
                     f"| `{m}` | {len(dts)} | {np.mean(dts):+.3f} | {np.mean(dss):+.3f} | "
                     f"{np.mean(wcs):+.2f} / {min(wcs):+.2f} | {neg}/{len(dts)} ({100*neg/len(dts):.1f}%) | "
-                    f"{sv}/{len(dss)} ({100*sv/len(dss):.1f}%) | {off_s} / {on_s} | 1.0x |"
+                    f"{sv}/{len(dss)} ({100*sv/len(dss):.1f}%) | {min(dts):+.2f} | {off_s} / {on_s} | 1.0x |"
                 )
+            md.append("")
+
+            # 5.4 Checkpoint-Clustered Paired Bootstrap 95% CIs (Default-N VISAGE v2.5)
+            md.append(f"### 5.4 VISAGE v2.5 Checkpoint-Clustered Paired Differences & 95% Bootstrap CIs (`N={n_def_ck}` Checkpoints)")
+            md.append("")
+            md.append("Each checkpoint is averaged into one paired observation before bootstrap resampling (`4000` resamples), eliminating inflation from correlated target domains.")
+            md.append("")
+            md.append("| Paired Comparison (A - B) | Slice | Mean `Δd_tgt` [95% CI] (pp) | Ckpt Win Rate | Mean `Δd_src` [95% CI] (pp) |")
+            md.append("|---|---|---:|---:|---:|")
+
+            v25_by_ck_all: dict[str, list[dict[str, Any]]] = {}
+            v25_by_ck_real: dict[str, list[dict[str, Any]]] = {}
+            for r in def_inst:
+                v25_by_ck_all.setdefault(r["tag"], []).append(r)
+                if r["is_real"]:
+                    v25_by_ck_real.setdefault(r["tag"], []).append(r)
+
+            v25_pairs = [
+                ("Flagship vs Tent (`prog2r_budg - tent_n`)", "v25_budgeted_prog2r_lora", "tent_n"),
+                ("Flagship vs Seq-MixNorm (`prog2r_budg - seq_a025`)", "v25_budgeted_prog2r_lora", "seq_mixnorm_a025"),
+                ("100% SF vs Tent (`sf_no_anc - tent_n`)", "v25_sf_no_anchor_lora", "tent_n"),
+                ("100% SF vs Seq-MixNorm (`sf_no_anc - seq_a025`)", "v25_sf_no_anchor_lora", "seq_mixnorm_a025"),
+                ("Innov A: SF Decorr vs T4 (`sfdec_bn - t4_bn`)", "v25_sfdec_bn", "v25_t4_bn"),
+                ("Innov C: Mergeable LoRA (`lora_r4 - sfdec_bn`)", "v25_sfdec_lora_r4", "v25_sfdec_bn"),
+                ("Innov B: Decoupled Cls/Loc (`dec_r4 - lora_r4`)", "v25_decoupled_lora_r4", "v25_sfdec_lora_r4"),
+                ("Innov D: Budgeted 2-Round (`prog2r_budg - dec_r4`)", "v25_budgeted_prog2r_lora", "v25_decoupled_lora_r4"),
+            ]
+            summary["visage_v25_paired_ci"] = {}
+            for slice_lbl, ck_map in [("ALL", v25_by_ck_all), ("REAL", v25_by_ck_real)]:
+                cks = sorted(ck_map.keys())
+                for plbl, ma, mb in v25_pairs:
+                    dt_d = [float(np.mean([r["ms"][ma]["d_tgt_pp"] - r["ms"][mb]["d_tgt_pp"] for r in ck_map[c]])) for c in cks]
+                    ds_d = [float(np.mean([r["ms"][ma]["d_src_pp"] - r["ms"][mb]["d_src_pp"] for r in ck_map[c]])) for c in cks]
+                    mt, lo_t, hi_t = _bootstrap_ci(dt_d, n_boot=4000, seed=42)
+                    ms_v, lo_s, hi_s = _bootstrap_ci(ds_d, n_boot=4000, seed=43)
+                    wins = sum(1 for x in dt_d if x > 0.0)
+                    summary["visage_v25_paired_ci"][f"{slice_lbl}:{plbl}"] = {
+                        "n_ckpts": len(cks), "mean_dt": round(mt, 3), "ci_dt": [round(lo_t, 3), round(hi_t, 3)],
+                        "win_rate": f"{wins}/{len(cks)}", "mean_ds": round(ms_v, 3), "ci_ds": [round(lo_s, 3), round(hi_s, 3)],
+                    }
+                    md.append(
+                        f"| {plbl} | {slice_lbl} (`{len(cks)}`) | `{mt:+.3f}` [`{lo_t:+.3f}`, `{hi_t:+.3f}`] | "
+                        f"{wins}/{len(cks)} ({100*wins/len(cks):.1f}%) | `{ms_v:+.3f}` [`{lo_s:+.3f}`, `{hi_s:+.3f}`] |"
+                    )
             md.append("")
 
     md_path = os.path.join(OUT_DIR, "VISAGE_V2_PROGRESS_REPORT.md")

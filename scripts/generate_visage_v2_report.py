@@ -88,6 +88,10 @@ def main() -> None:
         ],
         "",
     )
+    p0_audit_items = _collect_dedup(["runs/cross_family_pro6000/p0_audit_v26/p0_*.json"], "")
+    v26_diag_items = _collect_dedup(["runs/cross_family_pro6000/diag_v26_multiscale/diag_v26_*.json"], "diag_v26_")
+    v26_pilot_items = _collect_dedup(["runs/cross_family_pro6000/visage_v26_pilot/v26_pilot_*.json"], "v26_pilot_")
+    v26b_pilot_items = _collect_dedup(["runs/cross_family_pro6000/visage_v26b_hp_pilot/v26b_*.json"], "v26b_")
 
     summary: dict[str, Any] = {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -97,6 +101,10 @@ def main() -> None:
             "phase2_files": len(p2_items),
             "p0_teacher_diag_files": len(diag_items),
             "visage_v25_files": len(v25_items),
+            "p0_audit_v26_files": len(p0_audit_items),
+            "diag_v26_multiscale_files": len(v26_diag_items),
+            "visage_v26_pilot_files": len(v26_pilot_items),
+            "visage_v26b_hp_pilot_files": len(v26b_pilot_items),
         },
         "audit_disclosures": {
             "source_free_note": "In eval_ctta_v2_ablation.py (Sec. 2), even `ctta_no_anchor` (`online_src_anchor_imgs=0`) uses offline unlabeled source reference images (`offline_src_calib=True`) to fit the photometric Jacobian for `phys_inv`, so it is NOT strictly source-free. In contrast, VISAGE v2.5 (`eval_visage_v25_decorr_lora.py`, Sec. 5) removes `phys_inv` from its 8-state decorrelated multi-scale teacher (`sf_dec`), making `v25_sf_no_anchor_lora` strictly 100% source-free (`offline_src_calib=False`, `online_src_anchor_imgs=0`).",
@@ -111,6 +119,10 @@ def main() -> None:
         "phase2_breakthrough": {},
         "p0_teacher_diag": {},
         "visage_v25": {},
+        "p0_audit_v26": {},
+        "diag_v26_multiscale": {},
+        "visage_v26_pilot": {},
+        "visage_v26b_hp_pilot": {},
     }
 
     n_ctta_inst = sum(len(_load_json(fp).get("targets", {})) for _, fp in ctta_items)
@@ -120,15 +132,18 @@ def main() -> None:
     )
 
     md: list[str] = []
-    md.append("# VISAGE v2 / v2.5 Research, Audit & Dual-GPU Progress Report (Audit-Hardened)")
+    md.append("# VISAGE v2 / v2.5 / v2.6 Research, Audit & Dual-GPU Progress Report (Audit-Hardened)")
     md.append("")
     md.append(f"> Auto-generated directly from raw JSONs at `{summary['generated_at']}` by `scripts/generate_visage_v2_report.py`.  ")
     md.append(
         f"> Ingested **{len(ctta_items)}** C-TTA v2 P0/P1 JSONs ({n_ctta_inst} instances, Wave 1-4 complete, 5 BN families), "
         f"**{len(seq_items)}** Fair Sequential-AdaBN Control JSONs (3 datasets, 5 BN families), "
         f"**{len(diag_items)}** P0 Teacher-Pool Offline Oracle Diagnostic JSONs, "
-        f"**{len(p2_items)}** Exploratory Phase-2 JSONs, and "
-        f"**{len(v25_items)}** Controlled **VISAGE v2.5** JSONs (Decorrelated Multi-Scale SF Teacher + Decoupled Cls/Loc + Budgeted Mergeable Conv2d-LoRA)."
+        f"**{len(p2_items)}** Exploratory Phase-2 JSONs, "
+        f"**{len(v25_items)}** Controlled **VISAGE v2.5** JSONs, "
+        f"**{len(p0_audit_items)}** P0 Resolution & Equal-Step Audit JSONs, "
+        f"**{len(v26_diag_items)}** P1-A True Multi-Scale + Tile Oracle / GLSE Diagnostic JSONs, and "
+        f"**{len(v26_pilot_items) + len(v26b_pilot_items)}** VISAGE v2.6 / v2.6b Pilot JSONs."
     )
     md.append("")
     md.append("## Audit Disclosures & Protocol Boundaries")
@@ -605,6 +620,151 @@ def main() -> None:
                         f"{wins}/{len(cks)} ({100*wins/len(cks):.1f}%) | `{ms_v:+.3f}` [`{lo_s:+.3f}`, `{hi_s:+.3f}`] |"
                     )
             md.append("")
+
+    # =========================================================================
+    # Section 6: P0 Audit Verification (Sec 7.1 Resolution + Sec 5.4/7.2/7.4 Equal-Step)
+    # =========================================================================
+    if p0_audit_items:
+        md.append(f"## 6. P0 Audit Verification — True Backbone Resolution & Equal-Step Controls ({len(p0_audit_items)} JSONs)")
+        md.append("")
+        res_fp = next((fp for t, fp in p0_audit_items if "res_audit" in t), None)
+        if res_fp:
+            rd = _load_json(res_fp)
+            summary["p0_audit_v26"]["resolution_audit"] = rd
+            md.append("### 6.1 Cross-Family Backbone Input Resolution & Native Multi-Scale Audit (BDD100K Real 3 Domains)")
+            md.append("")
+            md.append("Hooks the actual first backbone Conv2d to verify whether `960x960` inputs survive TorchVision `GeneralizedRCNNTransform` (`fixed` vs `dynamic`), and separates 640-tensor upsampling (`i960`) from true native re-letterboxing (`nat960` / `nat1280` / `tile2x2`).")
+            md.append("")
+            md.append("| Model (`family`) | 960 Backbone (`fix -> dyn`) | Target | `base_640` | `i960_fix` | `i960_dyn` | **`nat960_dyn`** | `nat1280` | `tile_2x2` | Small Rec (`640 -> nat960 / tile`) |")
+            md.append("|---|---|---|---:|---:|---:|---:|---:|---:|---:|")
+            for ck_tag, ckd in rd.get("checkpoints", {}).items():
+                fam = ckd["family"]
+                p960_f = next((p for p in ckd.get("probes", []) if p["input_hw"][0] == 960 and not p["dynamic_scale"]), None)
+                p960_d = next((p for p in ckd.get("probes", []) if p["input_hw"][0] == 960 and p["dynamic_scale"]), None)
+                bb_str = (
+                    f"`{p960_f['backbone_input_hw'][0]}` -> `{p960_d['backbone_input_hw'][0]}`"
+                    if (p960_f and p960_d) else "-"
+                )
+                for tn, m in ckd.get("targets", {}).items():
+                    md.append(
+                        f"| `{ck_tag}` (`{fam}`) | {bb_str} | `{tn}` | "
+                        f"{m['base_640']['ap50_95']:.2f}% | {m['interp_960_fixed_tv']['ap50_95']:.2f}% | "
+                        f"{m['interp_960_dynamic_tv']['ap50_95']:.2f}% | **{m['native_960_dynamic_tv']['ap50_95']:.2f}%** | "
+                        f"{m['native_1280_dynamic_tv']['ap50_95']:.2f}% | {m['tile_2x2_native_640']['ap50_95']:.2f}% | "
+                        f"{m['base_640']['recall_small_pct']:.1f}% -> {m['native_960_dynamic_tv']['recall_small_pct']:.1f}% / {m['tile_2x2_native_640']['recall_small_pct']:.1f}% |"
+                    )
+            md.append("")
+
+        step_fps = [(t, fp) for t, fp in p0_audit_items if "step_" in t]
+        if step_fps:
+            md.append("### 6.2 Equal-Step Progressive Control, Strict Optimizer-State Rollback & Isolated Source-Free (`4` Checkpoints)")
+            md.append("")
+            md.append("Directly isolates 2-round teacher refresh (`4+5=9 ep`) against equal-epoch single-round LoRA (`9 ep`), tests strict pre-epoch param+AdamW rollback (`0` post-rollback violations), and verifies strictly isolated zero-source-tensor adaptation (`isolated_sf`).")
+            md.append("")
+            md.append("| Dataset / Checkpoint | Slice (#Dom) | `r4_4ep` | **`r4_9ep` (Equal Steps)** | `prog2r_no_budg` | **`prog2r_strict_budg`** | Rollback (`ret/rev/viol`) | **`isolated_sf`** |")
+            md.append("|---|---|---:|---:|---:|---:|---:|---:|")
+            step_ms = ["lora_r4_4ep", "lora_r4_9ep", "prog2r_no_budget_4p5", "prog2r_strict_budget_4p5", "isolated_sf_lora_r4"]
+            for st_tag, fp in step_fps:
+                sd = _load_json(fp)
+                summary["p0_audit_v26"][st_tag] = sd
+                ds = sd["dataset"]
+                tgs = sd.get("targets", {})
+                if not tgs:
+                    continue
+                for sl_lbl, sub_tgs in [
+                    (f"All ({len(tgs)})", list(tgs.values())),
+                    ("Real (2)", [v for k, v in tgs.items() if k in REAL_DOMAINS.get(ds, set())]),
+                ]:
+                    if sl_lbl.startswith("Real") and len(sub_tgs) == len(tgs):
+                        continue
+                    if not sub_tgs:
+                        continue
+                    vals = [
+                        _fmt_pair(
+                            float(np.mean([t["methods"][k]["d_tgt_pp"] for t in sub_tgs])),
+                            float(np.mean([t["methods"][k]["d_src_pp"] for t in sub_tgs])),
+                        )
+                        for k in step_ms
+                    ]
+                    n_ret = sum(int(t["methods"]["prog2r_strict_budget_4p5"].get("n_budget_retries", 0)) for t in sub_tgs)
+                    n_rev = sum(int(t["methods"]["prog2r_strict_budget_4p5"].get("n_budget_reverts", 0)) for t in sub_tgs)
+                    n_vio = sum(int(t["methods"]["prog2r_strict_budget_4p5"].get("post_rollback_violations", 0)) for t in sub_tgs)
+                    md.append(
+                        f"| `{ds}` / `{st_tag}` | {sl_lbl} | {vals[0]} | **{vals[1]}** | {vals[2]} | **{vals[3]}** | "
+                        f"{n_ret}/{n_rev}/{n_vio} | **{vals[4]}** |"
+                    )
+            md.append("")
+
+    # =========================================================================
+    # Section 7: VISAGE v2.6 / v2.6b Multi-Scale Oracle, Same-Bank Ablation & Pilots
+    # =========================================================================
+    if v26_diag_items or v26_pilot_items or v26b_pilot_items:
+        md.append("## 7. VISAGE v2.6 / v2.6b True Multi-Scale Oracle, Same-Bank Fusion & Pilot Results")
+        md.append("")
+
+    if v26_diag_items:
+        md.append(f"### 7.1 P1-A Four-Layer True Multi-Scale + Tile Oracle & Controlled Same-Bank Fusion ({len(v26_diag_items)} Checkpoints)")
+        md.append("")
+        md.append("Compares old 640-interp bank (`L1`/`L2`) vs true native `960/1280 + 2x2 Tile + Dynamic-TV` bank (`L3`/`L4`), and attributes fusion rules (`naive`, `fam_eq`, `gated`, `glse`, `scale_geom`, `dualchan`) on the **exact same** `L3` teacher bank.")
+        md.append("")
+        md.append("| Dataset / Checkpoint | #Dom | `keep` | `L1_old` | `L2_or` | `L3_naive` | **`L3_fameq`** | **`L3_gated`** | `L3_glse` | **`L3_scale_geom`** | `L3_dc` | **`L4_or`** | `HL` Rescued (geoP) |")
+        md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        ev_keys = [
+            "keep", "L1_old_sfdec", "L2_old_oracle", "L3_samebank_naive", "L3_samebank_fameq",
+            "L3_samebank_gated", "L3_samebank_glse", "L3_samebank_scale_geom", "L3_dualchan_fused", "L4_new_oracle",
+        ]
+        for tag, fp in v26_diag_items:
+            dd = _load_json(fp)
+            summary["diag_v26_multiscale"][tag] = {
+                "dataset": dd["dataset"], "family": dd["family"], "targets": {
+                    tn: {"evals": td["evals"], "dualchan_regime_quality": td.get("dualchan_regime_quality")}
+                    for tn, td in dd.get("targets", {}).items()
+                },
+            }
+            tgs = list(dd.get("targets", {}).values())
+            if not tgs:
+                continue
+            vals = [float(np.mean([t["evals"][k]["ap50_95"] for t in tgs])) for k in ev_keys]
+            hl_resc = sum(int(t.get("dualchan_regime_quality", {}).get("HL_loc_only", {}).get("rescued_gt_missed_by_samecls", 0)) for t in tgs)
+            hl_gp = float(np.mean([t.get("dualchan_regime_quality", {}).get("HL_loc_only", {}).get("geo_prec_pct", 0.0) for t in tgs]))
+            md.append(
+                f"| `{dd['dataset']}` / `{tag}` | {len(tgs)} | {vals[0]:.2f}% | {vals[1]:.2f}% | {vals[2]:.2f}% | "
+                f"{vals[3]:.2f}% | **{vals[4]:.2f}%** | **{vals[5]:.2f}%** | {vals[6]:.2f}% | **{vals[7]:.2f}%** | "
+                f"{vals[8]:.2f}% | **{vals[9]:.2f}%** | {hl_resc} ({hl_gp:.1f}%) |"
+            )
+        md.append("")
+
+    if v26_pilot_items:
+        md.append(f"### 7.2 P1-B Initial VISAGE v2.6 Pilot (`{len(v26_pilot_items)}` Non-YOLO Checkpoints — Diagnosed Dense-FP Flood)")
+        md.append("")
+        md.append("| Dataset / Checkpoint | #Dom | `seq_a25` | `tent_n` | `v25_r4` | `v26_gate` | `v26_glse` | `v26_dual` | `v26_strict_budg` | `v26_strict_sf` |")
+        md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        p1b_ms = ["seq_mixnorm_a025", "tent_n", "v25_lora_r4", "v26_truems_gated_lora_r4", "v26_truems_glse_lora_r4", "v26_dualchan_partial_lora_r4", "v26_dualchan_strict_budg", "v26_dualchan_strict_sf"]
+        for tag, fp in v26_pilot_items:
+            pd = _load_json(fp)
+            summary["visage_v26_pilot"][tag] = pd
+            tgs = list(pd.get("targets", {}).values())
+            if not tgs:
+                continue
+            vals = [_fmt_pair(float(np.mean([t["methods"][k]["d_tgt_pp"] for t in tgs])), float(np.mean([t["methods"][k]["d_src_pp"] for t in tgs]))) for k in p1b_ms]
+            md.append(f"| `{pd['dataset']}` / `{tag}` | {len(tgs)} | " + " | ".join(vals) + " |")
+        md.append("")
+
+    if v26b_pilot_items:
+        md.append(f"### 7.3 Wave-6b High-Precision VISAGE v2.6b Pilot (`{len(v26b_pilot_items)}` Completed — Live Snapshot)")
+        md.append("")
+        md.append("| Dataset / Checkpoint | #Dom | `seq_a25` | `v25_r4` | **`hp_scale_geom`** | **`hp_fameq_gated`** | **`hp_dualchan`** | **`hp_strict_budg`** | **`hp_strict_sf`** |")
+        md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        p6b_ms = ["seq_mixnorm_a025", "v25_lora_r4", "v26b_hp_scale_geom", "v26b_hp_fameq_gated", "v26b_hp_dualchan_partial", "v26b_hp_strict_budg", "v26b_hp_strict_sf"]
+        for tag, fp in v26b_pilot_items:
+            pd = _load_json(fp)
+            summary["visage_v26b_hp_pilot"][tag] = pd
+            tgs = list(pd.get("targets", {}).values())
+            if not tgs:
+                continue
+            vals = [_fmt_pair(float(np.mean([t["methods"][k]["d_tgt_pp"] for t in tgs])), float(np.mean([t["methods"][k]["d_src_pp"] for t in tgs]))) for k in p6b_ms]
+            md.append(f"| `{pd['dataset']}` / `{tag}` | {len(tgs)} | " + " | ".join(f"**{v}**" if i >= 2 else v for i, v in enumerate(vals)) + " |")
+        md.append("")
 
     md_path = os.path.join(OUT_DIR, "VISAGE_V2_PROGRESS_REPORT.md")
     with open(md_path, "w", encoding="utf-8", newline="\n") as f:

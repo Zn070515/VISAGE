@@ -173,9 +173,10 @@ def build_sf_decorrelated_consensus(
     # Same-class clustering for consensus, plus class-agnostic spatial overlap for cross-class conflict detection!
     cl_by_img = IR.cluster_multistate_detections(states, s_dts, iids, iou_thr=0.55, min_conf=0.05)
 
-    # Calibrate score floor for high-FP two-stage R-CNN vs dense 1-stage detectors
-    is_two_stage = (family == "fasterrcnn_r50_v2")
-    min_dec_sc = 0.28 if is_two_stage else 0.18
+    # Calibrate score floor across detector families (TorchVision RCNN/FCOS/RetinaNet have higher low-score FP density)
+    is_tv_fam = family in ("fasterrcnn_r50_v2", "retinanet_r50_v2", "fcos_r50")
+    min_dec_sc = 0.28 if is_tv_fam else 0.20
+    min_mean_fam_sc = 0.30 if is_tv_fam else 0.22
 
     consensus_per_img: list[np.ndarray] = []
     n_cons = n_rescued = 0
@@ -184,6 +185,9 @@ def build_sf_decorrelated_consensus(
 
     for iid in iids:
         clusters = cl_by_img.get(iid, [])
+        keep_arr = s_dts["keep"][iid]
+        n_keep_25 = int((keep_arr[:, 4] >= 0.25).sum()) if keep_arr.shape[0] else 0
+        max_boxes_img = max(12, int(2.5 * n_keep_25) + 4)
         # Precompute cluster boxes for class-conflict checking (same location, different class!)
         cl_boxes = np.asarray([c["wbf_box"] for c in clusters], dtype=np.float64) if clusters else np.zeros((0, 4))
         cl_iou_mat = IR._box_iou_matrix(cl_boxes, cl_boxes) if len(clusters) > 1 else np.zeros((len(clusters), len(clusters)))
@@ -212,6 +216,7 @@ def build_sf_decorrelated_consensus(
                 continue
 
             fam_scores = [float(np.mean(vs)) for vs in fams_present.values()]
+            mean_fam_sc = float(np.mean(fam_scores))
             dec_sc = min(0.99, float(sum(fam_scores) / max(n_tot_fams, 1)) * math.sqrt(n_fams / 2.0))
             max_fam_sc = max(fam_scores)
 
@@ -230,9 +235,12 @@ def build_sf_decorrelated_consensus(
             cls_purity = float(own_mass / max(own_mass + cls_conflict_mass, 1e-6))
 
             accept = (
-                (n_fams >= 2 and dec_sc >= min_dec_sc and geo_iou >= 0.55)
-                or (n_fams >= 3 and dec_sc >= min_dec_sc * 0.75 and geo_iou >= 0.52)
-                or (n_fams >= 2 and max_fam_sc >= 0.50 and geo_iou >= 0.60)
+                mean_fam_sc >= min_mean_fam_sc
+                and (
+                    (n_fams >= 2 and dec_sc >= min_dec_sc and geo_iou >= 0.55)
+                    or (n_fams >= 3 and dec_sc >= min_dec_sc * 0.80 and geo_iou >= 0.55)
+                    or (n_fams >= 2 and max_fam_sc >= 0.50 and geo_iou >= 0.60)
+                )
             )
             if not accept:
                 continue
@@ -249,6 +257,9 @@ def build_sf_decorrelated_consensus(
             r_loc_vals.append(r_loc)
             kept.append([bf[0], bf[1], bf[2], bf[3], dec_sc, float(cl["cls"]), r_cls, r_loc])
 
+        if len(kept) > max_boxes_img:
+            kept.sort(key=lambda r: -r[4])
+            kept = kept[:max_boxes_img]
         consensus_per_img.append(np.asarray(kept, dtype=np.float32) if kept else np.zeros((0, 8), dtype=np.float32))
         n_cons += len(kept)
 

@@ -1,6 +1,6 @@
 # VISAGE Cross-Family & Next-Gen C-TTA Audit Report (Auto-Generated from Raw JSONs)
 
-> **Auto-generated**: `2026-12-29 00:52 CST` via `scripts/generate_master_audit_report.py` (100% raw-JSON derived; zero hand-edited tables).  
+> **Auto-generated**: `2026-12-29 11:39 CST` via `scripts/generate_master_audit_report.py` (100% raw-JSON derived; zero hand-edited tables).  
 > **Scope**: `37` POFA checkpoints (`147` model-target instances), `45` supplement JSONs, and `28` SPAN/C-TTA instances.  
 > **Violation Criterion (`Viol`)**: `d_src_pp < -1.5` or `worst_cls_delta_pp < -1.5`; **Negative (`Neg`)**: `d_tgt_pp < -0.05`.
 

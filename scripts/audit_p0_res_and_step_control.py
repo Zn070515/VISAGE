@@ -599,7 +599,7 @@ def run_step_control_audit(
                 eval_bs=32, precomputed_tent_dts=tent_dts,
             )
             teacher_and_fuse_s = round(time.perf_counter() - t_cons0, 2)
-            pseudo_sf = cons["pseudo_per_img"]
+            pseudo_sf = cons["consensus"]
 
             methods: dict[str, Any] = {}
 
@@ -627,12 +627,12 @@ def run_step_control_audit(
             r1_hf = V2._unflip_dets_dict(V2._infer_all(model, family, nc, R, V2._hflip_content_tensor(x_tcal, cbox), device, 32 if is_yolo else 16), cbox)
             cons_r2 = V25.build_sf_decorrelated_consensus(
                 model, family, nc, R, cbox, full_w_snap, x_tcal, device, eval_bs=32,
-                extra_states={"r1_student": r1_dts, "r1_hflip": r1_hf}, cached_base_dts=cons["s_dts"],
+                extra_states={"r1_student": r1_dts, "r1_hflip": r1_hf}, cached_base_dts=cons["state_dts"],
             )
             r2_fuse_s = round(time.perf_counter() - t_r2f0, 2)
             V2._restore_full_weights(model, full_w_snap)
             st3_r2 = adapt_strict_budget_lora(
-                model, family, nc, R, x_tcal, cons_r2["pseudo_per_img"], x_src_anchor, None, device,
+                model, family, nc, R, x_tcal, cons_r2["consensus"], x_src_anchor, None, device,
                 lora_rank=4, epochs=5, lambda_anchor=3.0, budget_eps=None, cached_src_ref_batches=src_ref_batches,
             )
             methods["prog2r_no_budget_4p5"] = {
@@ -643,7 +643,7 @@ def run_step_control_audit(
 
             V2._restore_full_weights(model, full_w_snap)
             st4_r2 = adapt_strict_budget_lora(
-                model, family, nc, R, x_tcal, cons_r2["pseudo_per_img"], x_src_anchor, x_src_val, device,
+                model, family, nc, R, x_tcal, cons_r2["consensus"], x_src_anchor, x_src_val, device,
                 lora_rank=4, epochs=5, lambda_anchor=3.0, budget_eps=0.18,
                 cached_src_ref_batches=src_ref_batches, cached_src_val_refs=src_val_refs,
             )

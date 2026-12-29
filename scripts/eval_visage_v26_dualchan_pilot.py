@@ -698,7 +698,7 @@ def run_v26_pilot(
             )
             V2._restore_full_weights(model, full_w_snap)
             st_v25 = adapt_v26_dualchan_lora(
-                model, family, nc, R, x_tcal, cons_v25["pseudo_per_img"], None, None,
+                model, family, nc, R, x_tcal, cons_v25["consensus"], None, None,
                 x_src_anchor, None, device, lora_rank=4, epochs=4, lambda_anchor=3.0,
                 budget_eps=None, use_partial_dualchan=False, cached_src_ref_batches=src_ref_batches,
             )
@@ -721,14 +721,14 @@ def run_v26_pilot(
 
             v26_bank = {
                 "keep": keep_dts,
-                "geom_hflip": cons_v25["s_dts"]["geom_hflip"],
+                "geom_hflip": cons_v25["state_dts"]["geom_hflip"],
                 "nat_960": dts_n960,
                 "nat_960_hflip": dts_n960_hf,
                 "nat_1280": dts_n1280,
                 "tile_2x2": dts_tile,
-                "phys_sharp": cons_v25["s_dts"]["phys_sharp"],
-                "phys_gamma": cons_v25["s_dts"]["phys_gamma"],
-                "seq_a050": cons_v25["s_dts"]["seq_a050"],
+                "phys_sharp": cons_v25["state_dts"]["phys_sharp"],
+                "phys_gamma": cons_v25["state_dts"]["phys_gamma"],
+                "seq_a050": cons_v25["state_dts"]["seq_a050"],
                 "grad_tent": tent_dts,
             }
 

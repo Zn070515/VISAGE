@@ -659,7 +659,7 @@ def run_v26_pilot(
                 f_s = coco_pool.submit(P._eval_compact_worker, (f"{tag_m}_s", "src", dt_s))
                 _, tm = f_t.result()
                 _, sm = f_s.result()
-                wc = min(sm["per_class_ap"][c] - src_base["per_class_ap"][c] for c in classes if c in sm["per_class_ap"] and c in src_base["per_class_ap"])
+                wc = E5._worst_cls_delta(tgt_base["per_class_ap50_95_pct"], tm["per_class_ap50_95_pct"], dataset_name)
                 return {
                     "tgt_ap": round(tm["primary_ap"], 3),
                     "src_ap": round(sm["primary_ap"], 3),

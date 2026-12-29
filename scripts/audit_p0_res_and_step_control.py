@@ -120,7 +120,7 @@ def _eval_dts_ap_and_small_rec(
                 n_sm_hit += 1
     return {
         "ap50_95": round(float(res["primary_ap"]), 3),
-        "ap50": round(float(res["ap50"]), 3),
+        "ap50": round(float(res.get("ap50_pct", res.get("ap50", 0.0))), 3),
         "n_small_gt": n_sm,
         "recall_small_pct": round(100.0 * n_sm_hit / max(n_sm, 1), 2),
     }
@@ -576,7 +576,7 @@ def run_step_control_audit(
                 f_s = coco_pool.submit(P._eval_compact_worker, (f"{tag_m}_s", "src", dt_s))
                 _, tm = f_t.result()
                 _, sm = f_s.result()
-                wc = min(sm["per_class_ap"][c] - src_base["per_class_ap"][c] for c in classes if c in sm["per_class_ap"] and c in src_base["per_class_ap"])
+                wc = E5._worst_cls_delta(tgt_base["per_class_ap50_95_pct"], tm["per_class_ap50_95_pct"], dataset_name)
                 return {
                     "d_tgt_pp": round(tm["primary_ap"] - tgt_base["primary_ap"], 3),
                     "d_src_pp": round(sm["primary_ap"] - src_base["primary_ap"], 3),

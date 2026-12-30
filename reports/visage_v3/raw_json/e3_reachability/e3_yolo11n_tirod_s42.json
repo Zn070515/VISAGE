@@ -1,0 +1,83 @@
+{
+  "mode": "visage_v3_e3_reachability",
+  "ckpt": "runs/p2_tirod_sanity_v3/pre640_ep20/best.pt",
+  "dataset": "tirod",
+  "family": "yolo11n",
+  "imgsz": 640,
+  "nc": 13,
+  "elapsed_sec": 15.2,
+  "domains": {
+    "venue_low": {
+      "tgt_keep_ap": 17.754,
+      "src_keep_ap": 32.043,
+      "elapsed_sec": 3.7,
+      "subspaces": {
+        "bn_affine": {
+          "valid": false,
+          "n_params": 15376
+        },
+        "neck_fpn": {
+          "valid": false,
+          "n_params": 793696
+        },
+        "cls_head": {
+          "valid": false,
+          "n_params": 88807
+        },
+        "reg_head": {
+          "valid": false,
+          "n_params": 1106592
+        },
+        "lora_r4": {
+          "valid": false,
+          "n_params": 147088
+        },
+        "lora_r8": {
+          "valid": false,
+          "n_params": 278800
+        },
+        "lora_r16": {
+          "valid": false,
+          "n_params": 542224
+        }
+      },
+      "e5_closed_form_preview": {}
+    },
+    "High_Fog": {
+      "tgt_keep_ap": 9.728,
+      "src_keep_ap": 32.043,
+      "elapsed_sec": 3.9,
+      "subspaces": {
+        "bn_affine": {
+          "valid": false,
+          "n_params": 15376
+        },
+        "neck_fpn": {
+          "valid": false,
+          "n_params": 793696
+        },
+        "cls_head": {
+          "valid": false,
+          "n_params": 88807
+        },
+        "reg_head": {
+          "valid": false,
+          "n_params": 1106592
+        },
+        "lora_r4": {
+          "valid": false,
+          "n_params": 147088
+        },
+        "lora_r8": {
+          "valid": false,
+          "n_params": 278800
+        },
+        "lora_r16": {
+          "valid": false,
+          "n_params": 542224
+        }
+      },
+      "e5_closed_form_preview": {}
+    }
+  }
+}

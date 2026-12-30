@@ -1,7 +1,7 @@
 # VISAGE v2 / v2.5 / v2.6 Research, Audit & Dual-GPU Progress Report (Audit-Hardened)
 
-> Auto-generated directly from raw JSONs at `2026-12-29 22:14:15` by `scripts/generate_visage_v2_report.py`.  
-> Ingested **32** C-TTA v2 P0/P1 JSONs (127 instances, Wave 1-4 complete, 5 BN families), **14** Fair Sequential-AdaBN Control JSONs (3 datasets, 5 BN families), **7** P0 Teacher-Pool Offline Oracle Diagnostic JSONs, **10** Exploratory Phase-2 JSONs, **62** Controlled **VISAGE v2.5** JSONs, **5** P0 Resolution & Equal-Step Audit JSONs, **7** P1-A True Multi-Scale + Tile Oracle / GLSE Diagnostic JSONs, and **5** VISAGE v2.6 / v2.6b Pilot JSONs.
+> Auto-generated directly from raw JSONs at `2026-12-30 11:37:20` by `scripts/generate_visage_v2_report.py`.  
+> Ingested **32** C-TTA v2 P0/P1 JSONs (127 instances, Wave 1-4 complete, 5 BN families), **14** Fair Sequential-AdaBN Control JSONs (3 datasets, 5 BN families), **7** P0 Teacher-Pool Offline Oracle Diagnostic JSONs, **10** Exploratory Phase-2 JSONs, **62** Controlled **VISAGE v2.5** JSONs, **5** P0 Resolution & Equal-Step Audit JSONs, **7** P1-A True Multi-Scale + Tile Oracle / GLSE Diagnostic JSONs, and **12** VISAGE v2.6 / v2.6b Pilot JSONs.
 
 ## Audit Disclosures & Protocol Boundaries
 
@@ -326,9 +326,16 @@ Compares old 640-interp bank (`L1`/`L2`) vs true native `960/1280 + 2x2 Tile + D
 | `bdd100k` / `fcos_bdd100k_s42` | 3 | +0.09 / -0.11 | -3.13 / -3.76 | -0.69 / -0.26 | -0.64 / -0.26 | -0.55 / -0.27 | -0.92 / -0.34 | -1.16 / -0.34 | -1.05 / -1.13 |
 | `bdd100k` / `rtdetr_bdd100k_s43` | 3 | +0.10 / -0.10 | -0.15 / -0.63 | -0.93 / -2.78 | -1.11 / -2.53 | -0.66 / -3.37 | -0.80 / -2.22 | +0.00 / +0.00 | -1.20 / -1.50 |
 
-### 7.3 Wave-6b High-Precision VISAGE v2.6b Pilot (`1` Completed — Live Snapshot)
+### 7.3 Wave-6b High-Precision VISAGE v2.6b Pilot (`8` Completed — Live Snapshot)
 
 | Dataset / Checkpoint | #Dom | `seq_a25` | `v25_r4` | **`hp_scale_geom`** | **`hp_fameq_gated`** | **`hp_dualchan`** | **`hp_strict_budg`** | **`hp_strict_sf`** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `bdd100k` / `fasterrcnn_bdd100k_s43` | 3 | -0.29 / -0.20 | -1.13 / -1.29 | **-0.75 / -0.86** | **-0.85 / -0.76** | **-1.05 / -1.04** | **-1.09 / -1.12** | **-0.98 / -1.13** |
+| `tirod` / `fasterrcnn_tirod_s43` | 6 | +1.64 / -0.36 | +5.77 / +0.75 | **+3.14 / +0.30** | **+3.98 / +0.49** | **+4.64 / +0.58** | **+4.52 / +0.57** | **+5.28 / +0.35** |
+| `bdd100k` / `fcos_bdd100k_s42` | 3 | +0.09 / -0.11 | -0.20 / -0.14 | **-0.07 / -0.10** | **+0.02 / -0.10** | **-0.23 / -0.11** | **-0.30 / -0.16** | **-0.32 / -0.56** |
+| `bdd100k` / `retinanet_bdd100k_s43` | 3 | -0.04 / -0.05 | +0.02 / -0.12 | **+0.28 / +0.08** | **+0.30 / +0.09** | **+0.00 / -0.05** | **-0.11 / -0.07** | **-0.09 / -0.20** |
+| `bdd100k` / `rtdetr_bdd100k_s43` | 3 | +0.10 / -0.10 | -0.03 / -0.45 | **-0.69 / -0.87** | **-0.87 / -0.85** | **-0.46 / -1.04** | **+0.00 / +0.00** | **-0.45 / -0.94** |
+| `bdd100k` / `yolo11m_bdd100k_s42` | 3 | -0.14 / -0.20 | -0.11 / -0.09 | **-0.23 / -0.02** | **+0.19 / -0.04** | **+0.07 / -0.04** | **+0.21 / -0.04** | **-0.34 / -0.27** |
+| `bdd100k` / `yolo11n_bdd100k_s42` | 3 | +0.36 / -0.33 | +0.28 / -0.09 | **-0.19 / -0.04** | **+0.37 / -0.08** | **+0.38 / -0.10** | **+0.36 / -0.10** | **+0.00 / -0.49** |
 | `tirod` / `yolo11n_tirod_s42` | 6 | +0.76 / +0.42 | +2.40 / +0.03 | **+0.80 / -0.03** | **+1.49 / -0.05** | **+2.33 / -0.05** | **+2.48 / -0.13** | **+2.52 / -0.32** |
 
